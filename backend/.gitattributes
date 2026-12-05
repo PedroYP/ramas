@@ -1,0 +1,6 @@
+# Preserve the native store payload across Windows and Unix clones.
+empty-store/*.json text eol=lf
+stores/**/*.json text eol=lf
+stores/**/.cypherlite.* -text
+stores/**/wal/*.log -text
+
