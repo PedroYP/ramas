@@ -1,0 +1,101 @@
+{
+  "variant": "new-reporter",
+  "publication": {
+    "week": "2026-W46",
+    "syndrome": "febrile",
+    "version": 1,
+    "synthetic": true,
+    "sectors": [
+      {
+        "id": "hill",
+        "name": "Hill",
+        "x": 80,
+        "y": 73,
+        "count": null,
+        "status": "suppressed",
+        "zone": null
+      },
+      {
+        "id": "lookout",
+        "name": "Lookout",
+        "x": 78,
+        "y": 30,
+        "count": 8,
+        "status": "alert",
+        "zone": "alarm"
+      },
+      {
+        "id": "meadow",
+        "name": "Meadow",
+        "x": 28,
+        "y": 68,
+        "count": 14,
+        "status": "alert",
+        "zone": "epidemic"
+      },
+      {
+        "id": "riverside",
+        "name": "Riverside",
+        "x": 18,
+        "y": 39,
+        "count": 20,
+        "status": "alert",
+        "zone": "epidemic"
+      }
+    ],
+    "places": [
+      {
+        "id": "market",
+        "name": "Central Market",
+        "x": 51,
+        "y": 52
+      },
+      {
+        "id": "school",
+        "name": "South School",
+        "x": 53,
+        "y": 78
+      }
+    ],
+    "edges": [
+      {
+        "sectorId": "hill",
+        "placeId": "school"
+      },
+      {
+        "sectorId": "lookout",
+        "placeId": "market"
+      },
+      {
+        "sectorId": "meadow",
+        "placeId": "school"
+      },
+      {
+        "sectorId": "riverside",
+        "placeId": "market"
+      }
+    ],
+    "clusters": [
+      {
+        "placeId": "market",
+        "sectorIds": [
+          "lookout",
+          "riverside"
+        ]
+      }
+    ],
+    "comparison": {
+      "removeEdge": {
+        "sectorId": "lookout",
+        "placeId": "market"
+      },
+      "clusters": []
+    }
+  },
+  "summary": {
+    "sectorId": "lookout",
+    "sectorCount": 8,
+    "cohortsProcessed": 8,
+    "sharedPlaceCount": 1
+  }
+}
