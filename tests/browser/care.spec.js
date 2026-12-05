@@ -1,0 +1,163 @@
+import { expect, test } from '@playwright/test';
+
+test.use({trace:'off'});
+
+async function startTree(page) {
+  await page.goto('/');
+  await page.getByRole('button',{name:'Create a family tree'}).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.locator('[name=name]').fill('Morgan');
+  await dialog.getByRole('button',{name:'Create tree'}).click();
+  await page.locator('[data-action=add-relative]').click();
+  await dialog.locator('[name=name]').fill('Avery');
+  await dialog.locator('[name=sex]').selectOption('f');
+  await dialog.locator('[name=relation]').selectOption('parent');
+  await dialog.getByRole('button',{name:'Add relative'}).click();
+  await expect(dialog).not.toBeVisible();
+}
+
+test('the static edition explains local-only links for invitations and visit briefs', async ({page, context}) => {
+  // Static hosts can return their HTML landing page even for unknown API paths.
+  await context.route('**/exchange', route => route.fulfill({
+    contentType: 'text/html', body: '<html><title>Ramas</title></html>'
+  }));
+  await page.goto('/#family');
+  await page.getByText('Invitations and letters', {exact:true}).click();
+  for (const kind of ['invitation', 'visit']) {
+    if (kind === 'visit') await page.locator('nav [data-nav=visit]').click();
+    const form = page.locator(kind === 'visit' ? '[data-visit=share]' : '[data-sharing=invite]');
+    const mode = form.getByLabel('Where will it open?');
+    await expect(mode).toHaveAccessibleDescription(/connected service, which is unavailable/);
+    await expect(mode.locator('option[value=connected]')).toBeDisabled();
+    await expect(mode).toHaveValue('device');
+    await form.getByRole('button', {name:kind === 'visit' ? 'Create visit link' : 'Create invitation'}).click();
+    const link = page.getByRole('link', {name:'Open recipient view'});
+    await expect(link).toHaveAttribute('href', /#access\/device\//);
+    const reader = await context.newPage();
+    await reader.goto(await link.getAttribute('href'));
+    await expect(reader.getByText('Device-only access', {exact:false})).toBeVisible();
+    await reader.close();
+  }
+});
+
+test('a connected invitation opens in another browser profile with the default URL', async ({page, browser}) => {
+  await page.goto('/#family');
+  await page.getByText('Invitations and letters', {exact:true}).click();
+  const form = page.locator('[data-sharing=invite]');
+  const mode = form.getByLabel('Where will it open?');
+  await expect(mode.locator('option[value=connected]')).toBeEnabled();
+  await mode.selectOption('connected');
+  await form.getByRole('button', {name:'Create invitation'}).click();
+  const link = page.getByRole('link', {name:'Open recipient view'});
+  await expect(link).toHaveAttribute('href', /#access\/connected\//);
+  const other = await browser.newContext();
+  try {
+    const reader = await other.newPage();
+    await reader.goto(await link.getAttribute('href'));
+    await expect(reader.getByRole('heading', {name:/Review your entry/})).toBeVisible();
+  } finally {
+    await other.close();
+  }
+});
+
+test('a patient selects a relative’s history, receives a separate clinician review and revokes the connected brief',async({page,browser})=>{
+  await startTree(page);
+  await page.locator('nav [data-nav=visit]').click();
+  await page.getByText('Record or correct family history',{exact:true}).click();
+  const history=page.locator('[data-visit=observation]');
+  await history.locator('[name=personId]').selectOption({label:'Avery'});
+  await history.getByRole('searchbox').fill('T2D');
+  await history.locator('[name=onsetAge]').fill('42');
+  await history.getByRole('button',{name:'Save history entry'}).click();
+  await page.locator('ramas-visit input[name=entry]').check();
+  const preview=page.locator('[data-preview]');
+  await expect(preview).toContainText('Type 2 diabetes');
+  await expect(preview).toContainText('mother');
+  await expect(preview).not.toContainText('Avery');
+  const share=page.locator('[data-visit=share]');
+  await share.locator('[name=mode]').selectOption('connected');
+  await share.locator('[name=review]').check();
+  await share.getByRole('button',{name:'Create visit link'}).click();
+  const managed=page.locator('ramas-visit .access-row').first();
+  const recipientURL=await managed.getByRole('link',{name:'Open recipient view'}).getAttribute('href');
+  const other=await browser.newContext();
+  try {
+    const clinician=await other.newPage();
+    await clinician.goto(recipientURL);
+    await expect(clinician.locator('.visit-paper')).toContainText('Age at onset 42');
+    await expect(clinician.locator('.visit-paper')).not.toContainText('Avery');
+    await expect(clinician.locator('.main-nav')).toHaveCount(0);
+    await clinician.getByLabel('Review outcome').selectOption({label:'More information needed'});
+    await clinician.getByLabel('Feedback for the patient').fill('Bring the original family record.');
+    await clinician.getByRole('button',{name:'Send review response'}).click();
+    await expect(clinician.getByRole('heading',{name:'Response recorded'})).toBeVisible();
+    await managed.getByRole('button',{name:'Check response'}).click();
+    await expect(managed).toContainText('Bring the original family record.');
+    await managed.getByRole('button',{name:'Revoke link'}).click();
+    await expect(managed).toContainText('Link revoked.');
+    await clinician.reload();
+    await expect(clinician.getByRole('heading',{name:'Link unavailable'})).toBeVisible();
+  } finally { await other.close(); }
+});
+
+test('a relative can respond once and the owner can apply a private correction',async({page,context})=>{
+  await startTree(page);
+  await page.getByText('Invitations and letters',{exact:true}).click();
+  await page.getByRole('button',{name:'Create invitation'}).click();
+  const managed=page.locator('ramas-sharing .access-row').first();
+  const link=await managed.getByRole('link',{name:'Open recipient view'}).getAttribute('href');
+  const reader=await context.newPage();
+  await reader.goto(link);
+  await reader.getByLabel('Health history').selectOption('stroke');
+  await reader.getByLabel('Age at onset, if known').fill('51');
+  await reader.getByRole('button',{name:'Accept and return entry'}).click();
+  await expect(reader.getByRole('heading',{name:'Response recorded'})).toBeVisible();
+  await reader.reload();
+  await expect(reader.getByRole('heading',{name:'Link unavailable'})).toBeVisible();
+  await reader.close();
+  await managed.getByRole('button',{name:'Check response'}).click();
+  await managed.getByRole('button',{name:'Apply reviewed response'}).click();
+  await page.locator('nav [data-nav=visit]').click();
+  await expect(page.locator('ramas-visit')).toContainText('No history entries selected.');
+  await page.getByText('Record or correct family history',{exact:true}).click();
+  await expect(page.locator('.care-items')).toContainText('Hidden from summaries');
+  await expect(page.locator('.care-items')).toContainText('Stroke');
+});
+
+test('a relative can withdraw an existing entry from future briefs without returning new medical details',async({page,context})=>{
+  await startTree(page);
+  await page.locator('nav [data-nav=visit]').click();
+  await page.getByText('Record or correct family history',{exact:true}).click();
+  const history=page.locator('[data-visit=observation]');
+  await history.locator('[name=personId]').selectOption({label:'Avery'});
+  await history.locator('[name=condition]').selectOption('stroke');
+  await history.getByRole('button',{name:'Save history entry'}).click();
+  await page.locator('ramas-visit input[name=entry]').check();
+  await page.getByRole('button',{name:'Create visit link'}).click();
+  const issued=page.locator('ramas-visit .access-row');
+  await expect(issued.getByRole('button',{name:'Check response'})).toHaveCount(0);
+  const reader=await context.newPage();
+  await reader.goto(await issued.getByRole('link').getAttribute('href'));
+  await expect(reader.getByText('The patient shared this brief for reading only.')).toBeVisible();
+  await reader.keyboard.press('Tab');
+  await reader.keyboard.press('Enter');
+  await expect(reader.locator('main')).toBeFocused();
+  await expect(reader).toHaveURL(/#access\//);
+  await reader.close();
+  await page.locator('nav [data-nav=family]').click();
+  await page.getByText('Invitations and letters',{exact:true}).click();
+  await page.getByLabel('Entry to review').selectOption({label:'Stroke'});
+  await page.getByRole('button',{name:'Create invitation'}).click();
+  const link=await page.locator('ramas-sharing .access-row a').getAttribute('href');
+  const relative=await context.newPage();
+  await relative.goto(link);
+  await relative.getByRole('button',{name:'Keep my existing entry private'}).click();
+  await expect(relative.getByRole('heading',{name:'Response recorded'})).toBeVisible();
+  await relative.close();
+  await page.locator('nav [data-nav=visit]').click();
+  await expect(page.locator('ramas-visit .visit-paper')).toBeVisible();
+  await expect(page.locator('ramas-visit input[name=entry]')).toHaveCount(0);
+  await page.getByText('Record or correct family history',{exact:true}).click();
+  await page.getByRole('button',{name:'Edit history entry'}).click();
+  await expect(page.getByLabel('Private at the relative’s request')).toBeDisabled();
+});
