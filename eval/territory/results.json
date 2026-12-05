@@ -1,0 +1,695 @@
+{
+  "python": "3.12",
+  "relate_db": "1.4.0",
+  "iquitos": {
+    "sha256": "acfeef8432720647e28875db2e05b320c3eedc920253b6145547057f100451c2",
+    "first_date": "2000-07-01",
+    "last_date": "2013-06-25",
+    "source_week_start_gaps_days": {
+      "7": 662,
+      "8": 9,
+      "9": 4
+    },
+    "rows": 676,
+    "reference_seasons": [
+      "2000/2001",
+      "2001/2002",
+      "2002/2003",
+      "2003/2004",
+      "2004/2005",
+      "2005/2006",
+      "2006/2007",
+      "2007/2008",
+      "2008/2009"
+    ],
+    "constant_training_median": 5.0,
+    "held_out": {
+      "weeks": 208,
+      "source_total": 1477,
+      "seasonal_median_mae_cases": 5.562,
+      "constant_median_mae_cases": 6.149,
+      "previous_week_mae_cases": 3.49,
+      "weeks_inside_inclusive_iqr": 134,
+      "weeks_above_q3": 34
+    },
+    "by_season": {
+      "2009/2010": {
+        "weeks": 52,
+        "source_total": 296,
+        "seasonal_median_mae_cases": 3.269,
+        "constant_median_mae_cases": 3.846,
+        "previous_week_mae_cases": 2.5,
+        "weeks_inside_inclusive_iqr": 35,
+        "weeks_above_q3": 9
+      },
+      "2010/2011": {
+        "weeks": 52,
+        "source_total": 585,
+        "seasonal_median_mae_cases": 8.442,
+        "constant_median_mae_cases": 9.442,
+        "previous_week_mae_cases": 5.808,
+        "weeks_inside_inclusive_iqr": 40,
+        "weeks_above_q3": 7
+      },
+      "2011/2012": {
+        "weeks": 52,
+        "source_total": 95,
+        "seasonal_median_mae_cases": 3.635,
+        "constant_median_mae_cases": 3.173,
+        "previous_week_mae_cases": 1.385,
+        "weeks_inside_inclusive_iqr": 34,
+        "weeks_above_q3": 0
+      },
+      "2012/2013": {
+        "weeks": 52,
+        "source_total": 501,
+        "seasonal_median_mae_cases": 6.904,
+        "constant_median_mae_cases": 8.135,
+        "previous_week_mae_cases": 4.269,
+        "weeks_inside_inclusive_iqr": 25,
+        "weeks_above_q3": 18
+      }
+    }
+  },
+  "synthetic": {
+    "calibration_cities": [
+      100,
+      101,
+      102,
+      103,
+      104,
+      105,
+      106,
+      107,
+      108,
+      109,
+      110,
+      111
+    ],
+    "held_out_cities": [
+      500,
+      501,
+      502,
+      503,
+      504,
+      505,
+      506,
+      507,
+      508,
+      509,
+      510,
+      511,
+      512,
+      513,
+      514,
+      515,
+      516,
+      517,
+      518,
+      519,
+      520,
+      521,
+      522,
+      523
+    ],
+    "calibration_seasons": 72,
+    "held_out_seasons": 360,
+    "weeks_per_season": 52,
+    "target_null_reviews_per_season": 2,
+    "held_out_cell_states": {
+      "missing": 3790,
+      "observed_zero": 1130,
+      "published": 119200,
+      "suppressed": 25640
+    },
+    "prospective_thresholds": {
+      "sector_channel": 2.0000006435468616,
+      "adjacency": 1.6000004265687213,
+      "shared_place": 1.7500007486593172,
+      "shared_place_edge_removed": 1.7500005124675737
+    },
+    "held_out_at_locked_threshold": {
+      "sector_channel": {
+        "overall": {
+          "seasons": 360,
+          "target_weeks": 576,
+          "reviews": 911,
+          "correct_pair_weeks": 213,
+          "null_week_reviews": 631,
+          "wrong_pair_reviews": 67,
+          "events": 144,
+          "events_detected": 123,
+          "pair_precision": 0.2338,
+          "pair_recall": 0.3698,
+          "false_reviews_per_season": 1.9389,
+          "connector_target_weeks": 288,
+          "correct_connector_weeks": null,
+          "connector_recall": null,
+          "median_weeks_to_correct_pair_among_detected": 2
+        },
+        "city_bootstrap_95_percent": {
+          "pair_precision": [
+            0.2105,
+            0.2556
+          ],
+          "pair_recall": [
+            0.3438,
+            0.3958
+          ],
+          "false_reviews_per_season": [
+            1.7471,
+            2.1737
+          ]
+        },
+        "by_condition": {
+          "shared_place_event": {
+            "seasons": 72,
+            "target_weeks": 288,
+            "reviews": 268,
+            "correct_pair_weeks": 102,
+            "null_week_reviews": 133,
+            "wrong_pair_reviews": 33,
+            "events": 72,
+            "events_detected": 58,
+            "pair_precision": 0.3806,
+            "pair_recall": 0.3542,
+            "false_reviews_per_season": 2.3056,
+            "connector_target_weeks": 288,
+            "correct_connector_weeks": null,
+            "connector_recall": null,
+            "median_weeks_to_correct_pair_among_detected": 2.0
+          },
+          "neighbor_only_event": {
+            "seasons": 72,
+            "target_weeks": 288,
+            "reviews": 274,
+            "correct_pair_weeks": 111,
+            "null_week_reviews": 129,
+            "wrong_pair_reviews": 34,
+            "events": 72,
+            "events_detected": 65,
+            "pair_precision": 0.4051,
+            "pair_recall": 0.3854,
+            "false_reviews_per_season": 2.2639,
+            "connector_target_weeks": 0,
+            "correct_connector_weeks": null,
+            "connector_recall": null,
+            "median_weeks_to_correct_pair_among_detected": 2
+          },
+          "quiet": {
+            "seasons": 72,
+            "target_weeks": 0,
+            "reviews": 119,
+            "correct_pair_weeks": 0,
+            "null_week_reviews": 119,
+            "wrong_pair_reviews": 0,
+            "events": 0,
+            "events_detected": 0,
+            "pair_precision": 0.0,
+            "pair_recall": null,
+            "false_reviews_per_season": 1.6528,
+            "connector_target_weeks": 0,
+            "correct_connector_weeks": null,
+            "connector_recall": null,
+            "median_weeks_to_correct_pair_among_detected": null
+          },
+          "falling_participation": {
+            "seasons": 72,
+            "target_weeks": 0,
+            "reviews": 61,
+            "correct_pair_weeks": 0,
+            "null_week_reviews": 61,
+            "wrong_pair_reviews": 0,
+            "events": 0,
+            "events_detected": 0,
+            "pair_precision": 0.0,
+            "pair_recall": null,
+            "false_reviews_per_season": 0.8472,
+            "connector_target_weeks": 0,
+            "correct_connector_weeks": null,
+            "connector_recall": null,
+            "median_weeks_to_correct_pair_among_detected": null
+          },
+          "busy_hub": {
+            "seasons": 72,
+            "target_weeks": 0,
+            "reviews": 189,
+            "correct_pair_weeks": 0,
+            "null_week_reviews": 189,
+            "wrong_pair_reviews": 0,
+            "events": 0,
+            "events_detected": 0,
+            "pair_precision": 0.0,
+            "pair_recall": null,
+            "false_reviews_per_season": 2.625,
+            "connector_target_weeks": 0,
+            "correct_connector_weeks": null,
+            "connector_recall": null,
+            "median_weeks_to_correct_pair_among_detected": null
+          }
+        }
+      },
+      "adjacency": {
+        "overall": {
+          "seasons": 360,
+          "target_weeks": 576,
+          "reviews": 803,
+          "correct_pair_weeks": 143,
+          "null_week_reviews": 592,
+          "wrong_pair_reviews": 68,
+          "events": 144,
+          "events_detected": 68,
+          "pair_precision": 0.1781,
+          "pair_recall": 0.2483,
+          "false_reviews_per_season": 1.8333,
+          "connector_target_weeks": 288,
+          "correct_connector_weeks": null,
+          "connector_recall": null,
+          "median_weeks_to_correct_pair_among_detected": 1.0
+        },
+        "city_bootstrap_95_percent": {
+          "pair_precision": [
+            0.1605,
+            0.1984
+          ],
+          "pair_recall": [
+            0.2222,
+            0.2743
+          ],
+          "false_reviews_per_season": [
+            1.6667,
+            2.0222
+          ]
+        },
+        "by_condition": {
+          "shared_place_event": {
+            "seasons": 72,
+            "target_weeks": 288,
+            "reviews": 170,
+            "correct_pair_weeks": 0,
+            "null_week_reviews": 121,
+            "wrong_pair_reviews": 49,
+            "events": 72,
+            "events_detected": 0,
+            "pair_precision": 0.0,
+            "pair_recall": 0.0,
+            "false_reviews_per_season": 2.3611,
+            "connector_target_weeks": 288,
+            "correct_connector_weeks": null,
+            "connector_recall": null,
+            "median_weeks_to_correct_pair_among_detected": null
+          },
+          "neighbor_only_event": {
+            "seasons": 72,
+            "target_weeks": 288,
+            "reviews": 283,
+            "correct_pair_weeks": 143,
+            "null_week_reviews": 121,
+            "wrong_pair_reviews": 19,
+            "events": 72,
+            "events_detected": 68,
+            "pair_precision": 0.5053,
+            "pair_recall": 0.4965,
+            "false_reviews_per_season": 1.9444,
+            "connector_target_weeks": 0,
+            "correct_connector_weeks": null,
+            "connector_recall": null,
+            "median_weeks_to_correct_pair_among_detected": 1.0
+          },
+          "quiet": {
+            "seasons": 72,
+            "target_weeks": 0,
+            "reviews": 136,
+            "correct_pair_weeks": 0,
+            "null_week_reviews": 136,
+            "wrong_pair_reviews": 0,
+            "events": 0,
+            "events_detected": 0,
+            "pair_precision": 0.0,
+            "pair_recall": null,
+            "false_reviews_per_season": 1.8889,
+            "connector_target_weeks": 0,
+            "correct_connector_weeks": null,
+            "connector_recall": null,
+            "median_weeks_to_correct_pair_among_detected": null
+          },
+          "falling_participation": {
+            "seasons": 72,
+            "target_weeks": 0,
+            "reviews": 67,
+            "correct_pair_weeks": 0,
+            "null_week_reviews": 67,
+            "wrong_pair_reviews": 0,
+            "events": 0,
+            "events_detected": 0,
+            "pair_precision": 0.0,
+            "pair_recall": null,
+            "false_reviews_per_season": 0.9306,
+            "connector_target_weeks": 0,
+            "correct_connector_weeks": null,
+            "connector_recall": null,
+            "median_weeks_to_correct_pair_among_detected": null
+          },
+          "busy_hub": {
+            "seasons": 72,
+            "target_weeks": 0,
+            "reviews": 147,
+            "correct_pair_weeks": 0,
+            "null_week_reviews": 147,
+            "wrong_pair_reviews": 0,
+            "events": 0,
+            "events_detected": 0,
+            "pair_precision": 0.0,
+            "pair_recall": null,
+            "false_reviews_per_season": 2.0417,
+            "connector_target_weeks": 0,
+            "correct_connector_weeks": null,
+            "connector_recall": null,
+            "median_weeks_to_correct_pair_among_detected": null
+          }
+        }
+      },
+      "shared_place": {
+        "overall": {
+          "seasons": 360,
+          "target_weeks": 576,
+          "reviews": 864,
+          "correct_pair_weeks": 132,
+          "null_week_reviews": 652,
+          "wrong_pair_reviews": 80,
+          "events": 144,
+          "events_detected": 64,
+          "pair_precision": 0.1528,
+          "pair_recall": 0.2292,
+          "false_reviews_per_season": 2.0333,
+          "connector_target_weeks": 288,
+          "correct_connector_weeks": 132,
+          "connector_recall": 0.4583,
+          "median_weeks_to_correct_pair_among_detected": 1.0
+        },
+        "city_bootstrap_95_percent": {
+          "pair_precision": [
+            0.1261,
+            0.177
+          ],
+          "pair_recall": [
+            0.1944,
+            0.2604
+          ],
+          "false_reviews_per_season": [
+            1.8056,
+            2.2751
+          ],
+          "connector_recall": [
+            0.3889,
+            0.5208
+          ]
+        },
+        "by_condition": {
+          "shared_place_event": {
+            "seasons": 72,
+            "target_weeks": 288,
+            "reviews": 287,
+            "correct_pair_weeks": 132,
+            "null_week_reviews": 130,
+            "wrong_pair_reviews": 25,
+            "events": 72,
+            "events_detected": 64,
+            "pair_precision": 0.4599,
+            "pair_recall": 0.4583,
+            "false_reviews_per_season": 2.1528,
+            "connector_target_weeks": 288,
+            "correct_connector_weeks": 132,
+            "connector_recall": 0.4583,
+            "median_weeks_to_correct_pair_among_detected": 1.0
+          },
+          "neighbor_only_event": {
+            "seasons": 72,
+            "target_weeks": 288,
+            "reviews": 172,
+            "correct_pair_weeks": 0,
+            "null_week_reviews": 117,
+            "wrong_pair_reviews": 55,
+            "events": 72,
+            "events_detected": 0,
+            "pair_precision": 0.0,
+            "pair_recall": 0.0,
+            "false_reviews_per_season": 2.3889,
+            "connector_target_weeks": 0,
+            "correct_connector_weeks": 0,
+            "connector_recall": null,
+            "median_weeks_to_correct_pair_among_detected": null
+          },
+          "quiet": {
+            "seasons": 72,
+            "target_weeks": 0,
+            "reviews": 133,
+            "correct_pair_weeks": 0,
+            "null_week_reviews": 133,
+            "wrong_pair_reviews": 0,
+            "events": 0,
+            "events_detected": 0,
+            "pair_precision": 0.0,
+            "pair_recall": null,
+            "false_reviews_per_season": 1.8472,
+            "connector_target_weeks": 0,
+            "correct_connector_weeks": 0,
+            "connector_recall": null,
+            "median_weeks_to_correct_pair_among_detected": null
+          },
+          "falling_participation": {
+            "seasons": 72,
+            "target_weeks": 0,
+            "reviews": 70,
+            "correct_pair_weeks": 0,
+            "null_week_reviews": 70,
+            "wrong_pair_reviews": 0,
+            "events": 0,
+            "events_detected": 0,
+            "pair_precision": 0.0,
+            "pair_recall": null,
+            "false_reviews_per_season": 0.9722,
+            "connector_target_weeks": 0,
+            "correct_connector_weeks": 0,
+            "connector_recall": null,
+            "median_weeks_to_correct_pair_among_detected": null
+          },
+          "busy_hub": {
+            "seasons": 72,
+            "target_weeks": 0,
+            "reviews": 202,
+            "correct_pair_weeks": 0,
+            "null_week_reviews": 202,
+            "wrong_pair_reviews": 0,
+            "events": 0,
+            "events_detected": 0,
+            "pair_precision": 0.0,
+            "pair_recall": null,
+            "false_reviews_per_season": 2.8056,
+            "connector_target_weeks": 0,
+            "correct_connector_weeks": 0,
+            "connector_recall": null,
+            "median_weeks_to_correct_pair_among_detected": null
+          }
+        }
+      },
+      "shared_place_edge_removed": {
+        "overall": {
+          "seasons": 360,
+          "target_weeks": 576,
+          "reviews": 808,
+          "correct_pair_weeks": 73,
+          "null_week_reviews": 644,
+          "wrong_pair_reviews": 91,
+          "events": 144,
+          "events_detected": 32,
+          "pair_precision": 0.0903,
+          "pair_recall": 0.1267,
+          "false_reviews_per_season": 2.0417,
+          "connector_target_weeks": 288,
+          "correct_connector_weeks": 0,
+          "connector_recall": 0.0,
+          "median_weeks_to_correct_pair_among_detected": 1.0
+        },
+        "city_bootstrap_95_percent": {
+          "pair_precision": [
+            0.0524,
+            0.1286
+          ],
+          "pair_recall": [
+            0.0729,
+            0.184
+          ],
+          "false_reviews_per_season": [
+            1.818,
+            2.2917
+          ],
+          "connector_recall": [
+            0.0,
+            0.0
+          ]
+        },
+        "by_condition": {
+          "shared_place_event": {
+            "seasons": 72,
+            "target_weeks": 288,
+            "reviews": 242,
+            "correct_pair_weeks": 73,
+            "null_week_reviews": 135,
+            "wrong_pair_reviews": 34,
+            "events": 72,
+            "events_detected": 32,
+            "pair_precision": 0.3017,
+            "pair_recall": 0.2535,
+            "false_reviews_per_season": 2.3472,
+            "connector_target_weeks": 288,
+            "correct_connector_weeks": 0,
+            "connector_recall": 0.0,
+            "median_weeks_to_correct_pair_among_detected": 1.0
+          },
+          "neighbor_only_event": {
+            "seasons": 72,
+            "target_weeks": 288,
+            "reviews": 171,
+            "correct_pair_weeks": 0,
+            "null_week_reviews": 114,
+            "wrong_pair_reviews": 57,
+            "events": 72,
+            "events_detected": 0,
+            "pair_precision": 0.0,
+            "pair_recall": 0.0,
+            "false_reviews_per_season": 2.375,
+            "connector_target_weeks": 0,
+            "correct_connector_weeks": 0,
+            "connector_recall": null,
+            "median_weeks_to_correct_pair_among_detected": null
+          },
+          "quiet": {
+            "seasons": 72,
+            "target_weeks": 0,
+            "reviews": 130,
+            "correct_pair_weeks": 0,
+            "null_week_reviews": 130,
+            "wrong_pair_reviews": 0,
+            "events": 0,
+            "events_detected": 0,
+            "pair_precision": 0.0,
+            "pair_recall": null,
+            "false_reviews_per_season": 1.8056,
+            "connector_target_weeks": 0,
+            "correct_connector_weeks": 0,
+            "connector_recall": null,
+            "median_weeks_to_correct_pair_among_detected": null
+          },
+          "falling_participation": {
+            "seasons": 72,
+            "target_weeks": 0,
+            "reviews": 67,
+            "correct_pair_weeks": 0,
+            "null_week_reviews": 67,
+            "wrong_pair_reviews": 0,
+            "events": 0,
+            "events_detected": 0,
+            "pair_precision": 0.0,
+            "pair_recall": null,
+            "false_reviews_per_season": 0.9306,
+            "connector_target_weeks": 0,
+            "correct_connector_weeks": 0,
+            "connector_recall": null,
+            "median_weeks_to_correct_pair_among_detected": null
+          },
+          "busy_hub": {
+            "seasons": 72,
+            "target_weeks": 0,
+            "reviews": 198,
+            "correct_pair_weeks": 0,
+            "null_week_reviews": 198,
+            "wrong_pair_reviews": 0,
+            "events": 0,
+            "events_detected": 0,
+            "pair_precision": 0.0,
+            "pair_recall": null,
+            "false_reviews_per_season": 2.75,
+            "connector_target_weeks": 0,
+            "correct_connector_weeks": 0,
+            "connector_recall": null,
+            "median_weeks_to_correct_pair_among_detected": null
+          }
+        }
+      }
+    },
+    "retrospective_matched_null_week_reviews": {
+      "null_week_reviews_per_method": 720,
+      "results": {
+        "sector_channel": {
+          "seasons": 360,
+          "target_weeks": 576,
+          "reviews": 1017,
+          "correct_pair_weeks": 219,
+          "null_week_reviews": 720,
+          "wrong_pair_reviews": 78,
+          "events": 144,
+          "events_detected": 123,
+          "pair_precision": 0.2153,
+          "pair_recall": 0.3802,
+          "false_reviews_per_season": 2.2167,
+          "connector_target_weeks": 288,
+          "correct_connector_weeks": null,
+          "connector_recall": null,
+          "median_weeks_to_correct_pair_among_detected": 2
+        },
+        "adjacency": {
+          "seasons": 360,
+          "target_weeks": 576,
+          "reviews": 948,
+          "correct_pair_weeks": 148,
+          "null_week_reviews": 720,
+          "wrong_pair_reviews": 80,
+          "events": 144,
+          "events_detected": 68,
+          "pair_precision": 0.1561,
+          "pair_recall": 0.2569,
+          "false_reviews_per_season": 2.2222,
+          "connector_target_weeks": 288,
+          "correct_connector_weeks": null,
+          "connector_recall": null,
+          "median_weeks_to_correct_pair_among_detected": 1.0
+        },
+        "shared_place": {
+          "seasons": 360,
+          "target_weeks": 576,
+          "reviews": 949,
+          "correct_pair_weeks": 138,
+          "null_week_reviews": 720,
+          "wrong_pair_reviews": 91,
+          "events": 144,
+          "events_detected": 65,
+          "pair_precision": 0.1454,
+          "pair_recall": 0.2396,
+          "false_reviews_per_season": 2.2528,
+          "connector_target_weeks": 288,
+          "correct_connector_weeks": 138,
+          "connector_recall": 0.4792,
+          "median_weeks_to_correct_pair_among_detected": 1
+        },
+        "shared_place_edge_removed": {
+          "seasons": 360,
+          "target_weeks": 576,
+          "reviews": 898,
+          "correct_pair_weeks": 76,
+          "null_week_reviews": 720,
+          "wrong_pair_reviews": 102,
+          "events": 144,
+          "events_detected": 32,
+          "pair_precision": 0.0846,
+          "pair_recall": 0.1319,
+          "false_reviews_per_season": 2.2833,
+          "connector_target_weeks": 288,
+          "correct_connector_weeks": 0,
+          "connector_recall": 0.0,
+          "median_weeks_to_correct_pair_among_detected": 1.0
+        }
+      }
+    }
+  }
+}

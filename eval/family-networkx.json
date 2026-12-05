@@ -1,0 +1,19 @@
+{
+  "engine": "Relate WASM 1.4.0",
+  "python": "3.12.16",
+  "networkx": "3.4.2",
+  "seeds": [
+    1,
+    1000
+  ],
+  "families": 1000,
+  "orderedPairs": 456130,
+  "agreed": 456130,
+  "disagreements": 0,
+  "excludedByBoth": 295818,
+  "indeterminateByBoth": 36730,
+  "firstDifferences": [],
+  "corpusAndClassificationsSha256": "33aee60be9006b4f35470eec194de9579206efaeb52a27cf986c0c8f61585684",
+  "method": "NetworkX independently enumerates parents, children, siblings, grandparents, grandchildren, aunts, uncles, nieces and nephews from each subject's biological graph. Every ordered pair is compared as first degree, second degree, indeterminate or outside.",
+  "scope": "Generated four-generation pedigrees only. The comparison validates software classifications under this prototype's named-role policy; it does not estimate clinical effectiveness."
+}

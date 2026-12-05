@@ -1,0 +1,22 @@
+{
+  "engine": "Relate WASM 1.4.0",
+  "oracle": "Independent named-role enumeration from documented biological parents",
+  "scope": "Synthetic four-generation pedigrees, 4-7 people per generation. Parents come from the prior generation. Topologies count distinct labeled edge sets. This measures software agreement for the demo policy, not clinical validity or population performance.",
+  "families": 1000,
+  "distinctTopologies": 1000,
+  "seedFrom": 1,
+  "seedTo": 1000,
+  "orderedPairs": 456130,
+  "eligible": 123582,
+  "unknown": 36730,
+  "outside": 295818,
+  "matched": 456130,
+  "falseInclusions": 0,
+  "falseExclusions": 0,
+  "wrongDegree": 0,
+  "wrongAbstention": 0,
+  "baseline": "undirected, biological edges, at most three hops",
+  "baselineFalseInclusions": 95354,
+  "baselineIncludesUnknown": 36730,
+  "baselineFalseExclusions": 0
+}
