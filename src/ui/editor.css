@@ -1,0 +1,95 @@
+.footer-brand,.tree-toolbar a {text-decoration:none}
+.main-nav {gap:clamp(9px,1.8vw,28px)}
+.home-intro {display:grid;grid-template-columns:minmax(0,1.45fr) minmax(280px,.78fr);gap:clamp(30px,6vw,100px);align-items:center;padding:clamp(40px,6vw,95px) 0 clamp(36px,4vw,60px)}
+.home-intro h1 {font:normal clamp(48px,6vw,88px)/.99 Georgia,serif;letter-spacing:-.063em;margin:15px 0 16px;color:var(--forest-dark);max-width:14ch}
+.home-intro h1 em {color:#547047;font-weight:400}
+.home-intro>div>p {color:var(--muted);line-height:1.6;max-width:48ch;margin:0 0 22px}
+.home-actions,.tree-toolbar {display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.home-actions .primary-button {min-height:45px;padding-inline:19px}
+.home-example {padding:clamp(17px,2vw,32px);border:1px solid #345b45;border-radius:17px;background:radial-gradient(ellipse at 80% 16%,#42614b 1%,transparent 65%),#203e31;color:#f2f6e8;overflow:hidden}
+.home-example-top .section-label {color:#bfcea9}
+.home-example-top strong {display:block;font:normal clamp(24px,2.6vw,38px)/1.2 Georgia,serif;letter-spacing:-.04em;margin-top:4px}
+.home-pedigree {width:100%;height:clamp(138px,15vw,195px);margin:0 auto;display:block}
+.home-pedigree text {font:600 11px "DM Sans Variable",system-ui,sans-serif}
+.example-link {display:flex;width:100%;align-items:center;justify-content:space-between;background:transparent;color:#eaf4d6;border:0;border-top:1px solid #657b60;padding:13px 0 0;font-weight:600;font-size:13px}
+.example-link:hover {color:white}
+.home-destinations {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px;margin-bottom:32px}
+.home-card {position:relative;color:var(--ink);text-decoration:none;padding:clamp(18px,2.3vw,32px);transition:background .15s,border-color .15s}
+.home-card:hover {background:#f2f5e8;border-color:#a3b296}
+.home-card h2 {font:normal clamp(23px,2.4vw,34px)/1.12 Georgia,serif;letter-spacing:-.04em;margin:18px 0 7px}
+.home-card p {font-size:13px;line-height:1.55;color:var(--muted);margin:0;max-width:39ch}
+.home-card-arrow {position:absolute;top:23px;right:22px;color:#516849}
+.tree-toolbar {gap:8px;margin:0 0 16px}
+.tree-toolbar .text-button {margin-left:auto}
+.editable-canvas {max-height:470px;display:block;overflow:auto;align-content:center}
+.editable-canvas .genealogy {width:max(100%,var(--diagram-width));height:var(--diagram-height);max-height:none;min-width:0;max-width:none;margin:0}
+.tree-fields {display:grid;gap:11px;margin-top:16px}
+.tree-fields label {display:grid;gap:5px;color:var(--ink);font-size:13px;font-weight:620}
+.tree-fields label[hidden] {display:none}
+.tree-fields input,.tree-fields select {font:inherit;font-weight:480;min-height:40px;max-width:100%;width:100%;border:1px solid #bfcab9;background:var(--white);border-radius:7px;padding:8px 10px;color:var(--ink)}
+.tree-fields .field-note {margin:0}
+.recipient-inboxes {font-size:12px;color:var(--muted);margin:12px 0}
+.recipient-inboxes summary {cursor:pointer}
+.recipient-inboxes .inbox-link {display:flex}
+.person-edits {display:flex;flex-wrap:wrap;gap:7px;margin:13px 0}
+.personal-log-grid {display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);align-items:start;gap:16px}
+.personal-log-card {min-width:0;padding:clamp(17px,2.2vw,30px);overflow-wrap:anywhere}
+.personal-log-card h2 {margin:8px 0;font:normal clamp(25px,3vw,36px)/1.12 Georgia,serif;letter-spacing:-.04em}
+.personal-log-card p {margin:9px 0;color:var(--muted);font-size:14px;line-height:1.5}
+.log-onboarding {max-width:680px}
+.log-household-bar,.log-date,.household-inline {display:flex;align-items:end;flex-wrap:wrap;gap:12px}
+.log-household-bar {align-items:start;justify-content:space-between;padding-bottom:15px}
+.log-household-bar summary {cursor:pointer;color:var(--green);font-size:14px;font-weight:620;padding:10px 0}
+.log-household-bar details,.log-household-bar>label {max-width:100%}
+.log-household-bar label,.log-date label,.household-inline label {display:grid;gap:5px;color:var(--muted);font-size:12px;font-weight:620;min-width:0}
+.log-household-bar select,.log-date input,.household-inline input {max-width:100%;width:100%;min-width:0;min-height:41px;padding:8px 10px;border:1px solid #bdc8b7;border-radius:7px;background:var(--white);font-family:inherit;font-size:14px;font-weight:500;color:var(--ink)}
+.log-household-bar select {width:min(290px,100%)}
+.household-inline {margin-top:16px}
+.household-inline label {flex:1 1 160px}
+.household-inline button {min-height:41px}
+.log-date {align-items:start;justify-content:space-between}
+.season-dates {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.season-dates input {min-width:0}
+.personal-log-card .log-callout {background:#f0f3e6;border-left:3px solid #99af7c;padding:10px 13px}
+.personal-log-card .household-row {display:block}
+.personal-log-card .household-row h3 {margin-bottom:7px}
+.personal-log-card .symptoms button {min-height:36px}
+.log-week {margin-top:16px}
+.log-counts {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-block:18px;border:1px solid var(--line);border-radius:8px;background:#f6f7ef}
+.log-counts>div {display:grid;gap:4px;padding:12px 15px;border-inline-end:1px solid var(--line)}
+.log-counts>div:last-child {border:0}
+.log-counts strong {font:normal 28px/1.1 Georgia,serif;color:var(--forest)}
+.log-counts span,.household-feedback {color:var(--muted);font-size:12px}
+.personal-log-card .context-note {font-size:12px}
+@media(max-width:900px) {
+  .mast-inner {gap:20px}
+  .main-nav a {font-size:12px}
+  .home-intro {gap:24px}
+}
+@media(max-width:760px) {
+  .personal-log-grid {grid-template-columns:minmax(0,1fr)}
+  .mast-inner {gap:0}
+  .main-nav {gap:15px;max-width:100%;overflow-x:auto;scrollbar-width:thin}
+  .main-nav a {gap:5px}
+  .home-intro {grid-template-columns:1fr;gap:23px;padding:32px 0 20px}
+  .home-intro h1 {font-size:clamp(48px,10vw,68px)}
+  .home-example {display:grid;grid-template-columns:1fr 1.25fr;align-items:center;column-gap:12px}
+  .home-pedigree {height:150px;grid-row:1/3;grid-column:2}
+  .example-link {align-self:end}
+  .home-destinations {grid-template-columns:1fr;gap:10px}
+  .home-card {display:grid;grid-template-columns:34px 1fr auto;column-gap:13px;align-content:center;padding:18px}
+  .home-card .line-icon {grid-row:1/3;align-self:center}
+  .home-card h2,.home-card p {grid-column:2;margin:0}
+  .home-card-arrow {position:static;grid-row:1/3;grid-column:3;align-self:center}
+}
+@media(max-width:490px) {
+  .log-counts {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .log-counts>div:nth-child(even) {border-inline-end:0}
+  .log-counts>div:nth-child(-n+2) {border-bottom:1px solid var(--line)}
+  .personal-log-card .symptoms button {min-height:42px}
+  .main-nav {gap:14px}
+  .main-nav a>.icon {display:none}
+  .home-actions {gap:10px}
+  .home-intro h1 {margin:10px 0 14px}
+  .tree-toolbar .text-button {margin-left:0}
+}

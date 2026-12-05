@@ -1,0 +1,405 @@
+import './styles.css';
+import './editor.css';
+import './personal-household.js';
+import { escape as e, icon, mark } from './icons.js';
+import { renderConsent, renderFamily, renderNotice } from './family-view.js';
+import { renderHousehold, renderPublication, renderTerritory } from './territory-view.js';
+import { renderHome, renderTreeEditor } from './tree-editor.js';
+
+const screenTitles = {home:'Home', family:'Family network', visit:'Clinical visit', household:'Household log', territory:'Community network'};
+const treeForms = ['create-tree','add-relative','link-people','edit-history','edit-person','edit-parent'];
+
+export function mountApp({ family, territory, household }) {
+  const app = document.querySelector('#app');
+  const legacyScreens = new Map([['#familia','#family'],['#territorio','#territory']]);
+  function readScreen() {
+    const canonicalHash = legacyScreens.get(location.hash);
+    if (canonicalHash) history.replaceState(history.state,'',canonicalHash);
+    const route = location.hash.slice(1);
+    return Object.hasOwn(screenTitles,route) ? route : 'home';
+  }
+  let screen = readScreen();
+  let familyData, publication, familyError, territoryError;
+  let familyLoading = false, territoryLoading = false, busy = false;
+  let selectedPerson = 'ana', selectedSector = 'riverside', comparison = false;
+  let routeIndex = 0;
+  let openHousehold = false, modal = '', modalTrigger = '', alertText = '';
+  let offlineReady = false, offlineFailed = false;
+  let inbox = {muted:false,notices:[]}, inboxOwner = '', wording = 'condition';
+  app.innerHTML = `<header class="masthead"><div class="mast-inner">
+    <a class="brand" href="#home" data-nav="home" aria-label="Ramas home">${mark}<span>Ramas</span></a>
+    <nav class="main-nav" aria-label="Workspaces"><a href="#family" data-nav="family">${icon('family',17)} Family network</a><a href="#visit" data-nav="visit">${icon('book',17)} Clinical visit</a><a href="#household" data-nav="household">${icon('home',17)} Household log</a><a href="#territory" data-nav="territory">${icon('map',17)} Community network</a></nav>
+    <div class="nav-end"><span id="network-status" class="network-state"></span><span class="header-avatar" id="role-avatar" aria-hidden="true"></span></div>
+  </div></header><main id="main" tabindex="-1"><div id="workspace"></div></main>
+  <footer class="site-footer"><a class="footer-brand" href="#home" data-nav="home">${mark} Ramas</a><span>Built with Relate <i></i> Synthetic health workspace</span></footer>
+  <dialog id="ramas-dialog" aria-labelledby="dialog-title"><button class="dialog-x" type="button" aria-label="Close dialog" data-action="close-dialog">${icon('close',19)}</button><div id="dialog-body"></div></dialog>
+  <div class="toast" role="status" aria-live="polite" hidden></div>`;
+  const work = app.querySelector('#workspace');
+  work.innerHTML = '<div data-region="hero"></div><div data-region="error"></div><div data-region="archive"></div><div data-region="content"></div><div data-region="extension"></div><div data-region="actions"></div>';
+  const region = Object.fromEntries([...work.querySelectorAll('[data-region]')].map(el=>[el.dataset.region,el]));
+  let extensionState;
+  const dialog = app.querySelector('dialog');
+  const body = app.querySelector('#dialog-body');
+  const toast = app.querySelector('.toast');
+  let timer;
+
+  function announce(message) {
+    if (timer) clearTimeout(timer);
+    toast.textContent = message;
+    toast.hidden = false;
+    timer = setTimeout(() => { toast.hidden = true; }, 4300);
+  }
+  function announceError(message) {
+    alertText = message;
+    paint();
+    if (dialog.open) {
+      const problem = document.createElement('p');
+      problem.className = 'error-message';
+      problem.setAttribute('role','alert');
+      problem.textContent = message;
+      body.append(problem);
+    }
+  }
+  function status() {
+    const online = navigator.onLine;
+    app.querySelector('#network-status').innerHTML = (online ? '<i></i>' : icon('offline',15))+(online?'Online':'Offline');
+    const owner = familyData?.people.find(person=>person.id===familyData.profile);
+    app.querySelector('#role-avatar').textContent = (screen==='family'||screen==='visit')&&owner ? [...owner.name][0] : 'R';
+    for (const a of app.querySelectorAll('.main-nav a')) {
+      if (a.dataset.nav===screen) a.setAttribute('aria-current','page');
+      else a.removeAttribute('aria-current');
+    }
+  }
+  function hero() {
+    if (screen === 'home') return '';
+    if (screen === 'household') return `<div class="hero"><div class="hero-copy"><span class="eyebrow"><i></i> Household</span><h1>Household <em>log</em></h1><p>Record how household members feel and review their weekly symptom counts.</p></div></div>`;
+    const owner = familyData?.people.find(person=>person.id===familyData.profile);
+    if (screen === 'visit') return `<div class="hero"><div class="hero-copy"><span class="eyebrow"><i></i> Visit preparation</span><h1>Clinical <em>visit</em></h1><p>Choose the family context to share with a clinician.</p></div>
+      ${owner?`<div class="hero-context"><span class="synthetic-tag">${icon('family',14)} ${e(owner.name)}’s ${familyData.workspace==='personal'?'tree':'example'}</span></div>`:''}</div>`;
+    const familyScreen=screen==='family';
+    const storage = familyData?.persistence;
+    const statusTxt = familyScreen
+      ? (storage==='opfs'?'Saved on this device':storage==='memory'?'Temporary session':familyError?'Family graph unavailable':'Opening local graph')
+      : (publication?.source==='api'?'Live API report':publication?.source==='scenario'?'Scenario report':publication?'Bundled report':territoryError?'Report unavailable':'Opening weekly report');
+    return `<div class="hero"><div class="hero-copy"><span class="eyebrow"><i></i> ${familyScreen?'Family health':'Community surveillance'}</span>
+      <h1>${familyScreen?(owner?e(owner.name)+'’s ':'Your ')+'<em>family network</em>':'Community <em>health signals</em>'}</h1>
+      <p>${familyScreen?(familyData?.workspace==='personal'?'Add relatives, record their relationships and choose who can receive a family health notice.':'Explore the example and choose who receives a family health notice.'):'See which shared places connect sectors reporting a health signal in the same week.'}</p></div>
+      <div class="hero-context"><span class="synthetic-tag">${icon('flask',14)} ${familyScreen&&familyData?.workspace==='personal'?'Your fictional tree':familyScreen?'Guided example':'Synthetic case'}</span><span class="storage-status">${icon(familyScreen?'lock':'layers',14)} ${e(statusTxt)}</span></div>
+      </div>`;
+  }
+  function focusKey(element) {
+    if (!element?.dataset?.action) return null;
+    return [element.dataset.action,element.dataset.id,element.dataset.value];
+  }
+  function restoreFocus(key, container) {
+    if (!key) return;
+    const target=[...container.querySelectorAll('[data-action]')].find(el=>el.dataset.action===key[0] && el.dataset.id===key[1] && el.dataset.value===key[2]);
+    target?.focus({preventScroll:true});
+  }
+  function loadingOrError(error, action) {
+    return `<section class="panel empty-state" ${error?'role="alert"':'aria-busy="true"'}><span class="line-icon">${icon(error?'info':'layers',21)}</span><h2>${error?'This network could not be opened':'Opening network…'}</h2>
+      ${error?`<p>${e(error)}</p><button class="secondary-button" data-action="${action}">${icon('refresh',15)} Try again</button>`:'<span class="loading-bar"></span>'}</section>`;
+  }
+  function paint() {
+    const key = work.contains(document.activeElement) ? focusKey(document.activeElement) : null;
+    const diagram = work.querySelector('.genealogy-scroll, .territory-canvas');
+    const diagramClass = diagram?.className;
+    const previousScroll = diagram?.scrollLeft || 0;
+    const familyScreen = screen === 'family';
+    document.title='Ramas · '+screenTitles[screen];
+    status();
+    let content = '';
+    let component = '';
+    if (screen === 'home') content = renderHome(familyData, familyError);
+    if (familyScreen || screen === 'visit') {
+      if (!familyData) content = loadingOrError(familyError,'retry-family');
+      else if (familyScreen) {
+        content = renderFamily(familyData,selectedPerson,routeIndex);
+        component = 'ramas-sharing';
+      } else component = 'ramas-visit';
+    }
+    if (screen === 'household') component = 'ramas-household';
+    if (screen === 'territory') {
+      content = publication ? renderTerritory(publication,selectedSector,comparison) + '<ramas-community-scenario></ramas-community-scenario>' : loadingOrError(territoryError,'retry-territory');
+    }
+    if (screen === 'territory' && household) {
+      try { content += renderHousehold(household.getState(),openHousehold); }
+      catch { content += '<p class="error-message" role="alert">The household log is unavailable on this device.</p>'; }
+    }
+    const reset = familyScreen && familyData && familyData.workspace!=='personal' ? `<button class="footer-action" data-action="reset-case">${icon('refresh',14)} Reset case</button>` : '';
+    let offline = '';
+    if (familyScreen && familyData?.persistence === 'memory') offline = 'Temporary session. Reloading will clear changes.';
+    else if (familyScreen && offlineReady) offline = 'Ready to open offline.';
+    else if (familyScreen && offlineFailed) offline = 'Offline reload is unavailable in this browser.';
+    region.hero.innerHTML = hero();
+    region.error.innerHTML = alertText?`<p class="error-message" role="alert">${e(alertText)}</p>`:'';
+    if (screen === 'territory' && publication) {
+      let picker = region.archive.firstElementChild;
+      if (!picker) {
+        picker=document.createElement('ramas-release-picker');
+        region.archive.append(picker);
+      }
+      if (picker.current !== publication) picker.publication=publication;
+    } else region.archive.replaceChildren();
+    region.content.innerHTML = content;
+    for (const control of region.content.querySelectorAll('ramas-community-scenario')) {
+      control.publication = publication;
+    }
+    if (component !== (region.extension.firstElementChild?.localName || '')) {
+      region.extension.replaceChildren(...(component ? [document.createElement(component)] : []));
+      extensionState = undefined;
+    }
+    const extension = region.extension.firstElementChild;
+    if (extension && component !== 'ramas-household' && extensionState !== familyData) {
+      extensionState = familyData;
+      extension.context = {family, state:familyData};
+    }
+    region.actions.innerHTML = (offline || reset) ? `<div class="workspace-actions"><span>${e(offline)}</span>${reset}</div>` : '';
+    const nextDiagram = work.querySelector('.genealogy-scroll, .territory-canvas');
+    if (previousScroll && nextDiagram?.className === diagramClass) nextDiagram.scrollLeft = previousScroll;
+    restoreFocus(key,work);
+  }
+  async function loadFamily() {
+    if (familyLoading) return;
+    familyError='';familyLoading=true;
+    paint();
+    try {
+      familyData=await family.init();
+      if (!familyData.people.some(person=>person.id===selectedPerson)) selectedPerson=familyData.profile;
+    }
+    catch (error) { familyError=error.message || 'The local graph engine is unavailable.'; }
+    finally { familyLoading=false;paint(); }
+  }
+  async function loadTerritory() {
+    if (territoryLoading) return;
+    territoryError='';territoryLoading=true;
+    paint();
+    try {
+      const loaded = await territory.load();
+      if (publication?.source === 'scenario') return;
+      publication = loaded;
+      if (!publication.sectors.some(s=>s.id===selectedSector)) selectedSector=publication.sectors[0]?.id;
+    } catch (error) { territoryError=error.message || 'The weekly report could not be loaded.'; }
+    finally { territoryLoading=false;paint(); }
+  }
+  function navigate(next, focusMain = true) {
+    if(!Object.hasOwn(screenTitles,next)) next='home';
+    if (screen !== next) {
+      routeIndex = 0;
+      if(dialog.open) dialog.close();
+    }
+    screen=next;alertText='';paint();
+    if(['family','visit','home'].includes(next) && !familyData && !familyError) void loadFamily();
+    if(next==='territory' && !publication && !territoryError) void loadTerritory();
+    if(focusMain) app.querySelector('#main').focus({preventScroll:true});
+  }
+  function showModal(type, trigger) {
+    modal=type;if(trigger) modalTrigger=trigger;
+    if(type==='consent') body.innerHTML=renderConsent(familyData,wording);
+    if(type==='publication') body.innerHTML=renderPublication(publication);
+    if(treeForms.includes(type)) body.innerHTML=renderTreeEditor(type,familyData,selectedPerson);
+    if(type==='reset') body.innerHTML=`<span class="section-label">${icon('refresh',15)} Family case</span><h2 id="dialog-title">Reset this case?</h2><p>This restores Ana’s biological link and withdraws notices from this synthetic family case. Your household log is kept.</p><div class="dialog-actions"><button class="secondary-button" data-action="close-dialog">Cancel</button><button class="primary-button" data-action="confirm-reset">Reset case</button></div>`;
+    if(type==='inbox') {
+      const name=familyData.people.find(p=>p.id===inboxOwner)?.name || '';
+      body.innerHTML=`<span class="section-label">${icon('mail',15)} Simulated recipient profile</span><h2 id="dialog-title">${e(name)}’s inbox</h2><p>These controls apply to this recipient’s inbox on this device.</p>
+        ${inbox.muted ? '<p class="inbox-note">This inbox is muted. Unmute to see any notice still authorized for you.</p>' : inbox.notices.length ? inbox.notices.map(notice=>renderNotice(notice,'Educational notice')).join('') : '<p class="inbox-note">No notices have been authorized for this person.</p>'}
+        <button class="secondary-button" data-action="inbox-mute">${inbox.muted?'Unmute inbox':'Mute inbox'}</button>
+        <div class="dialog-actions"><button class="primary-button" data-action="consent-back">Back to recipients</button></div>`;
+    }
+    if (!dialog.open) dialog.showModal();
+    else dialog.querySelector('.dialog-x')?.focus();
+    if(treeForms.includes(type)) body.querySelector('input, select')?.focus();
+  }
+  dialog.addEventListener('close',()=>{ modal=''; restoreFocus([modalTrigger,undefined,undefined],work); });
+  dialog.addEventListener('click',event=>{
+    if(event.target!==dialog)return;
+    const box=dialog.getBoundingClientRect();
+    if(event.clientX<box.left||event.clientX>box.right||event.clientY<box.top||event.clientY>box.bottom)dialog.close();
+  });
+  app.addEventListener('change',event=>{
+    if (event.target.name === 'notice-wording') {
+      const selected=familyData.noticeOptions.find(option=>option.value===event.target.value);
+      if (selected) {
+        wording=selected.value;
+        body.querySelector('[data-notice-preview]').innerHTML=renderNotice(selected.notice,'Notice preview');
+      }
+    }
+    if (event.target.name === 'edge' && event.target.form?.dataset.form === 'edit-parent') {
+      event.target.form.elements.kind.value = event.target.selectedOptions[0].dataset.kind;
+    }
+    if (event.target.name === 'relation') {
+      const field=event.target.form?.querySelector('[data-kind-field]');
+      if (field) {
+        field.hidden=event.target.value==='partner';
+        field.querySelector('select').disabled=field.hidden;
+      }
+    }
+    if(event.target.name==='recipient') {
+      const submit=body.querySelector('[data-action="approve"]');
+      const count=body.querySelectorAll('input[name="recipient"]:checked').length;
+      submit.disabled=!count;
+      submit.innerHTML= (count ? 'Authorize '+count+' '+(count===1?'notice':'notices'):'Authorize selection')+' '+icon('arrow',16);
+    }
+  });
+  app.addEventListener('keydown',event=>{
+    const g=event.target.closest?.('g[data-action]');
+    if(g && (event.key==='Enter'||event.key===' ')) {
+      event.preventDefault();
+      g.dispatchEvent(new MouseEvent('click',{bubbles:true}));
+    }
+  });
+  async function perform(operation, done) {
+    if(busy)return;
+    busy=true;alertText='';
+    const region=dialog.open ? dialog : work;
+    const heldControls=dialog.open ? [...body.querySelectorAll('input:enabled, select:enabled, button:enabled:not([data-action="close-dialog"])')] : [];
+    for (const control of heldControls) control.disabled=true;
+    region.setAttribute('aria-busy','true');
+    try { await operation();if(done)announce(done); }
+    catch (error) { announceError(error.message || 'The operation could not be completed.'); }
+    finally {
+      for (const control of heldControls) if (control.isConnected) control.disabled=false;
+      busy=false;region.removeAttribute('aria-busy');
+    }
+  }
+  function showTree(state, personId) {
+    if (state.workspace !== familyData?.workspace) wording='condition';
+    familyData=state;
+    selectedPerson=personId || (state.workspace==='demo'?'ana':state.profile);
+    routeIndex=0;
+    if (dialog.open) dialog.close();
+    if (location.hash === '#family') paint();
+    else location.hash='family';
+  }
+  app.addEventListener('submit',event=>{
+    const form=event.target.closest('form[data-form]');
+    if(!form || !treeForms.includes(form.dataset.form)) return;
+    event.preventDefault();
+    if(busy) return;
+    const values=Object.fromEntries(new FormData(form));
+    void perform(async()=>{
+      let result, nextPerson=selectedPerson;
+      switch(form.dataset.form) {
+        case 'create-tree':
+          result=await family.createTree(values);nextPerson=result.profile;break;
+        case 'add-relative':
+          result=await family.addPerson(values);nextPerson=result.createdPersonId;break;
+        case 'link-people':
+          result=await family.linkPeople(values);nextPerson=values.personId;break;
+        case 'edit-history':
+          result=await family.setEvidence(values.evidence);break;
+        case 'edit-person':
+          result=await family.updatePerson({id:selectedPerson,name:values.name,sex:values.sex});break;
+        case 'edit-parent': {
+          const [parent,child] = JSON.parse(values.edge);
+          result=await family.updateParentLink({parent,child,kind:values.kind});break;
+        }
+      }
+      showTree(result,nextPerson);
+      announce('Family tree updated.');
+    });
+  });
+  app.addEventListener('click',async event=>{
+    const nav=event.target.closest?.('[data-nav]');
+    if(nav && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+      event.preventDefault();
+      if(location.hash==='#'+nav.dataset.nav) navigate(nav.dataset.nav);
+      else location.hash=nav.dataset.nav;
+      return;
+    }
+    const control=event.target.closest?.('[data-action]');
+    if(!control || control.disabled)return;
+    const {action,id,value}=control.dataset;
+    if(action==='close-dialog'){dialog.close();return;}
+    if(busy)return;
+    if(action==='open-tree') {
+      if (!familyData?.hasPersonal) showModal('create-tree','open-tree');
+      else await perform(async()=>showTree(await family.openTree('personal')));
+      return;
+    }
+    if(action==='open-demo') {
+      await perform(async()=>showTree(await family.openTree('demo')));
+      return;
+    }
+    if(treeForms.includes(action)) {
+      if(familyData?.workspace==='personal') showModal(action,action);
+      return;
+    }
+    if(action==='retry-family'){void loadFamily();return;}
+    if(action==='retry-territory'){void loadTerritory();return;}
+    if(action==='person'){if(selectedPerson !== id) routeIndex=0;selectedPerson=id;paint();return;}
+    if(action==='route'){routeIndex=Number(id);paint();return;}
+    if(action==='sector'){selectedSector=id;paint();return;}
+    if(action==='consent'){showModal('consent','consent');return;}
+    if(action==='consent-back'){showModal('consent');return;}
+    if(action==='publication'){showModal('publication','publication');return;}
+    if(action==='reset-case'){showModal('reset','reset-case');return;}
+    if(action==='household'){openHousehold=!openHousehold;paint();return;}
+    if(action==='comparison'){
+      comparison=id==='removed';paint();
+      announce(comparison?'Link removed from this copy of the map. Counts are unchanged.':'Original connection restored.');return;
+    }
+    await perform(async()=>{
+      switch(action) {
+        case 'filiation':
+          if(id===familyData.filiation)return;
+          familyData=await family.toggleFiliation();selectedPerson='ana';routeIndex=0;paint();
+          announce((familyData.filiation==='biological'?'Biological':'Adoptive')+' link saved. Family path updated.');break;
+        case 'approve': {
+          const ids=[...body.querySelectorAll('input[name="recipient"]:checked')].map(input=>input.value);
+          if(!ids.length)return;
+          familyData=await family.approve(ids,wording);paint();
+          if(dialog.open && modal==='consent') showModal('consent');
+          announce(ids.length===1?'Notice authorized.':ids.length+' notices authorized.');break;
+        }
+        case 'revoke':
+          familyData=await family.revoke([id]);paint();
+          if(dialog.open && modal==='consent') showModal('consent');
+          announce('Notice access revoked.');break;
+        case 'inbox':
+          inbox=await family.getInboxView(id);inboxOwner=id;
+          if(dialog.open && modal==='consent') showModal('inbox');
+          break;
+        case 'inbox-mute':
+          if (dialog.open && modal==='inbox') {
+            inbox=await family.setInboxMuted(inboxOwner,!inbox.muted);
+            if (dialog.open && modal==='inbox') {
+              showModal('inbox');
+              body.querySelector('[data-action="inbox-mute"]').focus();
+              announce(inbox.muted?'Inbox muted.':'Inbox unmuted.');
+            }
+          }
+          break;
+        case 'confirm-reset':
+          familyData=await family.reset();selectedPerson='ana';routeIndex=0;dialog.close();paint();announce('Family case reset.');break;
+        case 'clear-member':
+          household.clear(id);paint();announce('Today’s entry cleared.');break;
+        case 'symptom': {
+          const current=household.getState().entries.find(item=>item.memberId===id)?.syndromes ?? [];
+          if(value==='well') household.record(id,[]);
+          else if(current.includes(value) && current.length===1) household.clear(id);
+          else household.record(id,current.includes(value)?current.filter(s=>s!==value):[...current,value]);
+          paint();announce('Household log updated on this device.');break;
+        }
+      }
+    });
+  });
+  app.addEventListener('ramas:scenario-result',event=>{
+    if (!Array.isArray(event.detail?.sectors)) return;
+    publication=event.detail;comparison=false;
+    selectedSector=publication.sectors.find(sector=>sector.id==='riverside')?.id ?? publication.sectors[0]?.id;
+    paint();
+  });
+  app.addEventListener('ramas:family-updated',event=>{
+    const state=event.detail;
+    if (state?.workspace!==familyData?.workspace || !Array.isArray(state?.people)) return;
+    familyData=state;
+    if (!state.people.some(person=>person.id===selectedPerson)) selectedPerson=state.profile;
+    paint();
+  });
+  window.addEventListener('hashchange',()=>{ if(location.hash!=='#main')navigate(readScreen()); });
+  window.addEventListener('online',status);window.addEventListener('offline',status);
+  window.addEventListener('ramas:offline-ready',()=>{offlineReady=true;if(screen==='family')paint();});
+  window.addEventListener('ramas:offline-unavailable',()=>{offlineFailed=true;if(screen==='family')paint();});
+  navigate(screen,false);
+}

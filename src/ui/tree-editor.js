@@ -1,0 +1,98 @@
+import { escape as e, icon } from './icons.js';
+
+function examplePedigree() {
+  const people = [[76,28,'Elena'], [214,28,'Mateo'], [76,91,'Rosa'], [214,91,'Tomás'], [214,154,'Ana']];
+  return `<svg class="home-pedigree" viewBox="0 0 290 180" role="img" aria-label="Rosa and Tomás share parents Elena and Mateo. Ana is Tomás’s child.">
+    <g fill="none" stroke="#bbcd94" stroke-width="2">
+      <path d="M76 41v17h138v19M214 41v17H76v19M214 105v34"/>
+    </g>${people.map(([x,y,name]) => `<g transform="translate(${x} ${y})"><rect x="-44" y="-13" width="88" height="26" rx="13" fill="${name==='Rosa'?'#deebaf':'#375546'}" stroke="#819779"/><circle cx="-29" r="4" fill="${name==='Rosa'?'#53703e':'#bad19b'}"/><text x="4" y="4.5" text-anchor="middle" fill="${name==='Rosa'?'#253c2e':'#f0f4e5'}">${name}</text></g>`).join('')}
+  </svg>`;
+}
+
+export function renderHome(state, familyError) {
+  const personal = state?.hasPersonal;
+  return `<section class="home-intro" aria-labelledby="home-title">
+    <div><span class="eyebrow"><i></i> Family health workspace</span>
+      <h1 id="home-title">A clearer picture of your <em>family history.</em></h1>
+      <p>Connect relatives, record what you know and choose what to take to your next appointment.</p>
+      <div class="home-actions"><button class="primary-button" data-action="open-tree" ${state?'':'disabled'}>${personal?'Open my tree':'Create a family tree'} ${icon('arrow',17)}</button>
+      ${state ? `<span class="storage-status">${icon('lock',14)} ${state.persistence === 'memory' ? 'Temporary session' : 'Stored on this device'}</span>` : ''}</div>
+      ${!state && !familyError?'<p class="micro" role="status">Opening local storage…</p>':''}
+      ${familyError?`<p class="error-message" role="alert">${e(familyError)} <button class="text-button" data-action="retry-family">Try again</button></p>`:''}
+    </div>
+    <aside class="home-example"><div class="home-example-top"><span class="section-label">${icon('book',14)} Guided example</span><strong>Rosa’s family</strong></div>
+      ${examplePedigree()}<button class="example-link" data-action="open-demo" ${state?'':'disabled'}>Explore Rosa’s example ${icon('arrow',16)}</button>
+    </aside>
+  </section>
+  <div class="home-destinations">
+    ${[['visit','book','Clinical visit','Prepare a patient-controlled summary of the family history for a clinician.'],
+       ['household','home','Household log','Record wellbeing and symptoms and review the household’s weekly counts.'],
+       ['territory','map','Community map','Follow the connections between weekly health signals and shared places.']].map(([id,symbol,label,copy])=>`<a class="home-card panel" href="#${id}" data-nav="${id}"><span class="line-icon">${icon(symbol,20)}</span><h2>${label}</h2><p>${copy}</p><span class="home-card-arrow">${icon('arrow',18)}</span></a>`).join('')}
+  </div>`;
+}
+
+function personOptions(people, selected) {
+  return people.map(person => `<option value="${e(person.id)}" ${person.id === selected ? 'selected' : ''}>${e(person.name)}</option>`).join('');
+}
+
+function identityFields(person = {}) {
+  const sexes = [['unspecified','Unspecified'],['f','Female'],['m','Male']];
+  return `<label>Fictional name<input name="name" required maxlength="80" autocomplete="off" placeholder="e.g. Alex" value="${e(person.name || '')}"></label>
+    <label>Sex for relationship labels<select name="sex">
+      ${sexes.map(([value,label]) => `<option value="${value}" ${value===person.sex?'selected':''}>${label}</option>`).join('')}
+    </select></label>`;
+}
+
+export function renderTreeEditor(type, state, selected) {
+  let heading, description, fields, submit;
+  if (type === 'create-tree') {
+    heading = 'Create a family tree';
+    description = 'Start with one fictional person. Their family history and notices stay in a separate tree on this device.';
+    fields = identityFields();
+    submit = 'Create tree';
+  } else if (type === 'edit-person') {
+    heading = 'Edit person';
+    description = 'Correct the name or the sex used for relationship labels.';
+    fields = identityFields(state.people.find(person => person.id === selected));
+    submit = 'Save person';
+  } else if (type === 'edit-parent') {
+    const names = new Map(state.people.map(person => [person.id, person.name]));
+    const edges = state.edges.filter(edge => edge.parent === selected || edge.child === selected);
+    heading = 'Edit parent link';
+    description = 'Choose a parent and child, then correct their recorded link. This updates family paths and withdraws notices that no longer qualify.';
+    fields = `<label>Parent and child<select name="edge">${edges.map(({parent,child,kind}) =>
+      `<option value="${e(JSON.stringify([parent,child]))}" data-kind="${e(kind)}">${e(names.get(parent))} → ${e(names.get(child))}</option>`).join('')}</select></label>
+      <label>Parent link<select name="kind"><option value="biological">Biological</option><option value="adoptive" ${edges[0]?.kind==='adoptive'?'selected':''}>Adoptive</option></select></label>`;
+    submit = 'Save parent link';
+  } else if (type === 'edit-history') {
+    const owner = state.people.find(person => person.id === state.profile);
+    heading = 'Edit family history';
+    description = `Record what this fictional scenario establishes about ${e(owner.name)}. This sets the starting point for educational notices.`;
+    fields = `<label>Familial hypercholesterolemia (FH)<select name="evidence">
+      <option value="unknown" ${!state.evidence?.confirmed ? 'selected' : ''}>History unknown</option>
+      <option value="confirmed" ${state.evidence?.confirmed ? 'selected' : ''}>Confirmed in this fictional scenario</option>
+    </select></label><p class="field-note">When history is unknown, no relatives are suggested. Saving this status also withdraws any active notices from the simulated inboxes.</p>`;
+    submit = 'Save history';
+  } else {
+    const adding = type === 'add-relative';
+    heading = adding ? 'Add a relative' : 'Link two people';
+    description = adding ? 'Give the new person a fictional name, then choose how they are related to someone in the tree.' : 'Record a relationship between two people already in this tree.';
+    const relativeTo = selected || state.profile;
+    const firstPerson = state.people.find(person => person.id !== relativeTo);
+    fields = (adding ? identityFields() :
+      `<label>Person<select name="personId">${personOptions(state.people, firstPerson?.id)}</select></label>`)
+      + `<label>Relationship<select name="relation">
+        <option value="parent">Is a parent of</option><option value="child">Is a child of</option><option value="partner">Is a partner of</option>
+      </select></label>
+      <label>Relative in the tree<select name="relativeTo">${personOptions(state.people, relativeTo)}</select></label>
+      <label data-kind-field>Parent link<select name="kind"><option value="biological">Biological</option><option value="adoptive">Adoptive</option></select></label>`;
+    submit = adding ? 'Add relative' : 'Save relationship';
+  }
+  return `<span class="section-label">${icon('family',15)} Fictional family tree</span>
+    <h2 id="dialog-title">${heading}</h2><p>${description}</p>
+    <form class="tree-editor-form" data-form="${e(type)}">
+      <div class="tree-fields">${fields}</div>
+      <div class="dialog-actions"><button type="button" class="secondary-button" data-action="close-dialog">Cancel</button>
+      <button type="submit" class="primary-button">${submit} ${icon('arrow',15)}</button></div>
+    </form>`;
+}
