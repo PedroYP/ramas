@@ -1,0 +1,364 @@
+import {identityFields, prepareLink, observationFields} from './editor.js';
+import {evaluateKinship} from './policy.js';
+import {CASE_EVIDENCE, EDGES, KINSHIP_PATHS, PARTNERS, PEOPLE, query} from './queries.js';
+import {CONDITION_LABEL, FAMILY_CASE_VERSION, GUIDELINE_TITLE, SEED_QUERY} from './seed.js';
+
+const MARKER = "MATCH (c:DemoCase {id:'ramas-family'}) RETURN c.version AS version";
+const OBSERVATIONS = `MATCH (p:Person)-[:REPORTED_HISTORY]->(o:HealthObservation)
+RETURN o.id AS id, p.id AS personId, o.condition AS condition, o.source AS source,
+       o.onsetAge AS onsetAge, o.visible AS visible, o.privateRequest AS privateRequest ORDER BY o.id`;
+
+const FAMILY_NOTICE = Object.freeze({
+  id:'family-education-v1',
+  message:'A family member has shared a history of familial hypercholesterolemia. You can ask a healthcare professional what this family history means for you.',
+  source:'https://www.cdc.gov/cascade-testing/about/index.html',
+});
+const NOTICE_OPTIONS = [
+  {value:'condition', label:'Name the condition', notice:FAMILY_NOTICE},
+  {value:'general', label:'Keep the condition private', notice:{
+    id:FAMILY_NOTICE.id,
+    message:'A family member would like to start a conversation about family health history. You can choose what to discuss with your family or a healthcare professional.',
+    source:'https://www.cdc.gov/family-health-history/about/index.html',
+  }},
+];
+const INBOX_SETTINGS = "MATCH (s:InboxSettings {id:'education'}) RETURN s.muted AS muted";
+const MAIL = 'MATCH (n:EducationalNotice) RETURN n.id AS id, n.message AS message, n.source AS source';
+const NOTICES = `
+MATCH (s:Person {id:$subject})-[n:NOTICE]->(recipient:Person)
+RETURN recipient.id AS recipientId, n.status AS status, n.synced AS synced
+ORDER BY recipientId`;
+const NOTICE_CONTENT = `
+MATCH (:Person {id:$subject})-[n:NOTICE]->(recipient:Person)
+RETURN recipient.id AS recipientId, n.status AS status, n.synced AS synced,
+       n.message AS message, n.source AS source`;
+
+function writeInbox(inbox, authorization) {
+  if (authorization?.status === 'approved') {
+    // Older authorizations used the original condition-specific wording.
+    const message = authorization.message ?? FAMILY_NOTICE.message;
+    const source = authorization.source ?? FAMILY_NOTICE.source;
+    query(inbox, 'MERGE (n:EducationalNotice {id:$id}) SET n.message=$message, n.source=$source',
+      {id:FAMILY_NOTICE.id, message, source});
+  } else {
+    query(inbox, 'MATCH (n:EducationalNotice {id:$id}) DELETE n', {id:FAMILY_NOTICE.id});
+  }
+}
+
+export class FamilyRepository {
+  // openInbox opens a distinct store for this recipient. A NOTICE in the
+  // personal graph is an idempotent outbox item, never a copy of the tree.
+  constructor(db, openInbox, persistence, workspace = 'demo') {
+    this.workspace = workspace;
+    this.subject = workspace === 'demo' ? 'rosa' : 'index';
+    this.db = db;
+    this.openInbox = openInbox;
+    this.persistence = persistence;
+  }
+
+  async init() {
+    const marker = query(this.db, MARKER);
+    if (!marker.length) {
+      if (this.workspace !== 'demo') throw new Error('Create a personal tree on this device first.');
+      query(this.db, SEED_QUERY);
+    }
+    else if (marker[0].version === 1) this.migrateLegacyCopy();
+    else if (marker[0].version !== FAMILY_CASE_VERSION) throw new Error('This version of the family case is unsupported.');
+    return this.refresh();
+  }
+
+  requirePersonal() {
+    if (this.workspace !== 'personal') throw new Error('Open your own tree to edit its relationships.');
+  }
+
+  hasCase() {
+    return query(this.db, MARKER).length > 0;
+  }
+
+  async createTree(input) {
+    this.requirePersonal();
+    if (query(this.db, MARKER).length) throw new Error('A personal tree already exists on this device.');
+    const person = identityFields(input);
+    query(this.db, `CREATE (:DemoCase {id:'ramas-family',version:$version}),
+      (p:Person {id:$subject,name:$name,sex:$sex,generation:0}),
+      (c:Condition {id:'fh',label:$condition}),
+      (g:Guideline {id:'fh-contact-v1',title:$title,url:$url}),
+      (p)-[:HAS {source:'unrecorded',confirmed:false}]->(c),
+      (c)-[:EDUCATIONAL_SOURCE]->(g)`, {
+      ...person, subject:this.subject, version:FAMILY_CASE_VERSION, condition:CONDITION_LABEL,
+      title:GUIDELINE_TITLE, url:FAMILY_NOTICE.source,
+    });
+    return this.refresh();
+  }
+
+  getRelationships(subject) {
+    const people = query(this.db, PEOPLE);
+    if (!people.some(person => person.id === subject)) throw new Error('Choose someone in this tree.');
+    return evaluateKinship({
+      subject, people, edges:query(this.db, EDGES), paths:query(this.db, KINSHIP_PATHS, {subject})
+    }).candidates;
+  }
+
+  async addPerson(input) {
+    this.requirePersonal();
+    const identity = identityFields(input);
+    const id = crypto.randomUUID();
+    const {pattern, generation} = prepareLink(this.getState(), id, input);
+    // Create both the person and their link as a single Relate write.
+    query(this.db, `MATCH (relative:Person {id:$relativeTo})
+      CREATE (person:Person {id:$id,name:$name,sex:$sex,generation:$generation}), ` + pattern,
+      {...identity, id, generation, relativeTo:input.relativeTo, kind:input.kind ?? 'biological'});
+    return {...await this.refresh(), createdPersonId:id};
+  }
+
+  async linkPeople(input) {
+    this.requirePersonal();
+    const state = this.getState();
+    if (!state.people.some(person => person.id === input.personId)) throw new Error('Choose someone in this tree.');
+    const {pattern} = prepareLink(state, input.personId, input);
+    query(this.db, 'MATCH (person:Person {id:$id}), (relative:Person {id:$relativeTo}) CREATE ' + pattern,
+      {id:input.personId, relativeTo:input.relativeTo, kind:input.kind ?? 'biological'});
+    return this.refresh();
+  }
+
+  async updatePerson(input) {
+    this.requirePersonal();
+    const values = identityFields(input);
+    if (!query(this.db, PEOPLE).some(p => p.id === input.id)) throw new Error('Choose someone in this tree.');
+    query(this.db, 'MATCH (p:Person {id:$id}) SET p.name=$name, p.sex=$sex', {...values, id:input.id});
+    return this.refresh();
+  }
+
+  async updateParentLink({parent, child, kind}) {
+    this.requirePersonal();
+    if (!['biological','adoptive'].includes(kind)) throw new Error('Choose a biological or adoptive parent link.');
+    const state = this.getState();
+    const current = state.edges.find(e => e.parent === parent && e.child === child);
+    if (!current) throw new Error('Choose a recorded parent link.');
+    if (current.kind === kind) return this.refresh();
+    prepareLink({...state, edges:state.edges.filter(e => e !== current)}, parent,
+      {relativeTo:child, relation:'parent', kind});
+    query(this.db, `MATCH (:Person {id:$parent})-[e:PARENT_OF]->(:Person {id:$child}) SET e.kind=$kind`,
+      {parent,child,kind});
+    return this.refresh();
+  }
+
+  async setEvidence(status) {
+    this.requirePersonal();
+    if (!['unknown','confirmed'].includes(status)) throw new Error('Choose an available family history status.');
+    query(this.db, `MATCH (:Person {id:$subject})-[e:HAS]->(:Condition {id:'fh'})
+      SET e.confirmed = $confirmed, e.source = $source`, {
+      subject:this.subject, confirmed:status === 'confirmed',
+      source:status === 'confirmed' ? 'scenario-reported' : 'unrecorded'
+    });
+    return this.refresh();
+  }
+
+  async setBranches(ids) {
+    if (ids !== null) {
+      const neighbors = new Set();
+      for (const edge of query(this.db, EDGES)) {
+        if (edge.kind !== 'biological') continue;
+        if (edge.parent === this.subject) neighbors.add(edge.child);
+        if (edge.child === this.subject) neighbors.add(edge.parent);
+      }
+      if (!Array.isArray(ids) || ids.some(id => !neighbors.has(id))) {
+        throw new Error('Choose biological branches connected to the index person.');
+      }
+    }
+    query(this.db, "MATCH (c:DemoCase {id:'ramas-family'}) SET c.allowedBranches=$ids",
+      {ids: ids === null ? null : [...new Set(ids)]});
+    return this.refresh();
+  }
+
+  async saveObservation(input) {
+    const values = observationFields(input);
+    if (!query(this.db, PEOPLE).some(p => p.id === input.personId)) throw new Error('Choose someone in this tree.');
+    if (input.id != null) {
+      const saved = query(this.db, OBSERVATIONS).find(item => item.id === input.id);
+      if (!saved || saved.personId !== input.personId) throw new Error('This history entry does not belong to this person.');
+      if (saved.privateRequest && values.visible) throw new Error('The relative asked to keep this entry out of visit summaries.');
+      query(this.db, `MATCH (o:HealthObservation {id:$id})
+        SET o.condition=$condition, o.source=$source, o.onsetAge=$onsetAge, o.visible=$visible`,
+        {...values, id:input.id});
+    } else {
+      query(this.db, `MATCH (p:Person {id:$personId})
+        CREATE (p)-[:REPORTED_HISTORY]->(:HealthObservation
+        {id:$id,condition:$condition,source:$source,onsetAge:$onsetAge,visible:$visible,privateRequest:$privateRequest})`,
+        {...values, privateRequest:input.privateRequest === true && !values.visible, id:crypto.randomUUID(), personId:input.personId});
+    }
+    return this.refresh();
+  }
+
+  async removeObservation(id) {
+    if (!query(this.db, OBSERVATIONS).some(o => o.id === id)) throw new Error('This history entry is unavailable.');
+    query(this.db, 'MATCH (o:HealthObservation {id:$id}) DETACH DELETE o', {id});
+    return this.refresh();
+  }
+
+  async hideReviewedObservation({id, personId}) {
+    // The response refers to this entry even if its medical details were edited meanwhile.
+    query(this.db, `MATCH (:Person {id:$personId})-[:REPORTED_HISTORY]->(o:HealthObservation {id:$id})
+      SET o.privateRequest=true, o.visible=false`, {id, personId});
+    return this.refresh();
+  }
+
+  migrateLegacyCopy() {
+    // Only the app-owned labels and notice copy changed. Keep the OPFS names,
+    // relationship edits, permissions, notice IDs and clinical provenance.
+    // Advance the marker last so interruption between statements is recoverable.
+    query(this.db, "MATCH (c:Condition {id:'fh'}) SET c.label = $label", {label:CONDITION_LABEL});
+    query(this.db, "MATCH (g:Guideline {id:'fh-contact-v1'}) SET g.title = $title", {title:GUIDELINE_TITLE});
+    query(this.db, `MATCH (:Person {id:$subject})-[n:NOTICE]->(:Person)
+      WHERE n.status = 'approved' SET n.synced = false`, {subject:this.subject});
+    query(this.db, "MATCH (c:DemoCase {id:'ramas-family'}) SET c.version = $version", {version:FAMILY_CASE_VERSION});
+  }
+
+  getState() {
+    const params = {subject:this.subject};
+    const people = query(this.db, PEOPLE);
+    const edges = query(this.db, EDGES);
+    const paths = query(this.db, KINSHIP_PATHS, params);
+    const evidence = query(this.db, CASE_EVIDENCE, params)[0];
+    const input = {subject:this.subject, people, edges, paths};
+    const kinship = evaluateKinship(input);
+    const allowedBranches = query(this.db, "MATCH (c:DemoCase {id:'ramas-family'}) RETURN c.allowedBranches AS branches")[0]?.branches ?? null;
+    let scoped = kinship;
+    if (allowedBranches !== null) {
+      const allowed = new Set(allowedBranches);
+      // The upward query leg is stored ancestor-first, ending at the index.
+      const eligiblePaths = paths.filter(row => allowed.has(row.up.length > 1 ? row.up.at(-2) : row.down[1]));
+      scoped = evaluateKinship({...input, paths:eligiblePaths});
+    }
+    const candidates = evidence?.confirmed ? scoped.candidates : [];
+    const includedIds = new Set(scoped.candidates.map(person => person.id));
+    const excluded = [...kinship.excluded];
+    for (const candidate of kinship.candidates) {
+      if (!includedIds.has(candidate.id)) excluded.push({...candidate, code:'restricted_branch',
+        reason:'This person is outside the branches selected for family outreach.'});
+    }
+    if (!evidence?.confirmed) {
+      for (const {id, name, path, paths:routes} of scoped.candidates) {
+        excluded.push({id, name, path, paths:routes, code:'case_unconfirmed',
+          reason:'The index person’s condition has not been confirmed in this case. No educational notice is suggested.'});
+      }
+    }
+    return {
+      workspace:this.workspace, profile:this.subject, people, edges, relationships:kinship.candidates, allowedBranches,
+      observations:query(this.db, OBSERVATIONS), partners:query(this.db, PARTNERS), candidates, excluded,
+      notices:query(this.db, NOTICES, params), noticePreview:FAMILY_NOTICE, noticeOptions:NOTICE_OPTIONS, persistence:this.persistence,
+      filiation:edges.find(edge => edge.parent === 'tomas' && edge.child === 'ana')?.kind,
+      guideline:evidence ? {title:evidence.title, url:evidence.url} : null, evidence:evidence ?? null,
+    };
+  }
+
+  async refresh() {
+    const state = this.getState();
+    const eligible = new Set(state.candidates.map(candidate => candidate.id));
+    const invalid = state.notices.filter(n => n.status === 'approved' && !eligible.has(n.recipientId));
+    if (!invalid.length && state.notices.every(n => n.synced)) return state;
+    this.setNoticeStatus(invalid.map(n => n.recipientId), 'revoked');
+    // Re-read pending events after invalidating any newly ineligible recipient.
+    await this.syncPending();
+    return {...state, notices:query(this.db, NOTICES, {subject:this.subject})};
+  }
+
+  async toggleFiliation() {
+    if (this.workspace !== 'demo') throw new Error('The example parent link belongs to Rosa’s tree.');
+    query(this.db, `
+      MATCH (:Person {id:'tomas'})-[e:PARENT_OF]->(:Person {id:'ana'})
+      SET e.kind = CASE e.kind WHEN 'biological' THEN 'adoptive' ELSE 'biological' END`);
+    return this.refresh();
+  }
+
+  setNoticeStatus(ids, status, notice = null) {
+    if (!ids.length) return;
+    // A single Cypher statement commits all recipients as one selection.
+    query(this.db, `
+      MATCH (s:Person {id:$subject}), (r:Person)
+      WHERE r.id IN $ids
+      MERGE (s)-[n:NOTICE]->(r)
+      SET n.status=$status, n.synced=false, n.message=$message, n.source=$source`,
+      {subject:this.subject, ids, status, message:notice?.message ?? null, source:notice?.source ?? null});
+  }
+
+  async approve(ids, wording = 'condition') {
+    if (!Array.isArray(ids)) throw new Error('Select the relatives who may receive the notice.');
+    const choice = NOTICE_OPTIONS.find(option => option.value === wording);
+    if (!choice) throw new Error('Choose one of the available notice texts.');
+    const state = this.getState();
+    const eligible = new Set(state.candidates.map(person => person.id));
+    if (ids.some(id => !eligible.has(id))) throw new Error('The selection includes an ineligible recipient.');
+    const approved = new Set(state.notices.filter(n => n.status === 'approved').map(n => n.recipientId));
+    this.setNoticeStatus([...new Set(ids)].filter(id => !approved.has(id)), 'approved', choice.notice);
+    return this.refresh();
+  }
+
+  async revoke(ids) {
+    if (!Array.isArray(ids)) throw new Error('Select the notices to revoke.');
+    const active = this.getState().notices.filter(n => n.status === 'approved' && ids.includes(n.recipientId));
+    this.setNoticeStatus(active.map(n => n.recipientId), 'revoked');
+    return this.refresh();
+  }
+
+  async syncPending() {
+    const pending = query(this.db, NOTICE_CONTENT, {subject:this.subject}).filter(n => !n.synced);
+    for (const authorization of pending) {
+      const {recipientId} = authorization;
+      const inbox = await this.openInbox(recipientId);
+      try {
+        const muted = query(inbox, INBOX_SETTINGS)[0]?.muted === true;
+        writeInbox(inbox, muted ? null : authorization);
+      } finally { inbox.free(); }
+      query(this.db, `
+        MATCH (:Person {id:$subject})-[n:NOTICE]->(:Person {id:$recipientId})
+        SET n.synced = true`, {subject:this.subject, recipientId});
+    }
+  }
+
+  async withRecipientInbox(id, action) {
+    const state = await this.refresh();
+    if (!state.people.some(p => p.id === id && id !== this.subject)) throw new Error('This recipient profile is unavailable.');
+    const inbox = await this.openInbox(id);
+    try {
+      return action(inbox);
+    } finally { inbox.free(); }
+  }
+
+  async getInboxView(id) {
+    return this.withRecipientInbox(id, inbox => {
+      const muted = query(inbox, INBOX_SETTINGS)[0]?.muted === true;
+      if (muted) writeInbox(inbox, null);
+      return {muted, notices:muted ? [] : query(inbox, MAIL)};
+    });
+  }
+
+  async getInbox(id) {
+    return (await this.getInboxView(id)).notices;
+  }
+
+  async setInboxMuted(id, muted) {
+    if (typeof muted !== 'boolean') throw new Error('Choose whether to mute this inbox.');
+    return this.withRecipientInbox(id, inbox => {
+      const setting = "MERGE (s:InboxSettings {id:'education'}) SET s.muted=$muted";
+      if (muted) {
+        query(inbox, setting, {muted:true});
+        writeInbox(inbox, null);
+      } else {
+        const authorization = query(this.db, NOTICE_CONTENT, {subject:this.subject}).find(n => n.recipientId === id);
+        // Make a still-authorized message available before acknowledging unmute.
+        writeInbox(inbox, authorization);
+        query(inbox, setting, {muted:false});
+      }
+      return {muted, notices:muted ? [] : query(inbox, MAIL)};
+    });
+  }
+
+  async reset() {
+    if (this.workspace !== 'demo') throw new Error('Only the example tree can be reset.');
+    const notices = query(this.db, NOTICES, {subject:this.subject});
+    this.setNoticeStatus(notices.map(n => n.recipientId), 'revoked');
+    await this.syncPending();
+    this.db.reset();
+    return this.init();
+  }
+}

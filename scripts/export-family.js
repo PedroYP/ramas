@@ -1,0 +1,54 @@
+import { strict as assert } from 'node:assert';
+import { spawnSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import initRelate, { RelateDb } from '@relate/relate-wasm';
+import { SEED_QUERY } from '../src/family/seed.js';
+import { KINSHIP_PATHS, query } from '../src/family/queries.js';
+
+const root = fileURLToPath(new URL('../', import.meta.url));
+const bundled = join(root, '.venv', process.platform === 'win32' ? 'Scripts/relate.exe' : 'bin/relate');
+const cli = process.env.RAMAS_RELATE_CLI || (existsSync(bundled) ? bundled : 'relate');
+const storeDir = join(root, 'stores');
+const destination = join(storeDir, 'family-demo.rl');
+const inspect = process.argv.includes('--inspect');
+const candidate = inspect ? destination : join(storeDir, 'family-' + randomUUID() + '.rl');
+
+function nativeQuery(args, statement) {
+  const run = spawnSync(cli, ['query', '--database', candidate, '--json', ...args], {
+    input: statement.trim() + ';\n', encoding: 'utf8', env: { ...process.env, DO_NOT_TRACK: '1' }
+  });
+  if (run.error) throw new Error('Install the Relate CLI 1.4.0 or set RAMAS_RELATE_CLI.', { cause: run.error });
+  if (run.status !== 0) throw new Error(run.stderr || run.stdout || 'Relate CLI failed');
+  return JSON.parse(run.stdout).data;
+}
+
+function sortedPaths(rows) {
+  return rows.map(({ id, up, down }) => JSON.stringify([id, up, down])).sort();
+}
+
+mkdirSync(storeDir, { recursive: true });
+try {
+  if (!inspect) nativeQuery([], SEED_QUERY);
+  const native = nativeQuery(['--read-only', '--param', 'subject=rosa'], KINSHIP_PATHS);
+  await initRelate({ module_or_path: readFileSync(new URL(import.meta.resolve('@relate/relate-wasm/relate_bg.wasm'))) });
+  const wasm = new RelateDb();
+  try {
+    query(wasm, SEED_QUERY);
+    assert.deepEqual(sortedPaths(native), sortedPaths(query(wasm, KINSHIP_PATHS, { subject: 'rosa' })));
+  } finally { wasm.free(); }
+  assert(native.some(row => row.id === 'ana'));
+  assert(!native.some(row => row.id === 'luis'));
+  if (!inspect) {
+    renameSync(candidate, destination);
+    writeFileSync(join(storeDir, 'family-paths.cypher'), KINSHIP_PATHS.trim() + ';\n');
+  }
+  console.log('Verified', native.length, 'matching biological paths from Rosa in native Relate and WASM.');
+  for (const row of native.filter(row => row.id === 'ana')) {
+    console.log([...row.up].reverse().concat(row.down.slice(1)).join(' → '));
+  }
+} finally {
+  if (!inspect && existsSync(candidate)) rmSync(candidate);
+}
