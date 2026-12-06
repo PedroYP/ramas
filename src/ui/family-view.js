@@ -100,18 +100,20 @@ function graph(state, selected, path) {
     ${partners}${links}${nodes}</svg></div>`;
 }
 
-function routePicker(paths, activeIndex, state) {
+function routePicker(paths, activeIndex, state, permitted) {
   if (paths.length < 2) return '';
   const names = new Map(state.people.map(person => [person.id, person.name]));
   const buttons = paths.map((path, index) => {
     const branch = path.slice(1, -1).find(id => paths.every((other, otherIndex) => otherIndex === index || !other.includes(id)));
     const label = branch ? 'Via ' + (names.get(branch) || branch) : 'Path ' + (index + 1);
-    return `<button data-action="route" data-id="${index}" aria-pressed="${index === activeIndex}">${e(label)}</button>`;
+    const permission = state.allowedBranches == null ? '' :
+      (permitted[index] ? ' · Permitted branch' : ' · Outside permitted branches');
+    return `<button data-action="route" data-id="${index}" aria-pressed="${index === activeIndex}">${e(label + permission)}</button>`;
   });
   return `<div class="route-picker" role="group" aria-label="Documented paths">${buttons.join('')}</div>`;
 }
 
-function inspector(state, selected, relationship, paths, activeIndex) {
+function inspector(state, selected, relationship, paths, activeIndex, permitted) {
   const person = state.people.find(item => item.id === selected) || state.people[0];
   const index = person.id === state.profile;
   const owner = ownerOf(state);
@@ -120,7 +122,11 @@ function inspector(state, selected, relationship, paths, activeIndex) {
   const reason = excluded?.reason;
   let message;
   if (index) message = owner.name + ' is the starting point for this family history.';
-  else if (candidate) message = 'This path makes ' + person.name + ' eligible for an educational notice. '+owner.name+' decides whether to share it.';
+  else if (paths.length && !permitted[activeIndex]) {
+    message = 'This family path is outside the branches ' + owner.name + ' permits for outreach.';
+    if (candidate) message += ' ' + person.name + ' is eligible through another permitted path. ' +
+      owner.name + ' decides whether to share a notice.';
+  } else if (candidate) message = 'This path makes ' + person.name + ' eligible for an educational notice. '+owner.name+' decides whether to share it.';
   else message = reason || 'The available history does not establish an eligible relationship for this family outreach.';
   const [bg,ink]=palette[person.id] || ['#d7dcd3','#344135'];
   return `<aside class="panel person-panel" aria-labelledby="person-heading">
@@ -131,7 +137,7 @@ function inspector(state, selected, relationship, paths, activeIndex) {
       <span class="badge ${relationship || index ? 'green' : 'neutral'}">${icon(relationship || index ? 'route':'info',13)} ${relationship ? e(degreeLabel(relationship.degree))+' relative' : index ? 'Family history starts here' : 'No notice suggested'}</span>
       <hr/>
       <h3>${paths.length ? 'Family path':'Relationship review'}</h3>
-      ${paths.length ? routePicker(paths,activeIndex,state) + `<div class="route-list" aria-live="polite">${pathNames(paths[activeIndex],state)}</div>` : ''}
+      ${paths.length ? routePicker(paths,activeIndex,state,permitted) + `<div class="route-list" aria-live="polite">${pathNames(paths[activeIndex],state)}</div>` : ''}
       <p class="body-copy">${e(message)}</p>
       ${state.workspace==='personal' ? `<div class="person-edits"><button class="secondary-button" data-action="edit-person">${icon('edit',14)} Edit person</button>
         ${state.edges.some(edge => edge.parent === selected || edge.child === selected) ? `<button class="secondary-button" data-action="edit-parent">${icon('route',14)} Edit parent link</button>` : ''}</div>` : ''}
@@ -140,13 +146,14 @@ function inspector(state, selected, relationship, paths, activeIndex) {
   </aside>`;
 }
 
-export function renderFamily(state, selected, routeIndex = 0) {
+export function renderFamily(state, selected, routeIndex = null) {
   const approved = (state.notices || []).filter(item => item.status === 'approved').length;
   const personal = state.workspace === 'personal';
   const owner = ownerOf(state);
   const relationship = (state.relationships || state.candidates).find(item => item.id === selected);
   const paths = relationship?.paths || [];
-  const activeIndex = paths[routeIndex] ? routeIndex : 0;
+  const permitted = paths.map(path => state.allowedBranches == null || state.allowedBranches.includes(path[1]));
+  const activeIndex = paths[routeIndex] ? routeIndex : Math.max(0, permitted.indexOf(true));
   const availableActions = personal ? `<div class="tree-toolbar" role="group" aria-label="Family tree tools">
     <button class="primary-button" data-action="add-relative">${icon('users',16)} Add a relative</button>
     <button class="secondary-button" data-action="link-people" ${state.people.length<2?'disabled':''}>${icon('route',15)} Link people</button>
@@ -162,7 +169,7 @@ export function renderFamily(state, selected, routeIndex = 0) {
       <p class="swipe-hint">${icon('swap',13)} Swipe to explore the tree</p>
       <div class="graph-legend"><span><i class="swatch solid"></i>Selected path</span><span><i class="swatch muted"></i>Parentage</span><span><i class="swatch dashed"></i>${state.edges.some(edge=>edge.kind==='adoptive')?'Partner or adoptive link':'Partner'}</span></div>
     </section>
-    ${inspector(state,selected,relationship,paths,activeIndex)}
+    ${inspector(state,selected,relationship,paths,activeIndex,permitted)}
     ${personal?`<section class="panel edit-panel"><div><span class="section-label">${icon('pulse',15)} Index history</span><h2>Familial hypercholesterolemia</h2>
     <p>${state.evidence?.confirmed?'Confirmation recorded for this fictional case. Educational outreach is available for qualifying relatives.':'History unknown. Record the starting person’s history before reviewing educational outreach.'}</p></div>
     <button class="secondary-button" data-action="edit-history">${icon('edit',15)} Edit history</button></section>`:`<section class="panel edit-panel"><div><span class="section-label">${icon('swap',15)} Explore a change</span><h2>Ana’s parent link</h2><p>Change Tomás and Ana’s relationship to see how the family path responds.</p></div>

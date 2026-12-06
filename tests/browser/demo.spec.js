@@ -28,6 +28,41 @@ test('both documented paths can be inspected without changing notice eligibility
   await expect(routes.getByRole('button', { name: 'Via Elena' })).toHaveAttribute('aria-pressed', 'true');
 });
 
+test('Ana’s inspector distinguishes a permitted branch from a documented family path', async ({ page }) => {
+  await page.goto('/#family');
+  const routes = page.getByRole('group', {name:'Documented paths'});
+  const elena = routes.getByRole('button', {name:/Via Elena/});
+  const mateo = routes.getByRole('button', {name:/Via Mateo/});
+  const inspector = page.getByRole('complementary', {name:'Ana'});
+  await expect(elena).toHaveAttribute('aria-pressed', 'true');
+  await expect(mateo).toBeVisible();
+  await elena.click();
+
+  const branches = page.locator('[data-sharing=branches]');
+  await page.getByText('Branch permissions', {exact:true}).click();
+  await branches.getByLabel(/Allow all biological branches/).uncheck();
+  await branches.getByLabel('Through Mateo').check();
+  await branches.getByRole('button', {name:'Save permissions'}).click();
+  await expect(mateo).toHaveAttribute('aria-pressed', 'true');
+  await expect(mateo).toHaveText(/Permitted branch/);
+  await expect(elena).toHaveText(/Outside permitted branches/);
+  await expect(inspector.locator('.route-list span')).toHaveText(['Rosa','Mateo','Tomás','Ana']);
+  await expect(inspector).toContainText('This path makes Ana eligible');
+
+  await elena.click();
+  await expect(inspector.locator('.route-list span')).toHaveText(['Rosa','Elena','Tomás','Ana']);
+  await expect(inspector).toContainText('This family path is outside the branches Rosa permits');
+  await expect(inspector).toContainText('Ana is eligible through another permitted path');
+  const modal = page.getByRole('dialog');
+  await page.getByRole('button', {name:'Review recipients'}).click();
+  await modal.locator('input[value="ana"]').check();
+  await modal.locator(selector('approve')).click();
+  await expect(modal.locator(selector('revoke','ana'))).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(elena).toHaveAttribute('aria-pressed','true');
+  await expect(inspector).toContainText('This family path is outside the branches Rosa permits');
+});
+
 test('legacy bookmarks open the equivalent English network', async ({ page }) => {
   for (const [legacy, canonical, heading] of [
     ['territorio','territory','Community health signals'],

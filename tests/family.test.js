@@ -327,7 +327,14 @@ test('restricting a branch retains alternate routes and revokes inaccessible inb
   await assert.rejects(repo.setBranches(['ana']), /connected/);
   assert.deepEqual((await repo.setBranches([])).candidates, []);
   assert.deepEqual(await repo.getInbox('ana'), []);
-  assert.equal((await repo.setBranches(null)).candidates.length, 5);
+  await assert.rejects(repo.approve(['ana']), /ineligible/);
+  const restored = await repo.setBranches(null);
+  assert.deepEqual(restored.candidates.find(p => p.id === 'ana').paths, [
+    ['rosa','elena','tomas','ana'], ['rosa','mateo','tomas','ana']
+  ]);
+  assert.equal(restored.notices.find(n => n.recipientId === 'ana').status, 'revoked');
   assert.deepEqual(await repo.getInbox('ana'), []);
+  await repo.approve(['ana']);
+  assert.equal((await repo.getInbox('ana')).length, 1);
 });
 

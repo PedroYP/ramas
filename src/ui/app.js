@@ -22,7 +22,7 @@ export function mountApp({ family, territory, household }) {
   let familyData, publication, familyError, territoryError;
   let familyLoading = false, territoryLoading = false, busy = false;
   let selectedPerson = 'ana', selectedSector = 'riverside', comparison = false;
-  let routeIndex = 0;
+  let routeIndex = null;
   let openHousehold = false, modal = '', modalTrigger = '', alertText = '';
   let offlineReady = false, offlineFailed = false;
   let inbox = {muted:false,notices:[]}, inboxOwner = '', wording = 'condition';
@@ -185,7 +185,7 @@ export function mountApp({ family, territory, household }) {
   function navigate(next, focusMain = true) {
     if(!Object.hasOwn(screenTitles,next)) next='home';
     if (screen !== next) {
-      routeIndex = 0;
+      routeIndex = null;
       if(dialog.open) dialog.close();
     }
     screen=next;alertText='';paint();
@@ -266,7 +266,7 @@ export function mountApp({ family, territory, household }) {
     if (state.workspace !== familyData?.workspace) wording='condition';
     familyData=state;
     selectedPerson=personId || (state.workspace==='demo'?'ana':state.profile);
-    routeIndex=0;
+    routeIndex=null;
     if (dialog.open) dialog.close();
     if (location.hash === '#family') paint();
     else location.hash='family';
@@ -327,7 +327,7 @@ export function mountApp({ family, territory, household }) {
     }
     if(action==='retry-family'){void loadFamily();return;}
     if(action==='retry-territory'){void loadTerritory();return;}
-    if(action==='person'){if(selectedPerson !== id) routeIndex=0;selectedPerson=id;paint();return;}
+    if(action==='person'){if(selectedPerson !== id) routeIndex=null;selectedPerson=id;paint();return;}
     if(action==='route'){routeIndex=Number(id);paint();return;}
     if(action==='sector'){selectedSector=id;paint();return;}
     if(action==='consent'){showModal('consent','consent');return;}
@@ -343,7 +343,7 @@ export function mountApp({ family, territory, household }) {
       switch(action) {
         case 'filiation':
           if(id===familyData.filiation)return;
-          familyData=await family.toggleFiliation();selectedPerson='ana';routeIndex=0;paint();
+          familyData=await family.toggleFiliation();selectedPerson='ana';routeIndex=null;paint();
           announce((familyData.filiation==='biological'?'Biological':'Adoptive')+' link saved. Family path updated.');break;
         case 'approve': {
           const ids=[...body.querySelectorAll('input[name="recipient"]:checked')].map(input=>input.value);
@@ -371,7 +371,7 @@ export function mountApp({ family, territory, household }) {
           }
           break;
         case 'confirm-reset':
-          familyData=await family.reset();selectedPerson='ana';routeIndex=0;dialog.close();paint();announce('Family case reset.');break;
+          familyData=await family.reset();selectedPerson='ana';routeIndex=null;dialog.close();paint();announce('Family case reset.');break;
         case 'clear-member':
           household.clear(id);paint();announce('Today’s entry cleared.');break;
         case 'symptom': {
@@ -393,6 +393,7 @@ export function mountApp({ family, territory, household }) {
   app.addEventListener('ramas:family-updated',event=>{
     const state=event.detail;
     if (state?.workspace!==familyData?.workspace || !Array.isArray(state?.people)) return;
+    if (JSON.stringify(state.allowedBranches) !== JSON.stringify(familyData.allowedBranches)) routeIndex = null;
     familyData=state;
     if (!state.people.some(person=>person.id===selectedPerson)) selectedPerson=state.profile;
     paint();
