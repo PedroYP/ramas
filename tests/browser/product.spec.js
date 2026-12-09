@@ -53,9 +53,11 @@ test('a new family can correct a relationship, withdraw ineligible outreach and 
   await expect(page.getByRole('button',{name:/View Jordan/})).toBeVisible();
   await page.getByRole('link',{name:'Ramas home'}).click();
   await page.getByRole('button',{name:'Explore Rosa’s example'}).click();
-  await expect(page.locator('.genealogy .person-node')).toHaveCount(8);
+  await expect(page.locator('.genealogy .person-node')).toHaveCount(12);
   await expect(page.getByRole('button',{name:/View Jordan/})).toHaveCount(0);
-  await page.getByRole('button',{name:'Open my tree'}).click();
+  // On a phone the families list slides in from the stage toolbar.
+  await page.getByRole('button',{name:'Families & people'}).click();
+  await page.getByRole('complementary',{name:'Families and people'}).getByRole('button',{name:/Devon’s family/}).click();
   await expect(page.locator('.genealogy .person-node')).toHaveCount(2);
   expect(await fitsScreen(page)).toBe(true);
 });

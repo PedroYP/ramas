@@ -227,11 +227,13 @@ function diabetes(rule, items, person) {
   }
   if (bmi !== null && age !== null) {
     return {verdict:'no_signal', evidence:fdr, missing:[], detail:{reason:'below', threshold},
-      summary:`${factors.join(' and ')} recorded, but the body-mass index (${bmi}) is below ADA's ${threshold} threshold. Testing is suggested from age ${rule.everyoneFromAge}.`};
+      summary:`${sentenceCase(factors.join(' and '))} recorded, but the body-mass index (${bmi}) is below ADA's ${threshold} threshold. Testing is suggested from age ${rule.everyoneFromAge}.`};
   }
   return {verdict:'incomplete', evidence:fdr, summary:`${factors.join(' and ')} recorded. ADA's advice depends on age and weight.`,
     missing:[...(age === null ? ['Year of birth'] : []), ...(bmi === null ? ['Height and weight'] : [])]};
 }
+
+const sentenceCase = text => text.charAt(0).toUpperCase() + text.slice(1);
 
 export function evaluateSignals({subject, people, edges, relationships, rows, own = [], rules, conditions = [], person = {}}) {
   const labels = new Map(conditions.map(condition => [condition.id, condition.label]));

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openSection } from './helpers.js';
 import { readFile } from 'node:fs/promises';
 
 test.use({trace:'off'});
@@ -9,7 +10,7 @@ async function startTree(page) {
   const dialog = page.getByRole('dialog');
   await dialog.locator('[name=name]').fill('Morgan');
   await dialog.getByRole('button',{name:'Create tree'}).click();
-  await page.locator('[data-action=add-relative]').click();
+  await page.locator('.stage-add').click();
   await dialog.locator('[name=name]').fill('Avery');
   await dialog.locator('[name=sex]').selectOption('f');
   await dialog.locator('[name=relation]').selectOption('parent');
@@ -19,7 +20,7 @@ async function startTree(page) {
 
 async function inviteForExistingEntry(page, mode) {
   await startTree(page);
-  await page.locator('nav [data-nav=visit]').click();
+  await openSection(page, 'visit');
   await page.getByText('Record or correct family history',{exact:true}).click();
   const history = page.locator('[data-visit=observation]');
   await history.locator('[name=personId]').selectOption({label:'Avery'});
@@ -31,7 +32,7 @@ async function inviteForExistingEntry(page, mode) {
   await history.locator('[name=condition]').selectOption('heart-disease');
   await history.getByRole('button',{name:'Save history entry'}).click();
   await page.getByLabel('Morgan · Heart disease').waitFor();
-  await page.locator('nav [data-nav=family]').click();
+  await openSection(page, 'family');
   await page.getByText('Invitations and letters',{exact:true}).click();
   await page.getByLabel('Entry to review').selectOption({label:'Stroke'});
   await page.getByLabel('Where will it open?').selectOption(mode);
@@ -41,7 +42,7 @@ async function inviteForExistingEntry(page, mode) {
 
 test('unverified history stays out of the preview, print, download and local link until reconnection', async ({page,context,browser})=>{
   const url = await inviteForExistingEntry(page,'connected');
-  await page.locator('nav [data-nav=visit]').click();
+  await openSection(page, 'visit');
   await page.getByLabel('Avery · Stroke').check();
   await page.getByLabel('Morgan · Heart disease').check();
   const paper = page.locator('.visit-paper');
@@ -94,7 +95,7 @@ test('unverified expired invitations from an older version remain withheld until
     delete old.privacyDecision;
     localStorage.setItem(key,JSON.stringify(old));
   },id);
-  await page.locator('nav [data-nav=visit]').click();
+  await openSection(page, 'visit');
   await expect(page.getByText('Avery · Stroke · pending verification',{exact:false}).first()).toBeVisible();
   await expect(page.getByLabel('Avery · Stroke')).toHaveCount(0);
   await expect(page.getByLabel('Morgan · Heart disease')).toBeVisible();
@@ -120,7 +121,7 @@ test('the static edition explains local-only links for invitations and visit bri
   await page.goto('/#family');
   await page.getByText('Invitations and letters', {exact:true}).click();
   for (const kind of ['invitation', 'visit']) {
-    if (kind === 'visit') await page.locator('nav [data-nav=visit]').click();
+    if (kind === 'visit') await openSection(page, 'visit');
     const form = page.locator(kind === 'visit' ? '[data-visit=share]' : '[data-sharing=invite]');
     const mode = form.getByLabel('Where will it open?');
     await expect(mode).toHaveAccessibleDescription(/connected service, which is unavailable/);
@@ -158,7 +159,7 @@ test('a connected invitation opens in another browser profile with the default U
 
 test('a patient selects a relative’s history, receives a separate clinician review and revokes the connected brief',async({page,browser})=>{
   await startTree(page);
-  await page.locator('nav [data-nav=visit]').click();
+  await openSection(page, 'visit');
   await page.getByText('Record or correct family history',{exact:true}).click();
   const history=page.locator('[data-visit=observation]');
   await history.locator('[name=personId]').selectOption({label:'Avery'});
@@ -213,7 +214,7 @@ test('a relative can respond once and the owner can apply a private correction',
   await reader.close();
   await managed.getByRole('button',{name:'Check response'}).click();
   await managed.getByRole('button',{name:'Apply reviewed response'}).click();
-  await page.locator('nav [data-nav=visit]').click();
+  await openSection(page, 'visit');
   await expect(page.locator('ramas-visit')).toContainText('No history entries selected.');
   await page.getByText('Record or correct family history',{exact:true}).click();
   await expect(page.locator('.care-items')).toContainText('Hidden from summaries');
@@ -222,7 +223,7 @@ test('a relative can respond once and the owner can apply a private correction',
 
 test('a relative can withdraw an existing entry from future briefs without returning new medical details',async({page,context})=>{
   await startTree(page);
-  await page.locator('nav [data-nav=visit]').click();
+  await openSection(page, 'visit');
   await page.getByText('Record or correct family history',{exact:true}).click();
   const history=page.locator('[data-visit=observation]');
   await history.locator('[name=personId]').selectOption({label:'Avery'});
@@ -240,7 +241,7 @@ test('a relative can withdraw an existing entry from future briefs without retur
   await expect(reader.locator('main')).toBeFocused();
   await expect(reader).toHaveURL(/#access\//);
   await reader.close();
-  await page.locator('nav [data-nav=family]').click();
+  await openSection(page, 'family');
   await page.getByText('Invitations and letters',{exact:true}).click();
   await page.getByLabel('Entry to review').selectOption({label:'Stroke'});
   await page.getByRole('button',{name:'Create invitation'}).click();
@@ -250,7 +251,7 @@ test('a relative can withdraw an existing entry from future briefs without retur
   await relative.getByRole('button',{name:'Keep my existing entry private'}).click();
   await expect(relative.getByRole('heading',{name:'Response recorded'})).toBeVisible();
   await relative.close();
-  await page.locator('nav [data-nav=visit]').click();
+  await openSection(page, 'visit');
   await expect(page.locator('ramas-visit .visit-paper')).toBeVisible();
   await expect(page.locator('ramas-visit input[name=entry]')).toHaveCount(0);
   await page.getByText('Record or correct family history',{exact:true}).click();

@@ -349,8 +349,8 @@ export function renderStage(state, view) {
       <span class="stage-chip leak"><b>+${naive.leaks.length}</b> the rule would not suggest: ${e(naive.leaks.map(item => item.name).join(', ') || 'none')}</span></div>`
     : view.activeSignal && view.evidence?.length ? `<div class="stage-overlay" aria-live="polite"><span class="stage-chip">${icon('layers', 13)} Rule → ontology → history → kinship</span></div>` : '';
   const editing = `<span class="stage-note">${state.workspace !== 'personal'
-    ? `${icon('edit', 12)} Guided example · edits stay on this device · <button class="link-button" data-action="reset-case">Reset case</button>`
-    : `${icon('lock', 12)} Your tree · stored only on this device`}${view.offline ? ` · <span class="offline-note">${e(view.offline)}</span>` : ''}</span>`;
+    ? `${icon('edit', 12)} Guided example · <button class="link-button" data-action="reset-case">Reset case</button>`
+    : `${icon('lock', 12)} Your tree`}${view.storage ? ` · <span class="storage-status">${e(view.storage)}</span>` : ''}${view.offline ? ` · <span class="offline-note">${e(view.offline)}</span>` : ''}</span>`;
   const canvas = mode === 'strata'
     ? `<div class="strata-host" data-strata aria-label="Four stacked graph layers rendered in 3D"></div>`
     : `${chips}${renderGraph(state, view)}`;

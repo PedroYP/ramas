@@ -1,34 +1,49 @@
 import { expect, test } from '@playwright/test';
+import { graphPerson, openTab, signalItem } from './helpers.js';
 
 const stage = page => page.locator('.stage');
-const card = (page, title) => page.locator('.signal-card', { has: page.getByRole('heading', { name: title }) });
 
 test('each person reads their own family history signals from the four-layer query', async ({ page }) => {
   await page.goto('/#family');
+  await openTab(page, 'Signals');
   const readout = page.locator('.stage-readout');
   // A fresh profile builds the store, its catalog and indexes before the first read.
   await expect(readout.getByRole('heading', { name: 'Ana’s family history' })).toBeVisible({ timeout: 20000 });
-  await expect(card(page, /Premature cardiovascular disease/).locator('.verdict')).toHaveText('No signal');
-  await expect(card(page, /Premature cardiovascular disease/)).toContainText('Mateo (grandfather)');
-  await expect(card(page, /Colorectal cancer/).locator('.verdict')).toHaveText('Signal');
-  await expect(card(page, /Colorectal cancer/)).toContainText('from age 37');
-  await expect(card(page, /Amsterdam II/).locator('.verdict')).toHaveText('Signal');
+  await expect(signalItem(page, 'crc-fdr')).toContainText('Talk to a clinician');
+  await expect(signalItem(page, 'crc-fdr')).toContainText('from age 37');
+  await expect(signalItem(page, 'lynch-amsterdam-ii')).toBeVisible();
+  // Signals that do not apply are folded away, with their reason one click down.
+  await expect(signalItem(page, 'ascvd-premature-fdr')).toHaveCount(0);
+  await readout.getByText(/Checked, nothing found/).click();
+  await expect(readout.locator('.quiet-checks')).toContainText('Mateo (grandfather)');
   await expect(readout).toContainText('has not been clinically reviewed');
 
-  await page.locator('.genealogy [data-action="person"][data-id="rosa"]').click();
+  await graphPerson(page, 'rosa').click();
   await expect(readout.getByRole('heading', { name: 'Rosa’s family history' })).toBeVisible();
-  await expect(card(page, /Premature cardiovascular disease/).locator('.verdict')).toHaveText('Signal');
+  await expect(signalItem(page, 'ascvd-premature-fdr')).toBeVisible();
 
-  await page.locator('.genealogy [data-action="person"][data-id="luis"]').click();
+  // Luis's side of the family: his father's early heart attack, his mother's breast cancer.
+  await graphPerson(page, 'luis').click();
   await expect(readout.getByRole('heading', { name: 'Luis’s family history' })).toBeVisible();
-  await expect(readout.locator('.verdict.signal')).toHaveCount(0);
+  await expect(signalItem(page, 'ascvd-premature-fdr')).toContainText('Ramón');
+
+  // Sofía is adopted: no inherited signals, and Ramas says why.
+  await graphPerson(page, 'sofia').click();
+  await expect(readout.getByRole('heading', { name: 'Sofía’s family history' })).toBeVisible();
+  await expect(readout.locator('.readout-callout')).toContainText('adoptive');
+  await expect(readout.locator('.signal-item .tag.talk')).toHaveCount(0);
 });
 
-test('tracing a signal highlights its evidence and shows the Cypher that found it', async ({ page }) => {
+test('tracing a signal keeps its card in view, marks it and shows the Cypher that found it', async ({ page }) => {
   await page.goto('/#family');
-  const lynch = card(page, /Amsterdam II/);
+  await openTab(page, 'Signals');
+  const lynch = signalItem(page, 'lynch-amsterdam-ii');
+  await lynch.locator('.signal-row').click();
+  await expect(lynch.locator('.signal-row')).toHaveAttribute('aria-expanded', 'true');
   await lynch.getByRole('button', { name: /Trace through the layers/ }).click();
-  await expect(card(page, /Amsterdam II/)).toHaveClass(/active/);
+  await expect(lynch).toHaveClass(/tracing/);
+  await expect(lynch.locator('.tracing-label')).toHaveText('Tracing');
+  await expect(lynch).toBeInViewport();
   for (const id of ['tomas', 'elena', 'irene']) {
     await expect(page.locator(`.genealogy .person-node.evidence[data-id="${id}"]`)).toHaveCount(1);
   }
@@ -37,59 +52,93 @@ test('tracing a signal highlights its evidence and shows the Cypher that found i
   await expect(query).toContainText('[:COUNTS]');
   await expect(query).toContainText('[:IS_A*0..2]');
   await expect(query).toContainText('$subject = "ana"');
-  await expect(query.locator('.cypher span.lit[data-phase="result"]').first()).toBeVisible();
+  // The explanation of the rule opens in the panel and returns to the signals.
+  await lynch.getByRole('button', { name: 'How this rule works' }).click();
+  await expect(page.getByRole('heading', { name: 'Amsterdam II family pattern for Lynch syndrome' })).toBeVisible();
+  await expect(page.locator('.learn-card')).toContainText('Vasen');
+  await page.getByRole('button', { name: 'Back' }).click();
+  await expect(signalItem(page, 'lynch-amsterdam-ii')).toHaveClass(/tracing/);
 });
 
-test('the naive walk reaches Luis and Irene and changing a parent link cuts Ana’s signals', async ({ page }) => {
+test('selecting a person dims everyone outside their family path', async ({ page }) => {
+  await page.goto('/#family');
+  await expect(page.locator('.genealogy.focused')).toHaveCount(1);
+  await expect(page.locator('.genealogy .person-node.related[data-id="tomas"]')).toHaveCount(1);
+  await expect(page.locator('.genealogy .person-node.related[data-id="sofia"]')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.genealogy.focused')).toHaveCount(0);
+});
+
+test('the naive walk reaches Luis’s family and Irene, and changing a parent link cuts Ana’s signals', async ({ page }) => {
   await page.goto('/#family');
   await stage(page).getByRole('button', { name: 'Naive walk' }).click();
-  await expect(stage(page)).toContainText('Naive walk reaches 7');
+  await expect(stage(page)).toContainText('Naive walk reaches 9');
   await expect(stage(page)).toContainText('5 eligible');
-  await expect(stage(page)).toContainText('+2 the rule would not suggest: Irene, Luis');
-  await expect(page.locator('.genealogy .person-node.leaked')).toHaveCount(2);
+  await expect(stage(page)).toContainText('+4 the rule would not suggest: Gloria, Irene, Luis, Ramón');
+  await expect(page.locator('.genealogy .person-node.leaked')).toHaveCount(4);
+  await expect(page.locator('.query-panel[data-query="naive"]')).toHaveCount(0);
+  await openTab(page, 'Signals');
   await expect(page.locator('.query-panel[data-query="naive"]')).toContainText('[:PARENT_OF*1..3]-');
   await stage(page).getByRole('button', { name: 'Directed rule' }).click();
   await expect(page.locator('.genealogy .person-node.leaked')).toHaveCount(0);
 
+  await openTab(page, 'Person');
   await page.getByRole('button', { name: /Adoptive/ }).click();
-  await expect(card(page, /Colorectal cancer/).locator('.verdict')).toHaveText('No signal');
-  await expect(card(page, /Amsterdam II/).locator('.verdict')).toHaveText('No signal');
+  await openTab(page, 'Signals');
+  await expect(signalItem(page, 'crc-fdr')).toHaveCount(0);
+  await expect(signalItem(page, 'lynch-amsterdam-ii')).toHaveCount(0);
+  await openTab(page, 'Person');
   await page.getByRole('button', { name: /Biological/ }).click();
-  await expect(card(page, /Colorectal cancer/).locator('.verdict')).toHaveText('Signal');
+  await openTab(page, 'Signals');
+  await expect(signalItem(page, 'crc-fdr')).toBeVisible();
 });
 
-test('a person card opens on keyboard focus and as a sheet after a tap', async ({ page, browser }) => {
+test('a person card opens on keyboard focus, and a long press opens the person’s actions', async ({ page, browser }) => {
   await page.goto('/#family');
-  await page.locator('.genealogy [data-action="person"][data-id="irene"]').focus();
+  await graphPerson(page, 'irene').focus();
   await page.keyboard.press('Shift+Tab');
   await page.keyboard.press('Tab');
   const details = page.locator('#node-card.open');
   await expect(details).toContainText('Irene');
   await expect(details).toContainText('Endometrial cancer · onset 45');
-  await expect(details).toContainText('History incomplete');
+  await expect(details).toContainText(/history incomplete/i);
+  await page.keyboard.press('Shift+F10');
+  const menu = page.getByRole('menu', { name: 'Actions for Irene' });
+  await expect(menu).toBeVisible();
+  await expect(menu.getByRole('menuitem', { name: 'Mother' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeHidden();
 
   const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
   const mobile = await phone.newPage();
   await mobile.goto('/#family');
-  await mobile.locator('.genealogy [data-action="person"][data-id="mateo"]').tap();
-  const sheet = mobile.locator('#node-card.open.sheet');
-  await expect(sheet).toContainText('Heart disease · onset 52');
-  await sheet.getByRole('button', { name: 'Close details' }).tap();
-  await expect(mobile.locator('#node-card.open')).toHaveCount(0);
+  const mateo = graphPerson(mobile, 'mateo');
+  await mateo.tap();
+  await expect(mobile.locator('#person-heading')).toHaveText('Mateo');
+  const box = await mateo.boundingBox();
+  await mateo.dispatchEvent('pointerdown', { pointerType: 'touch', clientX: box.x + box.width / 2, clientY: box.y + box.height / 2 });
+  await expect(mobile.getByRole('menu', { name: 'Actions for Mateo' })).toBeVisible();
   expect(await mobile.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
   await phone.close();
 });
 
-test('the layered 3D view opens, keeps people selectable and returns to the 2D graph', async ({ page }) => {
+test('the layered 3D view opens, shows one layer at a time, explains nodes and returns to the 2D graph', async ({ page }) => {
   await page.goto('/#family');
   await stage(page).getByRole('button', { name: 'Layers 3D' }).click();
   const host = page.locator('.strata-host');
   await expect(host.locator('canvas').or(host.locator('.strata-fallback'))).toBeVisible();
   if (await host.locator('canvas').count()) {
     await expect(host.getByText('4 · Rules and guidelines', { exact: false })).toBeVisible();
+    await host.getByRole('button', { name: '3 Disease ontology' }).click();
+    await expect(host.getByRole('button', { name: '3 Disease ontology' })).toHaveAttribute('aria-pressed', 'true');
+    await host.locator('.strata-node.pickable', { hasText: /^Lynch syndrome$/ }).click();
+    await expect(page.getByRole('heading', { name: 'Lynch syndrome', level: 3 })).toBeVisible();
+    await expect(page.locator('.learn-card')).toContainText('MONDO:0005835');
+    await host.getByRole('button', { name: 'All layers' }).click();
   }
-  await stage(page).getByRole('group', { name: 'People' }).getByRole('button', { name: 'Rosa' }).click();
+  await page.locator('.family-rail [data-action="person"][data-id="rosa"]').click();
+  await openTab(page, 'Signals');
   await expect(page.getByRole('heading', { name: 'Rosa’s family history' })).toBeVisible();
   await stage(page).getByRole('button', { name: 'Directed rule' }).click();
-  await expect(page.locator('.genealogy .person-node')).toHaveCount(8);
+  await expect(page.locator('.genealogy .person-node')).toHaveCount(12);
 });

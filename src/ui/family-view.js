@@ -156,7 +156,7 @@ export function renderFamily(state, selected, routeIndex = null, view = {}) {
   return `<div class="family-shell ${view.railOpen ? 'rail-open' : ''} ${view.sheet ? 'sheet-' + view.sheet : ''}">
     ${familiesRail(state, {...view, selected})}
     ${renderStage(state, {...view, selected, path:route.path})}
-    <aside class="family-panel" aria-label="Details for the selected person">
+    <aside class="family-panel" aria-label="Details for ${e(state.people.find(item => item.id === selected)?.name ?? 'the selected person')}">
       <button class="sheet-handle" data-action="sheet" aria-label="Resize details panel"><i></i></button>
       <div class="panel-tabs" role="tablist" aria-label="Details">${tabs.map(([id, label, badge]) => `<button role="tab" id="tab-${id}" data-action="panel-tab" data-id="${id}" aria-selected="${tab === id}" aria-controls="panel-body">${label}${badge ? `<span class="tab-badge">${badge}</span>` : ''}</button>`).join('')}</div>
       <div class="panel-body" id="panel-body" role="tabpanel" ${tab === 'learn' ? 'aria-labelledby="learn-title"' : `aria-labelledby="tab-${tab}"`} data-panel-body>${body}</div>

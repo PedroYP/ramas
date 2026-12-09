@@ -13,5 +13,5 @@ test('an open tab retains its tree and a closed tab releases it for the next vis
   const reopened = await context.newPage();
   await reopened.goto('/#family');
   await expect(reopened.getByText('Saved on this device', {exact:true})).toBeVisible();
-  await expect(reopened.locator('.genealogy [data-action="person"]')).toHaveCount(8);
+  await expect(reopened.locator('.genealogy [data-action="person"]')).toHaveCount(12);
 });

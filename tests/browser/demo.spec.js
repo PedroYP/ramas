@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test';
+import { openSection } from './helpers.js';
 
-const selector = (action, id) => '[data-action="' + action + '"]' + (id ? '[data-id="' + id + '"]' : '');
+// People appear in the graph and in the side list; the tests act on the graph.
+const selector = (action, id) => (action === 'person' ? '.genealogy ' : '') + '[data-action="' + action + '"]' + (id ? '[data-id="' + id + '"]' : '');
 
 test('both documented paths can be inspected without changing notice eligibility', async ({ page }) => {
   await page.goto('/#family');
@@ -187,7 +189,7 @@ test('both workspaces are usable on a narrow screen', async ({ page }) => {
   await expect(page.locator(selector('consent'))).toBeVisible();
   const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
   expect(await fits()).toBe(true);
-  await page.locator('.main-nav [data-nav="territory"]').click();
+  await openSection(page, 'territory');
   await expect(page.locator(selector('comparison', 'removed'))).toBeVisible();
   expect(await fits()).toBe(true);
 });

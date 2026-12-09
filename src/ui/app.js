@@ -122,7 +122,12 @@ export function mountApp({ family, territory, household }) {
     else if (drawer.contains(document.activeElement)) app.querySelector('.menu-button').focus();
   }
   function hero() {
-    if (screen === 'home' || (screen === 'family' && familyData)) return '';
+    if (screen === 'home') return '';
+    // The family screen is the graph itself; its page heading stays for screen readers.
+    if (screen === 'family' && familyData) {
+      const owner = familyData.people.find(person=>person.id===familyData.profile);
+      return `<h1 class="sr-only">${owner?e(owner.name)+'’s ':'Your '}family network</h1>`;
+    }
     if (screen === 'household') return `<div class="hero"><div class="hero-copy"><span class="eyebrow"><i></i> Household</span><h1>Household <em>log</em></h1><p>Record how household members feel and review their weekly symptom counts.</p></div></div>`;
     const owner = familyData?.people.find(person=>person.id===familyData.profile);
     if (screen === 'visit') return `<div class="hero"><div class="hero-copy"><span class="eyebrow"><i></i> Visit preparation</span><h1>Clinical <em>visit</em></h1><p>Choose the family context to share with a clinician.</p></div>
@@ -173,7 +178,8 @@ export function mountApp({ family, territory, household }) {
           mode:stageMode, signals:signalView, activeSignal:signal?.id ?? null,
           evidence:signal && signal.verdict !== 'no_signal' ? signal.evidence : [], naive:naiveView, kinshipMeta,
           tab:panelTab, learn:panelTab==='learn' && learnKey ? renderLearn(learnKey) : null, openSignals, quietOpen, legendOpen, cypherOpen, peopleFilter, focus:focusMode, railOpen, sheet,
-          offline:familyData.persistence === 'memory' ? 'Temporary session' : offlineReady ? 'Ready to open offline.' : offlineFailed ? 'Offline reload unavailable' : '',
+          storage:familyData.persistence === 'opfs' ? 'Saved on this device' : familyData.persistence === 'memory' ? 'Temporary session. Reloading clears changes' : '',
+          offline:offlineReady ? 'Ready to open offline.' : offlineFailed ? 'Offline reload unavailable' : '',
         });
         component = 'ramas-sharing';
       } else component = 'ramas-visit';
@@ -210,8 +216,10 @@ export function mountApp({ family, territory, household }) {
     }
     // On the family screen the sharing tools live inside the Person tab.
     const slot = region.content.querySelector('[data-extension-slot]');
-    if (extensionEl && familyScreen && familyData && !slot) extensionEl.remove();
-    else if (extensionEl) (slot ?? region.extension).append(extensionEl);
+    // Moving a custom element reconnects it and resets its form, so move it only when its home changes.
+    const home = slot ?? (familyScreen && familyData ? null : region.extension);
+    if (extensionEl && !home) extensionEl.remove();
+    else if (extensionEl && extensionEl.parentElement !== home) home.append(extensionEl);
     const extension = extensionEl;
     if (extension && component !== 'ramas-household' && extensionState !== familyData) {
       extensionState = familyData;
