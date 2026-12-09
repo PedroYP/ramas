@@ -1,13 +1,17 @@
 import { escape as e, icon } from '../icons.js';
 import { KINSHIP_PATHS, SIGNAL_EVIDENCE, UNDIRECTED_PATHS } from '../../family/queries.js';
-import { conditionLabel } from '../../family/catalog.js';
+import { ANCESTRY, conditionLabel } from '../../family/catalog.js';
+import { conditionGlyph, conditionLook, glyph, placeGlyph, SIGNAL_GLYPH, STATUS_GLYPH } from './glyphs.js';
 
-// Rosa's example keeps hand-placed positions; personal trees use generation rows.
+// Rosa's example keeps hand-placed positions; anyone added later joins their
+// generation's row. Personal trees use generation rows.
 const DEMO = {
-  elena:[300,78], mateo:[520,78], tomas:[130,215], rosa:[410,215],
-  luis:[620,215], irene:[790,215], ana:[130,352], mia:[515,352],
+  elena:[250,78], mateo:[430,78], ramon:[700,78], gloria:[880,78],
+  irene:[70,215], tomas:[220,215], rosa:[430,215], luis:[650,215], lucia:[880,215],
+  ana:[220,352], mia:[500,352], sofia:[650,352],
 };
 const R = 21;
+const ROW = 137;
 const CARDIO = new Set(['fh', 'high-cholesterol', 'heart-disease', 'stroke']);
 const METABOLIC = new Set(['type2-diabetes']);
 
@@ -15,63 +19,97 @@ export function categoryOf(condition) {
   return CARDIO.has(condition) ? 'cardio' : METABOLIC.has(condition) ? 'metabolic' : 'onco';
 }
 
-export function stageLayout(state) {
-  if (state.workspace !== 'personal') return {centers:DEMO, width:900, height:420, rows:[78, 215, 352]};
+function levels(state) {
   const parents = new Map(state.people.map(person => [person.id, []]));
   for (const edge of state.edges) parents.get(edge.child)?.push(edge.parent);
   const byId = new Map(state.people.map(person => [person.id, person]));
-  const levels = new Map();
-  const level = id => {
-    if (levels.has(id)) return levels.get(id);
-    const depth = Math.max(byId.get(id)?.generation || 0, ...(parents.get(id) || []).map(parent => level(parent) + 1));
-    levels.set(id, depth);
-    return depth;
+  const depth = new Map();
+  const level = (id, seen = new Set()) => {
+    if (depth.has(id)) return depth.get(id);
+    if (seen.has(id)) return 0;
+    seen.add(id);
+    const value = Math.max(byId.get(id)?.generation || 0, ...(parents.get(id) || []).map(parent => level(parent, seen) + 1));
+    depth.set(id, value);
+    return value;
   };
+  for (const person of state.people) level(person.id);
+  return depth;
+}
+
+export function stageLayout(state) {
+  const depth = levels(state);
+  if (state.workspace !== 'personal') {
+    const centers = {};
+    const rightmost = new Map();
+    for (const person of state.people) {
+      if (!DEMO[person.id]) continue;
+      centers[person.id] = DEMO[person.id];
+      const row = Math.round((DEMO[person.id][1] - 78) / ROW);
+      rightmost.set(row, Math.max(rightmost.get(row) ?? 0, DEMO[person.id][0]));
+    }
+    for (const person of state.people) {
+      if (centers[person.id]) continue;
+      const row = depth.get(person.id) ?? 0;
+      const x = (rightmost.get(row) ?? 0) + 165;
+      rightmost.set(row, x);
+      centers[person.id] = [x, 78 + row * ROW];
+    }
+    const rows = [...new Set(Object.values(centers).map(([, y]) => y))].sort((a, b) => a - b);
+    const width = Math.max(960, ...Object.values(centers).map(([x]) => x + 90));
+    const height = Math.max(420, rows.at(-1) + 90);
+    return {centers, width, height, rows};
+  }
   const rows = new Map();
   for (const person of state.people) {
-    const depth = level(person.id);
-    if (!rows.has(depth)) rows.set(depth, []);
-    rows.get(depth).push(person);
+    const row = depth.get(person.id) ?? 0;
+    if (!rows.has(row)) rows.set(row, []);
+    rows.get(row).push(person);
   }
   const ranks = [...rows.keys()].sort((a, b) => a - b);
   const width = Math.max(640, ...[...rows.values()].map(row => row.length * 170 + 80));
-  const height = Math.max(300, ranks.length * 137 + 60);
+  const height = Math.max(300, ranks.length * ROW + 60);
   const centers = {};
   const ys = [];
   ranks.forEach((rank, index) => {
-    const y = 78 + index * 137;
+    const y = 78 + index * ROW;
     ys.push(y);
     rows.get(rank).forEach((person, i, row) => { centers[person.id] = [width / 2 + (i - (row.length - 1) / 2) * 170, y]; });
   });
   return {centers, width, height, rows:ys};
 }
 
-// Status relative to the index person's cascade, shown with words as well as color.
+// Status relative to the index person's cascade, shown with words, a badge and a color.
 export function statusOf(person, state) {
-  if (person.id === state.profile) return {code:'index', label:'Index case'};
-  if (state.candidates.some(item => item.id === person.id)) return {code:'eligible', label:'Eligible for a notice'};
+  if (person.id === state.profile) return {code:'index', label:'Shares the diagnosis'};
+  if (state.candidates.some(item => item.id === person.id)) return {code:'eligible', label:'May receive a notice'};
   const excluded = state.excluded.find(item => item.id === person.id);
-  if (excluded?.code === 'unknown_history') return {code:'incomplete', label:'History incomplete'};
-  if (excluded?.code === 'case_unconfirmed') return {code:'outside', label:'Awaiting confirmed index history'};
-  if (excluded?.code === 'restricted_branch') return {code:'outside', label:'Outside permitted branches'};
-  return {code:'outside', label:'Outside the contact rule'};
+  if (excluded?.code === 'unknown_history') return {code:'incomplete', label:'Family history incomplete'};
+  if (excluded?.code === 'case_unconfirmed') return {code:'outside', label:'Waiting for a confirmed diagnosis'};
+  if (excluded?.code === 'restricted_branch') return {code:'outside', label:'Outside the chosen branches'};
+  return {code:'outside', label:'Not a blood relative for this notice'};
 }
 
 export function roleOf(person, state) {
-  if (person.id === state.profile) return 'Index case';
+  if (person.id === state.profile) return 'Index person';
   const relation = (state.relationships || []).find(item => item.id === person.id);
   if (relation) return relation.relationship;
   if ((state.partners || []).some(({left, right}) => [left, right].includes(person.id) && [left, right].includes(state.profile))) return 'partner';
+  const adopted = (state.edges || []).find(edge => edge.kind === 'adoptive' && [edge.parent, edge.child].includes(person.id) && [edge.parent, edge.child].includes(state.profile));
+  if (adopted) return adopted.child === person.id ? 'adopted child' : 'adoptive parent';
   return 'family connection';
 }
 
 export function conditionsOf(personId, state) {
   const list = (state.observations || []).filter(item => item.personId === personId && !item.privateRequest)
-    .map(item => ({condition:item.condition, onsetAge:item.onsetAge}));
+    .map(item => ({condition:item.condition, onsetAge:item.onsetAge, id:item.id}));
   if (personId === state.profile && state.evidence?.confirmed) {
     list.unshift({condition:state.evidence.conditionId || 'fh', onsetAge:null, index:true});
   }
   return list;
+}
+
+export function ancestryLabels(ids = []) {
+  return ids.map(id => ANCESTRY.find(item => item.id === id)?.label ?? id);
 }
 
 const key = (a, b) => [a, b].sort().join('|');
@@ -92,6 +130,7 @@ function arc(cx, cy, r, start, end) {
   return `M${x1.toFixed(2)} ${y1.toFixed(2)} A${r} ${r} 0 ${end - start > Math.PI ? 1 : 0} 1 ${x2.toFixed(2)} ${y2.toFixed(2)}`;
 }
 
+// The ring around a person: one segment per recorded condition, in its awareness color.
 function conditionRing(list) {
   if (!list.length) return '';
   const gap = list.length > 1 ? 0.32 : 0;
@@ -99,7 +138,8 @@ function conditionRing(list) {
   return list.map((item, i) => {
     const start = -Math.PI / 2 + i * span + gap / 2;
     const end = list.length === 1 ? start + Math.PI * 1.999 : start + span - gap;
-    return `<path class="cond-arc ${categoryOf(item.condition)}" d="${arc(0, 0, 27, start, end)}"><title>${e(conditionLabel(item.condition))}${item.onsetAge != null ? ' at ' + e(item.onsetAge) : ''}</title></path>`;
+    const {color} = conditionLook(item.condition);
+    return `<path class="cond-arc" style="stroke:${color}" d="${arc(0, 0, 27, start, end)}"><title>${e(conditionLabel(item.condition))}${item.onsetAge != null ? ' at ' + e(item.onsetAge) : ''}</title></path>`;
   }).join('');
 }
 
@@ -109,62 +149,106 @@ export function renderGraph(state, view) {
   const {centers, width, height, rows} = stageLayout(state);
   const personal = state.workspace === 'personal';
   const loc = id => centers[id];
-  const routeSegments = segmentsOf(view.path?.length ? [view.path] : []);
+  const route = view.path?.length ? view.path : [];
+  const routeSegments = segmentsOf(route.length ? [route] : []);
   const evidence = view.evidence || [];
-  const evidenceSegments = segmentsOf(evidence.flatMap(item => item.paths || [item.path]).filter(Boolean));
+  const evidencePaths = evidence.flatMap(item => item.paths || [item.path]).filter(Boolean);
+  const evidenceSegments = segmentsOf(evidencePaths);
   const evidenceIds = new Set(evidence.map(item => item.relative));
   const leaks = view.mode === 'naive' ? (view.naive?.leaks || []) : [];
-  const leakSegments = segmentsOf(view.mode === 'naive' ? (view.naive?.results || []).map(row => row.path) : []);
+  const naivePaths = view.mode === 'naive' ? (view.naive?.results || []).map(row => row.path) : [];
+  const leakSegments = segmentsOf(naivePaths);
   const leakIds = new Set(leaks.map(item => item.id));
+  // Focus: the selected person, their route, the traced evidence and, in naive mode, everyone reached.
+  const related = new Set([view.selected, state.profile, ...route, ...evidencePaths.flat(), ...naivePaths.flat()]);
+  const focused = view.focus !== false && Boolean(view.selected);
 
   const guides = rows.map((y, i) => `<line class="gen-guide" x1="0" x2="${width}" y1="${y}" y2="${y}"/>
-    <text class="gen-label" x="12" y="${y - 30}">Generation ${ROMAN[i] || i + 1}</text>`).join('');
+    <text class="gen-label" x="12" y="${y - 32}">Generation ${ROMAN[i] || i + 1}</text>`).join('');
   const ordered = [...state.edges].sort((a, b) => {
     const rank = edge => (routeSegments.has(key(edge.parent, edge.child)) ? 2 : 0) + (evidenceSegments.has(key(edge.parent, edge.child)) ? 1 : 0);
     return rank(a) - rank(b);
   });
   const links = ordered.map(edge => {
-    const d = edgePath(loc(edge.parent), loc(edge.child));
+    const from = loc(edge.parent), to = loc(edge.child);
+    if (!from || !to) return '';
+    const d = edgePath(from, to);
     const k = key(edge.parent, edge.child);
+    const lit = routeSegments.has(k) || evidenceSegments.has(k) || leakSegments.has(k);
     const classes = ['edge', edge.kind === 'adoptive' ? 'adoptive' : '', routeSegments.has(k) ? 'in-path' : '',
-      evidenceSegments.has(k) ? 'evidence-path' : '', leakSegments.has(k) ? 'leak-path' : ''].filter(Boolean).join(' ');
-    const flow = edge.kind === 'biological' ? `<path class="edge-flow" d="${d}" aria-hidden="true"/>` : '';
-    return `<path class="${classes}" data-parent="${e(edge.parent)}" data-child="${e(edge.child)}" d="${d}"/>${flow}`;
+      evidenceSegments.has(k) ? 'evidence-path' : '', leakSegments.has(k) ? 'leak-path' : '', lit ? 'related' : ''].filter(Boolean).join(' ');
+    const flow = edge.kind === 'biological' ? `<path class="edge-flow ${lit ? 'related' : ''}" d="${d}" aria-hidden="true"/>` : '';
+    // An adoptive link carries a heart marker: family by choice, no inherited history.
+    const marker = edge.kind === 'adoptive' ? placeGlyph('adoptive', '#9fc3e0', (from[0] + to[0]) / 2, (from[1] + to[1]) / 2 + 4, 15, 'aria-hidden="true"') : '';
+    return `<path class="${classes}" data-parent="${e(edge.parent)}" data-child="${e(edge.child)}" d="${d}"><title>${edge.kind === 'adoptive' ? 'Adoptive parent link' : 'Biological parent link'}</title></path>${flow}${marker}`;
   }).join('');
   const partners = (state.partners || []).map(({left, right}) => {
-    const [x1, y1] = loc(left), [x2, y2] = loc(right);
+    const a = loc(left), b = loc(right);
+    if (!a || !b) return '';
+    const [x1, y1] = a, [x2, y2] = b;
     const dir = x2 >= x1 ? 1 : -1;
     const lift = Math.min(36, Math.abs(x2 - x1) / 4);
-    return `<path class="partner-line" d="M${x1 + dir * R} ${y1} Q${(x1 + x2) / 2} ${(y1 + y2) / 2 - lift} ${x2 - dir * R} ${y2}"/>`;
+    const mx = (x1 + x2) / 2, my = (y1 + y2) / 2 - lift / 2;
+    return `<path class="partner-line" d="M${x1 + dir * R} ${y1} Q${mx} ${(y1 + y2) / 2 - lift} ${x2 - dir * R} ${y2}"><title>Partners</title></path>
+      ${placeGlyph('rings', '#c4b5ff', mx, my, 14, 'aria-hidden="true"')}`;
   }).join('');
   const nodes = state.people.map(person => {
-    const [x, y] = loc(person.id);
+    const at = loc(person.id);
+    if (!at) return '';
+    const [x, y] = at;
     const status = statusOf(person, state);
     const role = roleOf(person, state);
     const leaked = leakIds.has(person.id);
+    const history = conditionsOf(person.id, state);
     const name = personal && [...person.name].length > 14 ? [...person.name].slice(0, 13).join('') + '…' : person.name;
     const classes = ['person-node', 'status-' + status.code, status.code === 'index' ? 'index-node' : '',
-      person.id === view.selected ? 'picked' : '', evidenceIds.has(person.id) ? 'evidence' : '', leaked ? 'leaked' : ''].filter(Boolean).join(' ');
+      person.id === view.selected ? 'picked' : '', evidenceIds.has(person.id) ? 'evidence' : '', leaked ? 'leaked' : '',
+      related.has(person.id) ? 'related' : '', person.deceased ? 'deceased' : ''].filter(Boolean).join(' ');
     const roleText = leaked ? 'naive walk reaches' : role;
+    const icons = history.slice(0, 4).map((item, i, list) => {
+      const {icon:shape, color} = conditionLook(item.condition);
+      return placeGlyph(shape, color, (i - (list.length - 1) / 2) * 15, R + 50, 12);
+    }).join('');
+    const badge = STATUS_GLYPH[status.code];
     return `<g class="${classes}" transform="translate(${x} ${y})" role="button" tabindex="0" data-action="person" data-id="${e(person.id)}"
-      aria-pressed="${person.id === view.selected}" aria-label="View ${e(person.name)}, ${e(role)} · ${e(status.label)}">
+      aria-pressed="${person.id === view.selected}" aria-label="View ${e(person.name)}, ${e(role)} · ${e(status.label)}${history.length ? ' · ' + e(history.map(item => conditionLabel(item.condition)).join(', ')) : ''}">
       <title>${e(person.name)} · ${e(role)} · ${e(status.label)}</title>
       <circle class="orb-halo" r="33"/>
-      ${conditionRing(conditionsOf(person.id, state))}
+      ${conditionRing(history)}
       <circle class="orb" r="${R}"/><circle class="orb-core" r="${R - 3}"/>
       <text class="orb-initial" y="5.5">${e([...person.name][0] || '?')}</text>
+      ${badge ? `<g class="status-badge"><circle cx="16" cy="-16" r="8.5"/>${placeGlyph(badge, 'currentColor', 16, -16, 11)}</g>` : ''}
+      ${person.deceased ? placeGlyph('memorial', '#9fb8ad', -16, -16, 11) : ''}
       <text class="orb-name" y="${R + 22}">${e(name)}</text>
       <text class="orb-role" y="${R + 35}">${e(roleText)}</text>
+      ${icons}
     </g>`;
   }).join('');
-  return `<div class="genealogy-scroll ${personal ? 'editable-canvas' : ''}" tabindex="0" role="region" aria-label="Interactive family graph. Use the keyboard to explore each person.">
-    <svg class="genealogy" viewBox="0 0 ${width} ${height}" role="group" aria-label="Family relationship graph" data-width="${width}" data-height="${height}">
+  return `<div class="genealogy-scroll ${personal ? 'editable-canvas' : ''}" tabindex="0" role="region" aria-label="Interactive family graph. Use the keyboard to explore each person. Right-click or long-press a person for more actions.">
+    <svg class="genealogy ${focused ? 'focused' : ''}" viewBox="0 0 ${width} ${height}" role="group" aria-label="Family relationship graph" data-width="${width}" data-height="${height}">
       <defs>
-        <filter id="glow" filterUnits="userSpaceOnUse" x="-60" y="-60" width="${width + 120}" height="${height + 120}"><feGaussianBlur stdDeviation="2.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        <filter id="glow" filterUnits="userSpaceOnUse" x="-60" y="-60" width="${width + 120}" height="${height + 120}"><feGaussianBlur stdDeviation="2.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
         <radialGradient id="orbCore" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#1c4a3d"/><stop offset="1" stop-color="#081310"/></radialGradient>
       </defs>
+      <rect class="stage-backdrop" x="0" y="0" width="${width}" height="${height}" data-action="stage-backdrop"/>
       ${guides}${partners}${links}<g class="pulse-layer"></g>${nodes}
     </svg></div>`;
+}
+
+export function renderLegend(open) {
+  const row = (art, title, text) => `<li><span class="legend-art">${art}</span><span><b>${title}</b>${text}</span></li>`;
+  return `<details class="stage-legend-box" ${open ? 'open' : ''} data-legend><summary>${icon('info', 14)} What you see</summary>
+    <ul>
+      ${row('<i class="thread bio"></i>', 'Glowing thread', 'A biological parent and child. Inherited history travels only along these.')}
+      ${row('<i class="thread adoptive"></i>' + glyph('adoptive', '#9fc3e0', 14), 'Dashed thread with a heart', 'An adoptive parent. Family, but no inherited history.')}
+      ${row('<i class="thread partner"></i>' + glyph('rings', '#c4b5ff', 14), 'Dotted arc with rings', 'Partners. Not blood relatives.')}
+      ${row(glyph('flag', '#2ef2d0', 16), 'Flag', 'The person who shares a hereditary diagnosis (the index person).')}
+      ${row(glyph('envelope', '#b6ff3b', 16), 'Envelope', 'A blood relative who may receive the index person’s notice.')}
+      ${row(glyph('question', '#ffc447', 16), 'Question mark', 'A parent is missing, so the relationship cannot be confirmed yet.')}
+      ${row(glyph('outside', '#7d8f97', 16), 'Dash', 'Not a blood relative for this notice.')}
+      ${row(['colorectal-cancer', 'breast-cancer', 'ovarian-cancer', 'endometrial-cancer'].map(id => conditionGlyph(id, 15)).join(''), 'Ribbons and ring colors', 'Recorded cancers, in the awareness-ribbon colors patient groups use: blue colorectal, pink breast, teal ovarian, peach uterine.')}
+      ${row(conditionGlyph('heart-disease', 15) + conditionGlyph('stroke', 15) + conditionGlyph('type2-diabetes', 15) + conditionGlyph('fh', 15), 'Heart, brain, circle, drop', 'Heart disease, stroke, diabetes (the IDF blue circle) and cholesterol.')}
+    </ul></details>`;
 }
 
 const KEYWORDS = /\b(MATCH|OPTIONAL|WHERE|AND|RETURN|ORDER BY|WITH|AS|IN|ALL|NONE|NOT|CREATE|SEARCH)\b/g;
@@ -184,42 +268,75 @@ export const QUERIES = {
   signals:{title:'Four-layer signal query', query:SIGNAL_EVIDENCE},
 };
 
-export function renderCypher(kind, meta = {}) {
+export function renderCypher(kind, meta = {}, open = false) {
   const {title, query} = QUERIES[kind];
   const lines = query.trim().split('\n').filter(line => !/^\s*\/\//.test(line));
   const body = lines.map(line => `<span data-phase="${phaseOf(line)}">${e(line).replace(KEYWORDS, '<b class="kw">$1</b>') || ' '}</span>`).join('');
   const stats = [meta.params ? Object.entries(meta.params).map(([k, v]) => '$' + k + ' = ' + JSON.stringify(v)).join(', ') : '',
     meta.rowCount != null ? meta.rowCount + ' rows' : '', meta.elapsedMs != null ? meta.elapsedMs.toFixed(1) + ' ms in the worker' : '']
     .filter(Boolean).join(' · ');
-  return `<details class="query-panel" open data-query="${kind}"><summary><span>${icon('layers', 13)} See the Cypher · ${e(title)}</span><span class="query-meta">Relate WASM</span></summary>
+  return `<details class="query-panel" ${open ? 'open' : ''} data-query="${kind}" data-cypher-panel><summary><span>${icon('layers', 13)} See the Cypher · ${e(title)}</span><span class="query-meta">Relate WASM</span></summary>
     <pre class="cypher" aria-label="Cypher statement">${body}</pre>
     ${stats ? `<p class="query-meta" style="padding:0 12px 10px;margin:0">${e(stats)}</p>` : ''}</details>`;
 }
 
-const VERDICT_TEXT = {signal:'Signal', incomplete:'Incomplete', no_signal:'No signal'};
+const TAGS = {signal:['talk', 'Talk to a clinician'], incomplete:['needs', 'Needs information']};
+
+function evidenceChips(signal) {
+  const items = (signal.evidence || []).filter(item => !item.self);
+  if (!items.length) return '';
+  return `<ul class="evidence-list">${items.map(item => `<li>${conditionGlyph(item.condition, 14)}
+    <span><b>${e(item.name)}</b> · ${e(item.relationship === 'blood relative' ? 'relative' : item.relationship)} · ${e(item.conditionLabel)}${item.onsetAge != null ? ' at ' + e(item.onsetAge) : ''}</span>
+    <small>${e((item.path || []).join(' → '))}</small></li>`).join('')}</ul>`;
+}
 
 export function renderSignals(state, view) {
   const person = state.people.find(item => item.id === view.selected);
   const data = view.signals;
   if (!person) return '';
   if (!data || data.subject !== person.id) return `<div class="readout-head"><h3>${e(person.name)}’s family history</h3></div><p class="readout-note">Reading the graph…</p>`;
-  const cards = data.signals.map(signal => {
-    const evidence = signal.evidence?.length && signal.verdict !== 'no_signal';
-    const source = signal.guidelines?.find(item => item.url?.startsWith('https://'));
-    return `<article class="signal-card verdict-${signal.verdict} ${view.activeSignal === signal.id ? 'active' : ''}" data-signal="${e(signal.id)}">
-      <div class="signal-top"><h4>${e(signal.label)}</h4><span class="verdict ${signal.verdict}">${VERDICT_TEXT[signal.verdict]}</span></div>
-      <p>${e(signal.summary)}</p>
-      ${signal.verdict !== 'no_signal' && signal.action ? `<p>${e(signal.action)}</p>` : ''}
-      ${signal.missing?.length ? `<p class="missing">Missing: ${e(signal.missing.join(' · '))}</p>` : ''}
-      <div class="signal-actions">
-        ${evidence ? `<button data-action="signal" data-id="${e(signal.id)}" aria-pressed="${view.activeSignal === signal.id}">${icon('route', 12)} Trace through the layers</button>` : ''}
-        ${source ? `<a href="${e(source.url)}" target="_blank" rel="noopener noreferrer">${e(source.title.split(' · ')[0].split(' (')[0])} ${icon('external', 11)}</a>` : ''}
-      </div></article>`;
+  const open = view.openSignals || new Set();
+  const raised = data.signals.filter(item => item.verdict !== 'no_signal');
+  const quiet = data.signals.filter(item => item.verdict === 'no_signal');
+  const context = data.context || {};
+  const notes = [
+    context.adoptiveOnly ? `${person.name}’s recorded parents are adoptive. Adoptive links carry no inherited history; if biological relatives are known, add them as separate people.` : '',
+  ].filter(Boolean);
+  const items = raised.map(signal => {
+    const [tagClass, tagText] = TAGS[signal.verdict];
+    const [shape, color] = SIGNAL_GLYPH[signal.id] ?? ['ribbon', '#ffc447'];
+    const expanded = open.has(signal.id) || view.activeSignal === signal.id;
+    const tracing = view.activeSignal === signal.id;
+    const sources = (signal.guidelines || []).filter(item => item.url?.startsWith('https://'));
+    return `<li class="signal-item ${expanded ? 'expanded' : ''} ${tracing ? 'tracing' : ''}" data-signal="${e(signal.id)}">
+      <button class="signal-row" data-action="signal-open" data-id="${e(signal.id)}" aria-expanded="${expanded}">
+        <span class="signal-icon">${glyph(shape, color, 20)}</span>
+        <span class="signal-text"><span class="signal-headline">${e(signal.headline || signal.label)}</span>
+          <span class="signal-meta"><span class="tag ${tagClass}">${tagText}</span>${signal.actionShort ? `<span class="signal-action">${e(signal.actionShort)}</span>` : ''}</span></span>
+        ${tracing ? '<span class="tracing-label">Tracing</span>' : ''}
+        <span class="chevron" aria-hidden="true">${icon('chevron', 16)}</span>
+      </button>
+      ${expanded ? `<div class="signal-body">
+        <p class="signal-rule">${e(signal.label)}</p>
+        <p>${e(signal.summary)}</p>
+        ${evidenceChips(signal)}
+        ${signal.missing?.length ? `<p class="missing">${icon('info', 13)} Missing: ${e(signal.missing.join(' · '))}</p>` : ''}
+        ${signal.notes?.length ? `<p class="readout-note">${e(signal.notes.join(' '))}</p>` : ''}
+        ${signal.verdict === 'signal' && signal.action ? `<p class="signal-next">${e(signal.action)}</p>` : ''}
+        <div class="signal-actions">
+          ${signal.evidence?.some(item => !item.self) ? `<button data-action="signal" data-id="${e(signal.id)}" aria-pressed="${tracing}">${icon('route', 12)} ${tracing ? 'Stop tracing' : 'Trace through the layers'}</button>` : ''}
+          <button class="link-button" data-action="learn" data-id="rule:${e(signal.id)}">${icon('book', 12)} How this rule works</button>
+          ${sources.map(item => `<a href="${e(item.url)}" target="_blank" rel="noopener noreferrer">${e(item.title.split(' · ')[0].split(' (')[0])} ${icon('external', 11)}</a>`).join('')}
+        </div></div>` : ''}
+    </li>`;
   }).join('');
-  const raised = data.signals.filter(item => item.verdict === 'signal').length;
-  return `<div class="readout-head"><h3>${e(person.name)}’s family history</h3><small>${raised} of ${data.signals.length} signals</small></div>
-    ${cards}
-    <p class="readout-note">Each rule transcribes a published criterion and has not been clinically reviewed. A signal suggests a conversation with a clinician, never a diagnosis. No signal never means low risk.</p>`;
+  return `<div class="readout-head"><h3>${e(person.name)}’s family history</h3><small>${raised.length ? raised.length + ' to discuss' : 'Nothing to discuss yet'}</small></div>
+    ${notes.map(note => `<p class="readout-callout">${icon('info', 14)} ${e(note)}</p>`).join('')}
+    ${raised.length ? `<p class="readout-legend"><span class="tag talk">Talk to a clinician</span> a published criterion is met · <span class="tag needs">Needs information</span> a missing detail could change it</p>
+      <ul class="signal-list">${items}</ul>` : `<p class="readout-note">No published criterion is met by the recorded history. That is not the same as low risk: history may be missing.</p>`}
+    ${quiet.length ? `<details class="quiet-checks" data-quiet ${view.quietOpen ? 'open' : ''}><summary>Checked, nothing found (${quiet.length})</summary>
+      <ul>${quiet.map(signal => `<li><span class="signal-icon">${glyph(...(SIGNAL_GLYPH[signal.id] ?? ['ribbon', '#9fb8ad']), 16)}</span><span><b>${e(signal.label)}</b>${e(signal.summary)}</span></li>`).join('')}</ul></details>` : ''}
+    <p class="readout-note">Each rule transcribes a published criterion and has not been clinically reviewed. A signal suggests a conversation with a clinician, never a diagnosis.</p>`;
 }
 
 export function renderStage(state, view) {
@@ -231,32 +348,28 @@ export function renderStage(state, view) {
       <span class="stage-chip ok">Directed rule: <b>${naive.ramas.length}</b> eligible</span>
       <span class="stage-chip leak"><b>+${naive.leaks.length}</b> the rule would not suggest: ${e(naive.leaks.map(item => item.name).join(', ') || 'none')}</span></div>`
     : view.activeSignal && view.evidence?.length ? `<div class="stage-overlay" aria-live="polite"><span class="stage-chip">${icon('layers', 13)} Rule → ontology → history → kinship</span></div>` : '';
-  const queryKind = mode === 'naive' ? 'naive' : view.activeSignal ? 'signals' : 'kinship';
-  const meta = queryKind === 'signals' ? view.signals : queryKind === 'naive' ? naive?.meta : view.kinshipMeta;
+  const editing = `<span class="stage-note">${state.workspace !== 'personal'
+    ? `${icon('edit', 12)} Guided example · edits stay on this device · <button class="link-button" data-action="reset-case">Reset case</button>`
+    : `${icon('lock', 12)} Your tree · stored only on this device`}${view.offline ? ` · <span class="offline-note">${e(view.offline)}</span>` : ''}</span>`;
   const canvas = mode === 'strata'
-    ? `<div class="strata-host" data-strata aria-label="Four stacked graph layers rendered in 3D"></div>
-       <div class="stage-legend" role="group" aria-label="People">${state.people.map(person => `<button class="text-button" data-action="person" data-id="${e(person.id)}" aria-pressed="${person.id === view.selected}" style="color:#c9f9ec">${e(person.name)}</button>`).join('')}</div>`
-    : `${chips}${renderGraph(state, view)}
-      <div class="stage-legend" aria-label="Legend">
-        <span><i></i>Biological parentage · flows parent to child</span><span><i class="adoptive"></i>Adoptive</span><span><i class="partner"></i>Partner</span>
-        <span><i class="dot eligible"></i>Eligible</span><span><i class="dot incomplete"></i>History incomplete</span><span><i class="dot outside"></i>Outside the rule</span>
-        <span><i class="dot cardio"></i>Cardiometabolic history</span><span><i class="dot onco"></i>Cancer history</span></div>`;
+    ? `<div class="strata-host" data-strata aria-label="Four stacked graph layers rendered in 3D"></div>`
+    : `${chips}${renderGraph(state, view)}`;
   return `<section class="stage" aria-labelledby="family-graph-title" data-mode="${mode}">
     <header class="stage-bar">
       <div><span class="stage-eyebrow"><i></i> Relate graph · 4 layers · on this device</span>
-        <h2 id="family-graph-title">${e(owner?.name || 'Your')}’s family <em>graph</em></h2></div>
-      <div class="stage-modes" role="group" aria-label="Graph view">
-        <button data-action="stage-mode" data-id="ramas" aria-pressed="${mode === 'ramas'}">${icon('route', 13)} Directed rule</button>
-        <button data-action="stage-mode" data-id="naive" aria-pressed="${mode === 'naive'}">${icon('swap', 13)} Naive walk</button>
-        <button data-action="stage-mode" data-id="strata" aria-pressed="${mode === 'strata'}">${icon('layers', 13)} Layers 3D</button>
+        <h2 id="family-graph-title">${e(owner?.name || 'Your')}’s family <em>graph</em></h2>${editing}</div>
+      <div class="stage-tools">
+        <button class="stage-rail-toggle" data-action="toggle-rail" aria-expanded="${Boolean(view.railOpen)}">${icon('users', 14)} Families &amp; people</button>
+        <div class="stage-modes" role="group" aria-label="Graph view">
+          <button data-action="stage-mode" data-id="ramas" aria-pressed="${mode === 'ramas'}">${icon('route', 13)} Directed rule</button>
+          <button data-action="stage-mode" data-id="naive" aria-pressed="${mode === 'naive'}">${icon('swap', 13)} Naive walk</button>
+          <button data-action="stage-mode" data-id="strata" aria-pressed="${mode === 'strata'}">${icon('layers', 13)} Layers 3D</button>
+        </div>
+        <button class="stage-add" data-action="add-relative" data-id="${e(view.selected || '')}">${icon('users', 14)} Add relative</button>
       </div>
     </header>
-    <div class="stage-body">
-      <div class="stage-canvas">${canvas}</div>
-      <aside class="stage-readout" aria-label="Family history signals and Cypher">
-        ${renderSignals(state, view)}
-        ${renderCypher(queryKind, meta || {})}
-      </aside>
-    </div>
+    <div class="stage-canvas">${canvas}${mode === 'strata' ? '' : renderLegend(view.legendOpen)}</div>
   </section>`;
 }
+
+export { ancestryLabels as ancestryText };

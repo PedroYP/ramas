@@ -34,6 +34,7 @@ export function createFamilyClient() {
     getState: () => request('getState'),
     createTree: owner => request('createTree', owner),
     openTree: workspace => request('openTree', workspace),
+    renameTree: (id, input) => request('renameTree', id, input),
     addPerson: input => request('addPerson', input),
     linkPeople: input => request('linkPeople', input),
     updatePerson: input => request('updatePerson', input),

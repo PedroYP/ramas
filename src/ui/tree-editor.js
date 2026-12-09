@@ -1,4 +1,5 @@
 import { escape as e, icon } from './icons.js';
+import { ANCESTRY } from '../family/catalog.js';
 
 function examplePedigree() {
   const people = [[76,28,'Elena'], [214,28,'Mateo'], [76,91,'Rosa'], [214,91,'Tomás'], [214,154,'Ana']];
@@ -41,24 +42,47 @@ function personOptions(people, selected) {
 }
 
 function identityFields(person = {}) {
-  const sexes = [['unspecified','Unspecified'],['f','Female'],['m','Male']];
+  const sexes = [['unspecified','Not recorded'],['f','Female'],['m','Male']];
   return `<label>Fictional name<input name="name" required maxlength="80" autocomplete="off" placeholder="e.g. Alex" value="${e(person.name || '')}"></label>
-    <label>Sex for relationship labels<select name="sex">
+    <label>Sex for relationship labels and age thresholds<select name="sex">
       ${sexes.map(([value,label]) => `<option value="${value}" ${value===person.sex?'selected':''}>${label}</option>`).join('')}
-    </select></label>`;
+    </select><small class="field-note">Used to say “mother” or “uncle”, and by criteria with different ages for men and women.</small></label>`;
 }
+
+// Optional details some guidelines use. Each can stay blank.
+function profileFields(person = {}) {
+  const year = new Date().getFullYear();
+  const ancestry = new Set(person.ancestry || []);
+  return `<label>Year of birth<input name="birthYear" type="number" inputmode="numeric" min="1900" max="${year}" placeholder="e.g. 1975" value="${e(person.birthYear ?? '')}"><small class="field-note">Gives the age that screening criteria use.</small></label>
+    <details class="profile-more" ${person.deceased || person.heightCm || person.weightKg || ancestry.size ? 'open' : ''}><summary>More health details (optional)</summary>
+      <label class="care-check"><input type="checkbox" name="deceased" ${person.deceased ? 'checked' : ''}> This person has died</label>
+      <label>Age at death<input name="ageAtDeath" type="number" inputmode="numeric" min="0" max="130" value="${e(person.ageAtDeath ?? '')}"></label>
+      <fieldset class="ancestry-field"><legend>Ancestry or ethnicity (optional, self-identified)</legend>
+        <p class="field-note">Used only where a cited guideline uses it: ADA 2026 for diabetes testing and USPSTF 2019 for BRCA-related ancestry. These categories are imperfect proxies for genetic ancestry.</p>
+        <div class="chip-checks">${ANCESTRY.map(item => `<label><input type="checkbox" name="ancestry" value="${e(item.id)}" ${ancestry.has(item.id) ? 'checked' : ''}><span>${e(item.label)}</span></label>`).join('')}</div>
+      </fieldset>
+      <div class="two-fields"><label>Height (cm)<input name="heightCm" type="number" inputmode="numeric" min="40" max="250" value="${e(person.heightCm ?? '')}"></label>
+        <label>Weight (kg)<input name="weightKg" type="number" inputmode="numeric" min="2" max="400" value="${e(person.weightKg ?? '')}"></label></div>
+      <small class="field-note">Height and weight give the body-mass index ADA uses. They stay on this device.</small>
+    </details>`;
+}
+
+const ROLE_TEXT = [['self','It is my own family'],['caregiver','I look after this family’s health records'],['clinician','I am their clinician (family doctor)']];
 
 export function renderTreeEditor(type, state, selected) {
   let heading, description, fields, submit;
   if (type === 'create-tree') {
     heading = 'Create a family tree';
-    description = 'Start with one fictional person. Their family history and notices stay in a separate tree on this device.';
-    fields = identityFields();
+    description = 'Start with one fictional person. Each tree, with its history and notices, stays in its own store on this device.';
+    fields = `<label>Family name<input name="title" maxlength="80" autocomplete="off" placeholder="e.g. The Quispe family"></label>
+      <label>Whose tree is this?<select name="role">${ROLE_TEXT.map(([value, label]) => `<option value="${value}">${label}</option>`).join('')}</select></label>
+      <h3 class="form-step">The first person</h3>` + identityFields() + profileFields();
     submit = 'Create tree';
   } else if (type === 'edit-person') {
     heading = 'Edit person';
-    description = 'Correct the name or the sex used for relationship labels.';
-    fields = identityFields(state.people.find(person => person.id === selected));
+    description = 'Correct their name and add the details screening criteria use. Blank fields stay unknown.';
+    const person = state.people.find(item => item.id === selected);
+    fields = identityFields(person) + profileFields(person);
     submit = 'Save person';
   } else if (type === 'edit-parent') {
     const names = new Map(state.people.map(person => [person.id, person.name]));
@@ -83,17 +107,23 @@ export function renderTreeEditor(type, state, selected) {
     submit = 'Save history';
   } else {
     const adding = type === 'add-relative';
-    heading = adding ? 'Add a relative' : 'Link two people';
-    description = adding ? 'Give the new person a fictional name, then choose how they are related to someone in the tree.' : 'Record a relationship between two people already in this tree.';
     const relativeTo = selected || state.profile;
+    const anchor = state.people.find(person => person.id === relativeTo);
+    heading = adding ? 'Add a relative' : 'Link two people';
+    description = adding ? `Add someone and say how they are related. Start from ${e(anchor?.name || 'someone in the tree')}, or choose another person.`
+      : 'Record a relationship between two people already in this tree.';
     const firstPerson = state.people.find(person => person.id !== relativeTo);
+    const relations = [['parent','a parent (mother or father) of'],['child','a child (son or daughter) of'],['sibling','a brother or sister of'],['partner','a partner of']];
     fields = (adding ? identityFields() :
       `<label>Person<select name="personId">${personOptions(state.people, firstPerson?.id)}</select></label>`)
-      + `<label>Relationship<select name="relation">
-        <option value="parent">Is a parent of</option><option value="child">Is a child of</option><option value="partner">Is a partner of</option>
-      </select></label>
-      <label>Relative in the tree<select name="relativeTo">${personOptions(state.people, relativeTo)}</select></label>
-      <label data-kind-field>Parent link<select name="kind"><option value="biological">Biological</option><option value="adoptive">Adoptive</option></select></label>`;
+      + `<div class="relation-sentence"><span>${adding ? 'This person is' : 'The person is'}</span>
+        <label><span class="sr-only">Relationship</span><select name="relation" aria-label="Relationship">${relations.filter(([value]) => adding || value !== 'sibling')
+          .map(([value, label]) => `<option value="${value}">${label}</option>`).join('')}</select></label>
+        <label><span class="sr-only">Relative in the tree</span><select name="relativeTo" aria-label="Relative in the tree">${personOptions(state.people, relativeTo)}</select></label></div>
+      <label data-kind-field>Parent link<select name="kind"><option value="biological">Biological</option><option value="adoptive">Adoptive</option></select>
+        <small class="field-note">Biological links carry inherited history. Adoptive links keep the family together without it.</small></label>
+      <label data-sibling-field hidden>Shared parents<select name="siblingType" disabled><option value="full">Both parents (full sibling)</option><option value="half">One parent (half sibling)</option></select></label>`
+      + (adding ? profileFields() : '');
     submit = adding ? 'Add relative' : 'Save relationship';
   }
   return `<span class="section-label">${icon('family',15)} Fictional family tree</span>

@@ -1,6 +1,7 @@
 import './styles.css';
 import './editor.css';
 import './stage/stage.css';
+import './theme.css';
 import './personal-household.js';
 import { escape as e, icon, mark } from './icons.js';
 import { activeRoute, renderConsent, renderFamily, renderNotice } from './family-view.js';
@@ -34,11 +35,33 @@ export function mountApp({ family, territory, household }) {
   // The graph stage: view mode, the selected person's signals, the naive comparison and the 3D layers.
   let stageMode = 'ramas', signalView = null, activeSignal = null, naiveView = null, kinshipMeta = null;
   let introPlayed = false, strata = null, strataHost = null;
+  // Panel and disclosure state that survives repaints.
+  let panelTab = 'person', openSignals = new Set(), quietOpen = false, legendOpen = false, cypherOpen = false;
+  let peopleFilter = '', focusMode = true, railOpen = false, sheet = 'half', menuOpen = false;
+  let extensionEl = null;
   app.innerHTML = `<header class="masthead"><div class="mast-inner">
+    <button class="menu-button" type="button" data-action="menu" aria-expanded="false" aria-controls="app-drawer" aria-label="Open menu">${icon('bars',20)}</button>
     <a class="brand" href="#home" data-nav="home" aria-label="Ramas home">${mark}<span>Ramas</span></a>
-    <nav class="main-nav" aria-label="Workspaces"><a href="#family" data-nav="family">${icon('family',17)} Family network</a><a href="#visit" data-nav="visit">${icon('book',17)} Clinical visit</a><a href="#household" data-nav="household">${icon('home',17)} Household log</a><a href="#territory" data-nav="territory">${icon('map',17)} Community network</a></nav>
-    <div class="nav-end"><span id="network-status" class="network-state"></span><span class="header-avatar" id="role-avatar" aria-hidden="true"></span></div>
-  </div></header><main id="main" tabindex="-1"><div id="workspace"></div></main>
+    <span class="section-title" id="section-title" aria-live="polite"></span>
+    <div class="nav-end"><span id="network-status" class="network-state"></span>
+      <button class="tour-button" type="button" data-action="tour" aria-label="Start the guided tour">?</button>
+      <span class="header-avatar" id="role-avatar" aria-hidden="true"></span></div>
+  </div></header>
+  <div class="app-drawer" id="app-drawer" hidden>
+    <div class="drawer-scrim" data-action="menu-close"></div>
+    <div class="drawer-panel" role="dialog" aria-modal="true" aria-label="Menu">
+      <div class="drawer-head">${mark}<b>Ramas</b><button class="dialog-x" type="button" data-action="menu-close" aria-label="Close menu">${icon('close',18)}</button></div>
+      <nav class="main-nav" aria-label="Workspaces">
+        <a href="#family" data-nav="family">${icon('family',18)}<span><b>Family network</b><small>The graph, signals and notices</small></span></a>
+        <a href="#visit" data-nav="visit">${icon('book',18)}<span><b>Clinical visit</b><small>Prepare a brief for a clinician</small></span></a>
+        <a href="#household" data-nav="household">${icon('home',18)}<span><b>Household log</b><small>Daily symptoms on this device</small></span></a>
+        <a href="#territory" data-nav="territory">${icon('map',18)}<span><b>Community network</b><small>Public weekly signals, never people</small></span></a>
+      </nav>
+      <div class="drawer-extra"><button class="secondary-button" type="button" data-action="tour">${icon('info',15)} Guided tour</button>
+        <a class="secondary-button" href="https://github.com/PedroYP/ramas#readme" target="_blank" rel="noopener noreferrer">${icon('external',15)} About the data and rules</a></div>
+    </div>
+  </div>
+  <main id="main" tabindex="-1"><div id="workspace"></div></main>
   <footer class="site-footer"><a class="footer-brand" href="#home" data-nav="home">${mark} Ramas</a><span>Built with Relate <i></i> Synthetic health workspace</span></footer>
   <dialog id="ramas-dialog" aria-labelledby="dialog-title"><button class="dialog-x" type="button" aria-label="Close dialog" data-action="close-dialog">${icon('close',19)}</button><div id="dialog-body"></div></dialog>
   <div class="toast" role="status" aria-live="polite" hidden></div>`;
@@ -77,9 +100,19 @@ export function mountApp({ family, territory, household }) {
       if (a.dataset.nav===screen) a.setAttribute('aria-current','page');
       else a.removeAttribute('aria-current');
     }
+    app.querySelector('#section-title').textContent = screen === 'home' ? '' : screenTitles[screen];
+    document.body.classList.toggle('immersive', screen === 'family' && Boolean(familyData));
+  }
+  function setMenu(open) {
+    menuOpen = open;
+    const drawer = app.querySelector('#app-drawer');
+    drawer.hidden = !open;
+    app.querySelector('.menu-button').setAttribute('aria-expanded', String(open));
+    if (open) drawer.querySelector('.main-nav a[aria-current="page"], .main-nav a')?.focus();
+    else if (drawer.contains(document.activeElement)) app.querySelector('.menu-button').focus();
   }
   function hero() {
-    if (screen === 'home') return '';
+    if (screen === 'home' || (screen === 'family' && familyData)) return '';
     if (screen === 'household') return `<div class="hero"><div class="hero-copy"><span class="eyebrow"><i></i> Household</span><h1>Household <em>log</em></h1><p>Record how household members feel and review their weekly symptom counts.</p></div></div>`;
     const owner = familyData?.people.find(person=>person.id===familyData.profile);
     if (screen === 'visit') return `<div class="hero"><div class="hero-copy"><span class="eyebrow"><i></i> Visit preparation</span><h1>Clinical <em>visit</em></h1><p>Choose the family context to share with a clinician.</p></div>
@@ -110,6 +143,9 @@ export function mountApp({ family, territory, household }) {
   }
   function paint() {
     const key = work.contains(document.activeElement) ? focusKey(document.activeElement) : null;
+    const filterFocused = document.activeElement?.name === 'people-filter';
+    const panelBody = work.querySelector('[data-panel-body]');
+    const panelScroll = panelBody ? {tab:panelTab, person:selectedPerson, top:panelBody.scrollTop} : null;
     const diagram = work.querySelector('.genealogy-scroll, .territory-canvas');
     const diagramClass = diagram?.className;
     const previousScroll = diagram?.scrollLeft || 0;
@@ -126,6 +162,8 @@ export function mountApp({ family, territory, household }) {
         content = renderFamily(familyData,selectedPerson,routeIndex,{
           mode:stageMode, signals:signalView, activeSignal:signal?.id ?? null,
           evidence:signal && signal.verdict !== 'no_signal' ? signal.evidence : [], naive:naiveView, kinshipMeta,
+          tab:panelTab, openSignals, quietOpen, legendOpen, cypherOpen, peopleFilter, focus:focusMode, railOpen, sheet,
+          offline:familyData.persistence === 'memory' ? 'Temporary session' : offlineReady ? 'Ready to open offline.' : offlineFailed ? 'Offline reload unavailable' : '',
         });
         component = 'ramas-sharing';
       } else component = 'ramas-visit';
@@ -138,11 +176,9 @@ export function mountApp({ family, territory, household }) {
       try { content += renderHousehold(household.getState(),openHousehold); }
       catch { content += '<p class="error-message" role="alert">The household log is unavailable on this device.</p>'; }
     }
-    const reset = familyScreen && familyData && familyData.workspace!=='personal' ? `<button class="footer-action" data-action="reset-case">${icon('refresh',14)} Reset case</button>` : '';
+    const reset = '';
     let offline = '';
-    if (familyScreen && familyData?.persistence === 'memory') offline = 'Temporary session. Reloading will clear changes.';
-    else if (familyScreen && offlineReady) offline = 'Ready to open offline.';
-    else if (familyScreen && offlineFailed) offline = 'Offline reload is unavailable in this browser.';
+    // On the family screen the stage shows the offline status itself.
     region.hero.innerHTML = hero();
     region.error.innerHTML = alertText?`<p class="error-message" role="alert">${e(alertText)}</p>`:'';
     if (screen === 'territory' && publication) {
@@ -157,11 +193,16 @@ export function mountApp({ family, territory, household }) {
     for (const control of region.content.querySelectorAll('ramas-community-scenario')) {
       control.publication = publication;
     }
-    if (component !== (region.extension.firstElementChild?.localName || '')) {
-      region.extension.replaceChildren(...(component ? [document.createElement(component)] : []));
+    if (component !== (extensionEl?.localName || '')) {
+      extensionEl?.remove();
+      extensionEl = component ? document.createElement(component) : null;
       extensionState = undefined;
     }
-    const extension = region.extension.firstElementChild;
+    // On the family screen the sharing tools live inside the Person tab.
+    const slot = region.content.querySelector('[data-extension-slot]');
+    if (extensionEl && familyScreen && familyData && !slot) extensionEl.remove();
+    else if (extensionEl) (slot ?? region.extension).append(extensionEl);
+    const extension = extensionEl;
     if (extension && component !== 'ramas-household' && extensionState !== familyData) {
       extensionState = familyData;
       extension.context = {family, state:familyData};
@@ -170,6 +211,13 @@ export function mountApp({ family, territory, household }) {
     const nextDiagram = work.querySelector('.genealogy-scroll, .territory-canvas');
     if (previousScroll && nextDiagram?.className === diagramClass) nextDiagram.scrollLeft = previousScroll;
     restoreFocus(key,work);
+    if (filterFocused) {
+      const input = work.querySelector('[name="people-filter"]');
+      input?.focus({preventScroll:true});
+      input?.setSelectionRange(input.value.length, input.value.length);
+    }
+    const nextPanel = work.querySelector('[data-panel-body]');
+    if (nextPanel && panelScroll && panelScroll.tab === panelTab && panelScroll.person === selectedPerson) nextPanel.scrollTop = panelScroll.top;
     afterStagePaint();
   }
   // Keep the WebGL view alive across repaints: move its host into the new placeholder.
@@ -241,6 +289,9 @@ export function mountApp({ family, territory, household }) {
       ${excluded?.reason && id!==familyData.profile ? `<p class="card-why">${e(excluded.reason)}</p>` : ''}`;
   }
   attachNodeCards(work, describePerson);
+  // Filled in by the guided tour and the explanations panel.
+  function startTour() { announce('The guided tour is loading.'); }
+  function showLearn(id) { announce('Details for ' + id + ' are coming.'); }
   async function loadFamily() {
     if (familyLoading) return;
     familyError='';familyLoading=true;
@@ -316,6 +367,11 @@ export function mountApp({ family, territory, household }) {
         field.hidden=event.target.value==='partner';
         field.querySelector('select').disabled=field.hidden;
       }
+      const sibling=event.target.form?.querySelector('[data-sibling-field]');
+      if (sibling) {
+        sibling.hidden=event.target.value!=='sibling';
+        sibling.querySelector('select').disabled=sibling.hidden;
+      }
     }
     if(event.target.name==='recipient') {
       const submit=body.querySelector('[data-action="approve"]');
@@ -323,6 +379,21 @@ export function mountApp({ family, territory, household }) {
       submit.disabled=!count;
       submit.innerHTML= (count ? 'Authorize '+count+' '+(count===1?'notice':'notices'):'Authorize selection')+' '+icon('arrow',16);
     }
+  });
+  app.addEventListener('toggle',event=>{
+    const target=event.target;
+    if(target.matches?.('[data-legend]')) legendOpen=target.open;
+    if(target.matches?.('[data-quiet]')) quietOpen=target.open;
+    if(target.matches?.('[data-cypher-panel]')) cypherOpen=target.open;
+  },true);
+  app.addEventListener('input',event=>{
+    if(event.target.name==='people-filter'){peopleFilter=event.target.value;paint();}
+  });
+  document.addEventListener('keydown',event=>{
+    if(event.key!=='Escape' || dialog.open) return;
+    if(menuOpen){setMenu(false);return;}
+    if(railOpen){railOpen=false;paint();return;}
+    if(screen==='family' && focusMode && !event.target.closest?.('input,select,textarea')){focusMode=false;paint();}
   });
   app.addEventListener('keydown',event=>{
     const g=event.target.closest?.('g[data-action]');
@@ -361,7 +432,11 @@ export function mountApp({ family, territory, household }) {
     if(!form || !treeForms.includes(form.dataset.form)) return;
     event.preventDefault();
     if(busy) return;
-    const values=Object.fromEntries(new FormData(form));
+    const data=new FormData(form);
+    const values=Object.fromEntries(data);
+    // Checkbox groups and flags do not survive Object.fromEntries.
+    values.ancestry=data.getAll('ancestry');
+    values.deceased=data.get('deceased')==='on';
     void perform(async()=>{
       let result, nextPerson=selectedPerson;
       switch(form.dataset.form) {
@@ -388,6 +463,7 @@ export function mountApp({ family, territory, household }) {
     const nav=event.target.closest?.('[data-nav]');
     if(nav && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
       event.preventDefault();
+      if(menuOpen) setMenu(false);
       if(location.hash==='#'+nav.dataset.nav) navigate(nav.dataset.nav);
       else location.hash=nav.dataset.nav;
       return;
@@ -406,25 +482,43 @@ export function mountApp({ family, territory, household }) {
       await perform(async()=>showTree(await family.openTree('demo')));
       return;
     }
+    if(action==='menu'){setMenu(!menuOpen);return;}
+    if(action==='menu-close'){setMenu(false);return;}
+    if(action==='tour'){if(menuOpen) setMenu(false);startTour();return;}
+    if(action==='panel-tab'){panelTab=id;if(sheet==='min') sheet='half';paint();return;}
+    if(action==='signal-open'){
+      if(openSignals.has(id)) openSignals.delete(id); else openSignals.add(id);
+      paint();return;
+    }
+    if(action==='stage-backdrop'){focusMode=!focusMode;paint();return;}
+    if(action==='toggle-rail'){railOpen=!railOpen;paint();return;}
+    if(action==='sheet'){sheet={half:'full',full:'min',min:'half'}[sheet];paint();return;}
+    if(action==='new-tree'){showModal('create-tree','new-tree');return;}
+    if(action==='open-tree-id'){await perform(async()=>showTree(await family.openTree(id)));return;}
+    if(action==='learn'){showLearn(id);return;}
     if(treeForms.includes(action)) {
-      if(familyData?.workspace==='personal') showModal(action,action);
+      if(action==='add-relative' && id) selectedPerson=id;
+      showModal(action,action);
       return;
     }
     if(action==='retry-family'){void loadFamily();return;}
     if(action==='retry-territory'){void loadTerritory();return;}
     if(action==='person'){
       if(selectedPerson !== id) { routeIndex=null; activeSignal=null; }
+      focusMode=true; railOpen=false;
       selectedPerson=id;paint();
       await loadStage();paint();selectionPulse();return;
     }
     if(action==='route'){routeIndex=Number(id);paint();selectionPulse();return;}
     if(action==='signal'){
       activeSignal = activeSignal===id ? null : id;
+      if(activeSignal){openSignals.add(id);panelTab='signals';}
       paint();
+      work.querySelector('.signal-item.tracing')?.scrollIntoView({block:'nearest'});
       const signal = signalView?.signals.find(item=>item.id===activeSignal);
       if(signal) {
         traceSignal(stageElement(), signal, selectedPerson);
-        announce('Tracing '+signal.label.toLowerCase()+' through rule, ontology, history and kinship.');
+        announce('Tracing '+signal.label+' through rule, ontology, history and kinship.');
       }
       return;
     }

@@ -153,5 +153,5 @@ export function intro(stage) {
       {strokeDashoffset:0, duration:1.1, ease:'power2.inOut', delay:0.15,
         onComplete:() => { edge.style.strokeDasharray = ''; edge.style.strokeDashoffset = ''; }});
   }
-  gsap.from(nodes, {opacity:0, scale:0.4, transformOrigin:'center', duration:0.6, ease:'back.out(2)', stagger:0.07});
+  gsap.from(nodes, {opacity:0, scale:0.4, transformOrigin:'center', duration:0.6, ease:'back.out(2)', stagger:0.07, clearProps:'opacity'});
 }

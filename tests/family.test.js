@@ -340,3 +340,47 @@ test('restricting a branch retains alternate routes and revokes inaccessible inb
   assert.equal((await repo.getInbox('ana')).length, 1);
 });
 
+
+test('a caregiver or clinician keeps several family trees, each with its own store and inboxes', async t => {
+  const {manager, open, prefs} = personalFixture(t);
+  await manager.init();
+  const mine = await manager.createTree({name:'Morgan', title:'My family', role:'self'});
+  assert.equal(mine.treeId, 'personal');
+  const patient = await manager.createTree({name:'Avery', title:'Avery Quispe', role:'clinician'});
+  assert.match(patient.treeId, /^t-[a-f0-9]{16}$/);
+  assert.deepEqual(patient.trees.map(tree => [tree.title, tree.role]), [['My family', 'self'], ['Avery Quispe', 'clinician']]);
+  assert.deepEqual(patient.people.map(person => person.name), ['Avery']);
+  const child = (await manager.repo.addPerson({name:'Kim', relation:'child', relativeTo:'index'})).createdPersonId;
+  await manager.repo.setEvidence('confirmed', 'lynch');
+  await manager.repo.approve([child]);
+  const back = await manager.switchTo('personal');
+  assert.deepEqual(back.people.map(person => person.name), ['Morgan']);
+  await assert.rejects(manager.repo.getInbox(child), /unavailable/);
+  const renamed = await manager.renameTree(patient.treeId, {title:'Quispe family'});
+  assert.equal(renamed.trees.find(tree => tree.id === patient.treeId).title, 'Quispe family');
+  const reopened = new FamilyWorkspaces(open, prefs, 'memory');
+  await reopened.init();
+  const again = await reopened.switchTo(patient.treeId);
+  assert.equal(again.evidence.conditionId, 'lynch');
+  assert.equal((await reopened.repo.getInbox(child)).length, 1);
+  await assert.rejects(manager.createTree({name:'X', role:'boss'}), /whose family tree/);
+});
+
+test('a sibling joins through the parents already recorded, as a full or half sibling', async t => {
+  const {manager} = personalFixture(t);
+  await manager.init();
+  await manager.createTree({name:'Index', title:'Siblings'});
+  const repo = manager.repo;
+  await assert.rejects(repo.addPerson({name:'Early', relation:'sibling', relativeTo:'index'}), /Add a parent of Index first/);
+  const mother = (await repo.addPerson({name:'Mother', relation:'parent', relativeTo:'index', sex:'f'})).createdPersonId;
+  await repo.addPerson({name:'Father', relation:'parent', relativeTo:'index', sex:'m'});
+  const full = (await repo.addPerson({name:'Full', relation:'sibling', relativeTo:'index', sex:'f', birthYear:1990})).createdPersonId;
+  const half = (await repo.addPerson({name:'Half', relation:'sibling', relativeTo:'index', siblingType:'half', sharedParent:mother})).createdPersonId;
+  const state = repo.getState();
+  assert.equal(state.edges.filter(edge => edge.child === full).length, 2);
+  assert.deepEqual(state.edges.filter(edge => edge.child === half).map(edge => edge.parent), [mother]);
+  assert.equal(repo.getRelationships('index').find(person => person.id === full).relationship, 'sister');
+  // With only one recorded parent, Ramas cannot tell a half sibling from a full one, so it asks for more history.
+  assert.equal(state.excluded.find(person => person.id === half).code, 'unknown_history');
+  assert.equal(state.people.find(person => person.id === full).birthYear, 1990);
+});

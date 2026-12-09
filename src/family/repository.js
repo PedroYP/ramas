@@ -190,12 +190,33 @@ export class FamilyRepository {
   async addPerson(input) {
     const identity = {...identityFields(input), ...profileFields(input)};
     const id = crypto.randomUUID();
+    if (input.relation === 'sibling') return this.addSibling(input, identity, id);
     const {pattern, generation} = prepareLink(this.getState(), id, input);
     // Create both the person and their link as a single Relate write.
     query(this.db, `MATCH (relative:Person {id:$relativeTo})
       CREATE (person:Person {id:$id,name:$name,sex:$sex,generation:$generation,birthYear:$birthYear,deceased:$deceased,
         ageAtDeath:$ageAtDeath,ancestry:$ancestry,heightCm:$heightCm,weightKg:$weightKg}), ` + pattern,
       {...identity, id, generation, relativeTo:input.relativeTo, kind:input.kind ?? 'biological'});
+    return {...await this.refresh(), createdPersonId:id};
+  }
+
+  // A sibling joins through the parents already recorded: both for a full sibling,
+  // one for a half sibling. With no recorded parent there is nothing to share.
+  async addSibling(input, identity, id) {
+    const relative = query(this.db, PEOPLE).find(person => person.id === input.relativeTo);
+    if (!relative) throw new Error('Choose someone in this tree.');
+    const parents = query(this.db, EDGES).filter(edge => edge.child === relative.id);
+    if (!parents.length) throw new Error(`Add a parent of ${relative.name} first. Siblings are linked through the parents they share.`);
+    const chosen = parents.find(edge => edge.parent === input.sharedParent);
+    const shared = input.siblingType === 'half' ? [chosen ?? parents.find(edge => edge.kind === 'biological') ?? parents[0]] : parents;
+    const links = shared.map(edge => ({parent:edge.parent, kind:input.kind === 'adoptive' ? 'adoptive' : edge.kind}));
+    query(this.db, `CREATE (person:Person {id:$id,name:$name,sex:$sex,generation:$generation,birthYear:$birthYear,deceased:$deceased,
+        ageAtDeath:$ageAtDeath,ancestry:$ancestry,heightCm:$heightCm,weightKg:$weightKg})
+      WITH person
+      UNWIND $links AS link
+      MATCH (parent:Person {id:link.parent})
+      CREATE (parent)-[:PARENT_OF {kind:link.kind}]->(person)`,
+      {...identity, id, generation:relative.generation ?? 0, links});
     return {...await this.refresh(), createdPersonId:id};
   }
 

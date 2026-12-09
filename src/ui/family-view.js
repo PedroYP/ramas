@@ -1,12 +1,9 @@
 import { escape as e, icon } from './icons.js';
-import { renderStage } from './stage/graph-stage.js';
+import { ancestryLabels, conditionsOf, renderCypher, renderSignals, renderStage, roleOf, statusOf } from './stage/graph-stage.js';
+import { conditionGlyph, glyph, STATUS_GLYPH } from './stage/glyphs.js';
+import { conditionLabel } from '../family/catalog.js';
+import { ageOf, bodyMassIndex } from '../family/editor.js';
 
-const palette = {
-  rosa: ['#d9e9ad','#314332'], ana: ['#e4cbad','#65482e'],
-  elena: ['#ead8c2','#6f503a'], mateo: ['#c5d7d5','#3c5857'],
-  tomas: ['#cddcc8','#496341'], luis: ['#d4d4dd','#56566b'],
-  irene: ['#ead3cd','#74574f'], mia: ['#d9d5e8','#655a75'],
-};
 function ownerOf(state) {
   return state.people.find(person => person.id === state.profile);
 }
@@ -35,39 +32,6 @@ function routePicker(paths, activeIndex, state, permitted) {
   return `<div class="route-picker" role="group" aria-label="Documented paths">${buttons.join('')}</div>`;
 }
 
-function inspector(state, selected, relationship, paths, activeIndex, permitted) {
-  const person = state.people.find(item => item.id === selected) || state.people[0];
-  const index = person.id === state.profile;
-  const owner = ownerOf(state);
-  const candidate = state.candidates.find(item => item.id === selected);
-  const excluded = state.excluded.find(item => item.id === person.id);
-  const reason = excluded?.reason;
-  let message;
-  if (index) message = owner.name + ' is the starting point for this family history.';
-  else if (paths.length && !permitted[activeIndex]) {
-    message = 'This family path is outside the branches ' + owner.name + ' permits for outreach.';
-    if (candidate) message += ' ' + person.name + ' is eligible through another permitted path. ' +
-      owner.name + ' decides whether to share a notice.';
-  } else if (candidate) message = 'This path makes ' + person.name + ' eligible for an educational notice. '+owner.name+' decides whether to share it.';
-  else message = reason || 'The available history does not establish an eligible relationship for this family outreach.';
-  const [bg,ink]=palette[person.id] || ['#d7dcd3','#344135'];
-  return `<aside class="panel person-panel" aria-labelledby="person-heading">
-    <div class="panel-title compact"><span class="section-label">${icon('user',15)} Selected person</span></div>
-    <div class="inspector-main">
-      <div class="person-identity"><span class="avatar-lg" style="--avatar-bg:${bg};--avatar-ink:${ink}">${e(person.name.slice(0,1))}</span>
-      <div><h2 id="person-heading">${e(person.name)}</h2><p>${index?'Index person':relationship ? e(owner.name)+'’s '+ e(relationship.relationship):'Family connection'}</p></div></div>
-      <span class="badge ${relationship || index ? 'green' : 'neutral'}">${icon(relationship || index ? 'route':'info',13)} ${relationship ? e(degreeLabel(relationship.degree))+' relative' : index ? 'Family history starts here' : 'No notice suggested'}</span>
-      <hr/>
-      <h3>${paths.length ? 'Family path':'Relationship review'}</h3>
-      ${paths.length ? routePicker(paths,activeIndex,state,permitted) + `<div class="route-list" aria-live="polite">${pathNames(paths[activeIndex],state)}</div>` : ''}
-      <p class="body-copy">${e(message)}</p>
-      ${state.workspace==='personal' ? `<div class="person-edits"><button class="secondary-button" data-action="edit-person">${icon('edit',14)} Edit person</button>
-        ${state.edges.some(edge => edge.parent === selected || edge.child === selected) ? `<button class="secondary-button" data-action="edit-parent">${icon('route',14)} Edit parent link</button>` : ''}</div>` : ''}
-      ${state.guideline?.url?.startsWith('https://') ? `<a class="source-link" href="${e(state.guideline.url)}" target="_blank" rel="noopener noreferrer">${e(state.guideline.title)} ${icon('external',13)}</a>`:''}
-    </div>
-  </aside>`;
-}
-
 // The route shown for the selected person: the chosen one, else the first permitted.
 export function activeRoute(state, selected, routeIndex = null) {
   const relationship = (state.relationships || state.candidates).find(item => item.id === selected);
@@ -77,28 +41,126 @@ export function activeRoute(state, selected, routeIndex = null) {
   return {relationship, paths, permitted, activeIndex, path:paths[activeIndex] || []};
 }
 
-export function renderFamily(state, selected, routeIndex = null, view = {}) {
-  const approved = (state.notices || []).filter(item => item.status === 'approved').length;
-  const personal = state.workspace === 'personal';
+const SOURCE_TEXT = {'self-reported':'I know this directly', 'family-reported':'A relative told me', 'record-reviewed':'From a medical record'};
+
+function facts(person) {
+  const age = ageOf(person);
+  const bmi = bodyMassIndex(person);
+  const items = [
+    age !== null ? (person.deceased ? `Died at ${age}` : `${age} years old`) : 'Age not recorded',
+    person.ancestry?.length ? ancestryLabels(person.ancestry).join(', ') : '',
+    bmi !== null ? `BMI ${bmi}` : '',
+  ].filter(Boolean);
+  return `<ul class="person-facts">${items.map(item => `<li>${e(item)}</li>`).join('')}</ul>`;
+}
+
+function personTab(state, selected, route) {
+  const {relationship, paths, activeIndex, permitted} = route;
+  const person = state.people.find(item => item.id === selected) || state.people[0];
+  const index = person.id === state.profile;
   const owner = ownerOf(state);
-  const {relationship, paths, permitted, activeIndex, path} = activeRoute(state, selected, routeIndex);
-  const availableActions = personal ? `<div class="tree-toolbar" role="group" aria-label="Family tree tools">
-    <button class="primary-button" data-action="add-relative">${icon('users',16)} Add a relative</button>
-    <button class="secondary-button" data-action="link-people" ${state.people.length<2?'disabled':''}>${icon('route',15)} Link people</button>
-    <a href="#visit" data-nav="visit" class="secondary-button">${icon('book',15)} Prepare for a visit</a>
-    </div>` : `<div class="tree-toolbar"><a href="#visit" data-nav="visit" class="secondary-button">${icon('book',15)} Prepare for a visit</a>
-    <button class="text-button" data-action="open-tree">${state.hasPersonal?'Open my tree':'Create a family tree'} ${icon('arrow',14)}</button></div>`;
-  return availableActions + renderStage(state, {...view, selected, path}) + `<div class="content-grid below-stage">
-    ${inspector(state,selected,relationship,paths,activeIndex,permitted)}
-    ${personal?`<section class="panel edit-panel"><div><span class="section-label">${icon('pulse',15)} Index history</span><h2>${e(state.evidence?.condition || 'Familial hypercholesterolemia')}</h2>
-    <p>${state.evidence?.confirmed?'Confirmation recorded for this fictional case. Educational outreach is available for qualifying relatives.':'History unknown. Record the starting person’s history before reviewing educational outreach.'}</p></div>
-    <button class="secondary-button" data-action="edit-history">${icon('edit',15)} Edit history</button></section>`:`<section class="panel edit-panel"><div><span class="section-label">${icon('swap',15)} Explore a change</span><h2>Ana’s parent link</h2><p>Change Tomás and Ana’s relationship to see how the family path responds.</p></div>
+  const candidate = state.candidates.find(item => item.id === person.id);
+  const excluded = state.excluded.find(item => item.id === person.id);
+  const status = statusOf(person, state);
+  let message;
+  if (index) message = owner.name + ' is the starting point for this family history.';
+  else if (paths.length && !permitted[activeIndex]) {
+    message = 'This family path is outside the branches ' + owner.name + ' permits for outreach.';
+    if (candidate) message += ' ' + person.name + ' is eligible through another permitted path. ' + owner.name + ' decides whether to share a notice.';
+  } else if (candidate) message = 'This path makes ' + person.name + ' eligible for an educational notice. ' + owner.name + ' decides whether to share it.';
+  else message = excluded?.reason || 'The available history does not establish an eligible relationship for this family outreach.';
+  const approved = (state.notices || []).filter(item => item.status === 'approved').length;
+  const relationText = index ? 'Index person' : relationship ? owner.name + '’s ' + relationship.relationship : roleOf(person, state);
+  return `<div class="inspector-main person-panel" aria-labelledby="person-heading">
+      <div class="person-identity"><span class="avatar-orb status-${status.code}">${e([...person.name][0] || '?')}${STATUS_GLYPH[status.code] ? `<i>${glyph(STATUS_GLYPH[status.code], 'currentColor', 12)}</i>` : ''}</span>
+      <div><h2 id="person-heading">${e(person.name)}</h2><p>${e(relationText)}</p></div></div>
+      <span class="badge status-${status.code}">${e(status.label)}${relationship ? ' · ' + e(degreeLabel(relationship.degree)) + ' relative' : ''}</span>
+      ${facts(person)}
+      <div class="person-edits"><button class="secondary-button" data-action="edit-person">${icon('edit',14)} Edit person</button>
+        ${state.edges.some(edge => edge.parent === person.id || edge.child === person.id) ? `<button class="secondary-button" data-action="edit-parent">${icon('route',14)} Edit parent link</button>` : ''}
+        <button class="secondary-button" data-action="add-relative">${icon('users',14)} Add a relative</button></div>
+      <h3>${paths.length ? 'Family path from ' + e(owner.name) : 'Relationship review'}</h3>
+      ${paths.length ? routePicker(paths, activeIndex, state, permitted) + `<div class="route-list" aria-live="polite">${pathNames(paths[activeIndex], state)}</div>` : ''}
+      <p class="body-copy">${e(message)}</p>
+      ${state.guideline?.url?.startsWith('https://') ? `<a class="source-link" href="${e(state.guideline.url)}" target="_blank" rel="noopener noreferrer">${e(state.guideline.title)} ${icon('external',13)}</a>` : ''}
+    </div>
+    ${state.people.some(item => item.id === state.profile) ? `<section class="panel-card index-card"><span class="section-label">${icon('pulse',14)} ${e(owner.name)}’s hereditary condition</span>
+      <h3>${conditionGlyph(state.evidence?.conditionId || 'fh', 16)} ${e(state.evidence?.condition || 'Familial hypercholesterolemia')}</h3>
+      <p>${state.evidence?.confirmed ? 'Confirmed in this fictional case. Qualifying relatives can receive an educational notice.' : 'History unknown. Record the diagnosis before reviewing notices.'}</p>
+      <button class="secondary-button" data-action="edit-history">${icon('edit',14)} Edit history</button></section>` : ''}
+    <section class="consent-panel"><span class="section-label">${icon('shield',15)} Consent</span><h2>${e(owner.name)}’s notices</h2><p>${approved ? e(approved)+(approved===1?' notice authorized.':' notices authorized.')+' Review access below.' : e(owner.name)+' chooses who receives the family notice.'}</p><button class="light-button" data-action="consent">Review recipients ${icon('arrow',16)}</button></section>
+    ${state.workspace !== 'personal' && state.people.some(p => p.id === 'ana') && state.people.some(p => p.id === 'tomas') ? `<section class="panel-card edit-panel"><div><span class="section-label">${icon('swap',15)} Explore a change</span><h2>Ana’s parent link</h2><p>Change Tomás and Ana’s relationship to see how the family path responds.</p></div>
       <div class="segment" role="group" aria-label="Ana’s parent relationship">
         ${['biological','adoptive'].map(k => `<button data-action="filiation" data-id="${k}" aria-pressed="${state.filiation===k}" class="${state.filiation===k?'selected':''}">${state.filiation===k?icon('check',14):''} ${k==='biological'?'Biological':'Adoptive'}</button>`).join('')}
-      </div></section>`}
-    <section class="consent-panel"><span class="section-label">${icon('shield',15)} Consent</span><h2>${e(owner.name)}’s notices</h2><p>${approved ? e(approved)+(approved===1?' notice authorized.':' notices authorized.')+' Review access below.' : e(owner.name)+' chooses who receives the family notice.'}</p><button class="light-button" data-action="consent">Review recipients ${icon('arrow',16)}</button></section>
-  </div>
-  ${personal?'':`<div class="context-note">${icon('book',17)}<span><strong>Family history</strong> · ${e(state.evidence?.condition || 'Familial hypercholesterolemia')} in Rosa’s case, plus fictional history for four relatives. Use these paths and signals to prepare for a conversation with a clinician.</span></div>`}`;
+      </div></section>` : ''}
+    <div data-extension-slot></div>`;
+}
+
+function healthTab(state, selected) {
+  const person = state.people.find(item => item.id === selected) || state.people[0];
+  const history = conditionsOf(person.id, state);
+  const entries = new Map((state.observations || []).map(item => [item.id, item]));
+  return `<div class="inspector-main health-panel">
+    <div class="readout-head"><h3>${e(person.name)}’s health history</h3><small>${history.length ? history.length + ' recorded' : 'Nothing recorded'}</small></div>
+    ${history.length ? `<ul class="history-list">${history.map(item => {
+      const entry = entries.get(item.id);
+      return `<li>${conditionGlyph(item.condition, 22)}<span><b>${e(conditionLabel(item.condition))}</b>
+        <small>${item.index ? 'Index diagnosis' : (item.onsetAge != null ? 'Began at ' + e(item.onsetAge) : 'Age at onset unknown') + ' · ' + e(SOURCE_TEXT[entry?.source] || 'Source not recorded')}${entry && !entry.visible ? ' · hidden from visit briefs' : ''}</small></span>
+        ${item.index ? `<button class="text-button" data-action="edit-history">Edit</button>` : `<span class="history-actions"><button class="text-button" data-action="edit-condition" data-id="${e(item.id)}" aria-label="Edit ${e(conditionLabel(item.condition))} for ${e(person.name)}">Edit</button>
+          <button class="text-button" data-action="remove-condition" data-id="${e(item.id)}" aria-label="Remove ${e(conditionLabel(item.condition))} for ${e(person.name)}">Remove</button></span>`}
+        <button class="link-button" data-action="learn" data-id="condition:${e(item.condition)}" aria-label="Learn about ${e(conditionLabel(item.condition))}">${icon('book', 12)}</button></li>`;
+    }).join('')}</ul>` : `<p class="readout-note">No conditions are recorded for ${e(person.name)}. Add what you know, even without an age.</p>`}
+    <button class="primary-button" data-action="add-condition" data-id="${e(person.id)}">${icon('pulse',14)} Add a health condition</button>
+    <p class="readout-note">Record only what you know. An unknown age is better than a guess: Ramas will ask for it when a rule needs it.</p>
+  </div>`;
+}
+
+function familiesRail(state, view) {
+  const groups = [['self', 'My family'], ['caregiver', 'Families I care for'], ['clinician', 'Patients']];
+  const trees = state.trees || [];
+  const item = (id, title, subtitle, active, action) => `<li><button class="rail-item ${active ? 'active' : ''}" data-action="${action}" data-id="${e(id)}" aria-current="${active ? 'true' : 'false'}"><b>${e(title)}</b><small>${e(subtitle)}</small></button></li>`;
+  const query = (view.peopleFilter || '').toLowerCase();
+  const people = state.people.filter(person => !query || person.name.toLowerCase().includes(query));
+  return `<aside class="family-rail" aria-label="Families and people">
+    <section><h2 class="rail-title">${icon('family', 14)} Families</h2>
+      <ul class="rail-list">${item('demo', 'Rosa’s family', 'Guided example', state.workspace !== 'personal', 'open-demo')}</ul>
+      ${groups.map(([role, title]) => {
+        const list = trees.filter(tree => tree.role === role);
+        return list.length ? `<h3 class="rail-group">${title}</h3><ul class="rail-list">${list.map(tree => item(tree.id, tree.title, role === 'clinician' ? 'Patient family' : role === 'caregiver' ? 'In my care' : 'My tree', state.treeId === tree.id, 'open-tree-id')).join('')}</ul>` : '';
+      }).join('')}
+      <button class="rail-new" data-action="new-tree">${icon('users', 14)} New family tree</button>
+    </section>
+    <section class="rail-people"><h2 class="rail-title">${icon('user', 14)} People <small>${state.people.length}</small></h2>
+      <label class="rail-search"><span class="sr-only">Find a person</span><input type="search" name="people-filter" value="${e(view.peopleFilter || '')}" placeholder="Find a person" autocomplete="off"></label>
+      <ul class="rail-list people">${people.map(person => {
+        const status = statusOf(person, state);
+        return `<li><button class="rail-person ${person.id === view.selected ? 'active' : ''}" data-action="person" data-id="${e(person.id)}" aria-pressed="${person.id === view.selected}">
+          <span class="mini-orb status-${status.code}">${e([...person.name][0] || '?')}</span><span><b>${e(person.name)}</b><small>${e(roleOf(person, state))}</small></span>
+          <span class="mini-icons">${conditionsOf(person.id, state).slice(0, 3).map(entry => conditionGlyph(entry.condition, 12)).join('')}</span></button></li>`;
+      }).join('')}</ul>
+    </section>
+  </aside>`;
+}
+
+export function renderFamily(state, selected, routeIndex = null, view = {}) {
+  const route = activeRoute(state, selected, routeIndex);
+  const tab = view.tab || 'person';
+  const raised = view.signals?.subject === selected ? view.signals.signals.filter(item => item.verdict !== 'no_signal').length : 0;
+  const tabs = [['person', 'Person', ''], ['health', 'Health', ''], ['signals', 'Signals', raised ? String(raised) : '']];
+  const queryKind = view.mode === 'naive' ? 'naive' : view.activeSignal ? 'signals' : 'kinship';
+  const meta = queryKind === 'signals' ? view.signals : queryKind === 'naive' ? view.naive?.meta : view.kinshipMeta;
+  const body = tab === 'health' ? healthTab(state, selected)
+    : tab === 'signals' ? `<div class="stage-readout">${renderSignals(state, {...view, selected})}${renderCypher(queryKind, meta || {}, view.cypherOpen)}</div>`
+    : personTab(state, selected, route);
+  return `<div class="family-shell ${view.railOpen ? 'rail-open' : ''} ${view.sheet ? 'sheet-' + view.sheet : ''}">
+    ${familiesRail(state, {...view, selected})}
+    ${renderStage(state, {...view, selected, path:route.path})}
+    <aside class="family-panel" aria-label="Details for the selected person">
+      <button class="sheet-handle" data-action="sheet" aria-label="Resize details panel"><i></i></button>
+      <div class="panel-tabs" role="tablist" aria-label="Details">${tabs.map(([id, label, badge]) => `<button role="tab" id="tab-${id}" data-action="panel-tab" data-id="${id}" aria-selected="${tab === id}" aria-controls="panel-body">${label}${badge ? `<span class="tab-badge">${badge}</span>` : ''}</button>`).join('')}</div>
+      <div class="panel-body" id="panel-body" role="tabpanel" aria-labelledby="tab-${tab}" data-panel-body>${body}</div>
+    </aside>
+  </div>`;
 }
 
 export function renderNotice(notice, heading) {
