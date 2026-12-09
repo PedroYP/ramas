@@ -131,6 +131,7 @@
 .strata-node.small {font-size:9.5px; font-weight:550}
 .strata-host canvas {display:block; width:100%; height:100%; outline:none}
 .strata-label {font:600 10.5px/1.2 "DM Sans Variable",system-ui,sans-serif; letter-spacing:.14em; text-transform:uppercase; padding:4px 8px; border-radius:6px; background:#050a08cc; border:1px solid #2ef2d044; color:#c9f9ec; white-space:nowrap; pointer-events:none}
+.strata-label small {display:block; margin-top:3px; font-size:8.5px; letter-spacing:.12em; color:#9fb8ad}
 .strata-node {font:600 11px/1 "DM Sans Variable",system-ui,sans-serif; color:#eafff8; text-shadow:0 0 6px #000, 0 0 2px #000; pointer-events:none; white-space:nowrap}
 .strata-node.dim {color:#8aa79c}
 .strata-tools {position:absolute; right:14px; bottom:14px; display:flex; gap:8px}

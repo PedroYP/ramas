@@ -1,60 +1,82 @@
 # Ramas
 
-Rosa has familial hypercholesterolemia (FH). Who might she tell? Following parent links in either direction reaches Luis through their daughter Mía. Ramas shows why Ana is Rosa’s biological niece and lets Rosa choose whether to send her an educational notice.
+Your family history is a graph. Ramas keeps it on your device, finds which relatives share your biology, reads their history against published screening criteria and lets you decide who hears about a hereditary condition. Four relationship layers, one Cypher statement, running in your browser on Relate.
 
-[Open the family demo after local setup](http://127.0.0.1:4173/#family) · [Watch the 1:57 walkthrough](docs/ramas-demo.mp4) · [English captions](docs/ramas-demo.vtt) · [Setup](#run-ramas)
+[Run the family demo locally](#setup-and-run) · [Clinical rules and sources](docs/clinical-rules.md) · [Judge walkthrough](docs/judge-walkthrough.md)
 
-## Why the direction of a link matters
+![The same family graph separated into four layers: family, recorded history, disease ontology, and rules with guidelines. Gold traces run from the Amsterdam II rule through the ontology and history to Ana’s relatives.](docs/ramas-layers.png)
 
-Rosa and Luis are both biological parents of Mía. Going from Rosa **down to Mía and up to Luis** reaches a co-parent. To reach Ana, the query goes **up to a common ancestor and down through Tomás**. Two documented paths, one through Elena and one through Mateo, support the same relationship. Irene shares one recorded parent with Rosa. Her other parent is unknown, so Ramas asks for more history.
+## Use case
 
-Across **1,000 synthetic trees**, a three-hop undirected walk included **95,354 out-of-scope ordered pairs** for **123,582 pairs that met the rule** (77.2%), plus **36,730 indeterminate pairs**. Ramas and an independent NetworkX implementation agreed on all 456,130 classifications. These counts describe potential recipient choices before anyone authorizes a notice. [Family benchmark and reproducible comparison](eval/family-validation.md)
+Rosa has familial hypercholesterolemia (FH). Her niece Ana should hear about it; her partner Luis should not, even though a search that follows parent links in either direction reaches him through their daughter Mía. Most families also carry other history: Ana’s father Tomás had colorectal cancer at 47, her grandmother Elena at 58, her great-aunt Irene endometrial cancer at 45. Guidelines turn that history into concrete questions for a clinician, but only if someone connects the right relatives to the right criteria.
 
-![Rosa’s family tree with the biological paths to Ana](docs/ramas-family.webp)
+Ramas answers two questions for each person in a family:
 
-## Try Rosa’s case
+- **Who may I tell?** When an index person records familial hypercholesterolemia, hereditary breast and ovarian cancer syndrome or Lynch syndrome (the three CDC Tier 1 genomic applications), Ramas lists the named biological relatives they may notify. The index person authorizes each notice and can withdraw it.
+- **What does my family history suggest I discuss with a clinician?** Ramas checks the recorded history against five published criteria: premature cardiovascular disease (ACC/AHA 2019), colorectal cancer screening (US Multi-Society Task Force 2017), the FHS-7 questionnaire (USPSTF 2019), the Amsterdam II pattern for Lynch syndrome and ADA 2026 diabetes screening. Each answer is a signal, an incomplete result that names the missing detail, or no signal in the recorded history. It never says "low risk".
 
-1. In a fresh profile, open the family demo and select Ana. Compare **Via Elena** and **Via Mateo**. Select Luis and Irene to read the reasons each falls outside the current recipient list.
-2. Under **Review recipients**, authorize Ana, then open her inbox. Change the parent link between Tomás and Ana from biological to adoptive and check her inbox again. Ramas recalculates eligibility and withdraws the notice. **Reset case** restores the example.
-3. In **Clinical visit**, select Ana and choose Rosa’s FH entry. The brief shows the relationship, source and missing age at onset. Relative names are hidden by default. Print the brief, download the text, or create an expiring link.
+The relationships decide everything. Direction matters: inheritance only flows from a biological parent to a child, so the query climbs to a common ancestor and descends again. Edge type matters: an adoptive link carries no biological history. Completeness matters: Irene shares only one recorded parent with Rosa, so Ramas asks for more history instead of guessing. And the clinical layers matter: a heart attack counts as atherosclerotic cardiovascular disease only because the ontology says so, and a threshold applies only because a rule node holds it.
 
-You can also create a personal tree with fictional relatives. An invitation lets a relative review one entry or request privacy. The owner can limit notices by branch and authorize each recipient. [Walkthrough and inspection commands](docs/judge-walkthrough.md)
-
-## How Ramas uses Relate
-
-| Store | What runs there |
+| Directed rule and a traced signal | Naive walk |
 | --- | --- |
-| Browser OPFS | A worker runs Relate WASM 1.4.0 on a separate database for each family workspace and each simulated recipient inbox. Parameterized Cypher returns directed biological paths. JavaScript classifies the family role and applies evidence and permissions before a notice can be authorized. |
-| Native family file | `stores/family-demo.rl` contains Rosa’s synthetic graph. `npm run inspect:family` runs the same Cypher on the read-only file and a fresh WASM database and checks the eight matching paths. |
-| Native territorial directory | `backend/stores/2026-W46_febrile` uses Relate’s JSON codec. The Python publisher seals a synthetic weekly release. A `Sector → Place ← Sector` query identifies places used by at least two alerting sectors. The CLI and MCP can read this store directly. |
-| Temporary stores | Each live weekly scenario builds, queries and discards its own native store. Tests and evaluations also create isolated stores, including in-memory WASM databases for family comparisons. |
+| ![Ana’s family history traced through Tomás, Elena and Irene](docs/ramas-stage.png) | ![An undirected walk also reaches Luis and Irene](docs/ramas-naive.png) |
 
-[Family query](stores/family-paths.cypher) · [Native family file](stores/family-demo.rl) · [Territorial store](backend/stores/2026-W46_febrile) · [Read-only CLI and MCP examples](docs/judge-walkthrough.md#inspect-the-evidence-independently)
+## How it uses Relate
 
-## Run Ramas
+- **Mode:** single file. Each family workspace and each simulated recipient inbox is its own Relate WASM database in the browser’s origin-private file system (OPFS). The inspectable example is the single file `stores/family-demo.rl`. A sealed public health release is a directory with Relate’s JSON codec. Tests, evaluations and live weekly scenarios use in-memory or temporary stores.
+- **Why this mode:** a family tree is health information about other people. It stays in one file on its owner’s device and never reaches a server. Separate files for each recipient’s inbox make consent tangible: a notice exists only where it was authorized. The weekly public release is a directory so that each sealed week is a readable, diffable artifact an auditor can open read-only. In-memory stores keep 1,000-pedigree evaluations isolated and disposable.
+- **What the graph models:** four layers in the same store.
+
+| Layer | Graph pattern | What it holds |
+| --- | --- | --- |
+| 1 · Family | `(:Person)-[:PARENT_OF {kind}]->(:Person)`, `(:Person)-[:PARTNER_OF]->(:Person)` | Biological or adoptive parentage and partners |
+| 2 · History | `(:Person)-[:REPORTED_HISTORY]->(:HealthObservation {onsetAge, source})-[:OF]->(:Condition)` | Recorded conditions with age at onset and source |
+| 3 · Ontology | `(:Condition)-[:IS_A]->(:Condition)`, `(:Condition)-[:PREDISPOSES_TO {source}]->(:Condition)` | 17 conditions with Mondo identifiers, grouped and linked to the syndromes that raise them |
+| 4 · Rules | `(:Rule)-[:COUNTS\|TRIGGERED_BY]->(:Condition)`, `(:Rule)-[:CITES]->(:Guideline)` | Eight rules whose thresholds are node properties, citing eleven guidelines |
+
+One Cypher statement crosses all four layers. It starts at a rule, widens through the ontology, finds each recorded history entry and reaches the person who has it only through biological parentage, up to a common ancestor and down again ([full statement](stores/family-signals.cypher)):
+
+```cypher
+MATCH (rule:Rule {tier:'signal'})-[:COUNTS]->(counted:Condition)
+MATCH ontology = (counted)<-[:IS_A*0..2]-(condition:Condition)
+MATCH (condition)<-[:OF]-(history:HealthObservation)<-[:REPORTED_HISTORY]-(relative:Person)
+MATCH up = (ancestor:Person)-[:PARENT_OF*0..3]->(subject:Person {id:$subject})
+MATCH down = (ancestor)-[:PARENT_OF*0..3]->(relative)
+WHERE all(edge IN relationships(up) + relationships(down) WHERE edge.kind = 'biological') ...
+```
+
+Relate capabilities in use:
+
+- Relate WASM 1.4.0 in a dedicated worker with OPFS persistence and offline reload.
+- Parameterized Cypher with variable-length paths, path functions, `COUNT {}` and `EXISTS {}`.
+- A full-text index with fuzzy search over condition names (`SEARCH ... FULLTEXT INDEX`).
+- The native CLI and the Python binding.
+- A read-only MCP server.
+- A directory store with the JSON codec.
+- A parity check that runs the same statements natively and in WASM.
+
+## Setup and run
 
 ### Browser demo
 
-From the repository root, use Node.js 22.12 or newer. No account or API key is required.
+Use Node.js 22.12 or newer. No account or API key is required.
 
 ```sh
 npm ci
 npm run demo
 ```
 
-Open [the family workspace](http://127.0.0.1:4173/#family) in Chrome or Edge. A fresh profile opens Rosa’s example. For a previously used profile, select **Explore Rosa’s example** on the home page. Once **Ready to open offline** appears, disconnect, edit the example and reload. **Temporary session** means changes last for the current session only.
+Open http://127.0.0.1:4173/#family in Chrome or Edge. A fresh profile opens Rosa’s example; otherwise select **Explore Rosa’s example** on the home page.
 
-If you have the extracted judge ZIP, its prebuilt `dist` can also be served with Python. Run this from the extracted directory, then use the same local link.
-
-```sh
-python -m http.server 4173 --bind 127.0.0.1 --directory dist
-```
-
-The static edition runs the family graph in the browser, stores device-only links in the same browser profile and reads packaged weekly reports and scenarios. For connected links across profiles or devices, or for live weekly computations, run the full service.
+- **Explore people:** select a person to send a pulse along the directed route and read their family history signals. Hover or focus a person for details; on a phone, tap them.
+- **Naive walk:** switch to **Naive walk** to see the partner and the incomplete history an undirected search would reach.
+- **Trace a signal:** choose **Trace through the layers** on a signal to follow it from the rule through the ontology and the history entry to the relative, with the Cypher clause lit as it runs.
+- **Layers 3D:** open **Layers 3D** to separate the same graph into its four stacked layers.
+- **Offline:** once **Ready to open offline** appears, the app keeps working without a network.
 
 ### Full app with exchange and live map
 
-Use CPython 3.12. On Windows, run these commands from the repository root.
+Use CPython 3.12. On Windows:
 
 ```powershell
 py -3.12 -m venv .venv
@@ -64,19 +86,43 @@ npm run build
 .\.venv\Scripts\python.exe -m backend.ramas serve --web dist
 ```
 
-Open [the full app on this computer](http://127.0.0.1:8787/#family). On macOS or Linux use `python3.12 -m venv .venv` and `.venv/bin/python` in the Python commands. The extracted judge ZIP already includes `dist`, so skip the npm commands for that route. Reuse the same scheme, host and port to reopen a saved tree. Links shared between computers require a common HTTPS deployment. For development, `npm run dev:full` starts Vite on port 5173 and the API on port 8787.
+Open http://127.0.0.1:8787/#family. On macOS or Linux use `python3.12 -m venv .venv` and `.venv/bin/python`. The full app adds encrypted, expiring links between browser profiles (AES-GCM, key in the URL fragment, SQLite envelope store) and live recomputation of the weekly public health graph.
 
-When the owner chooses a connected link, the browser encrypts the selected brief or invitation with AES-GCM. A separate exchange stores the encrypted envelope and access metadata in SQLite. The decryption key travels in the URL fragment. The owner can choose an expiry, collect a permitted reply and revoke subsequent access. [Exchange and permissions](backend/README.md#encrypted-family-handoffs)
+### Ask an agent
 
-## The public health view
+`.mcp.json` registers two read-only Relate MCP servers, one for the family example and one for the public weekly release. It needs the Relate 1.4.0 CLI on `PATH`. Open the repository in Claude Code or another MCP host and ask, for example:
 
-A household can use a published sector alert to open its local symptom diary for that week. The authority’s graph contains weekly publications, sectors and shared places. A separate synthetic aggregator supplies its cohorts. Counts reach the publication only when both the case count and the number of contributing households are at least five.
+- “Which relatives meet the Amsterdam II pattern in `stores/family-demo.rl`, and through which parent links?”
+- “Which rule cites the ACC/AHA 2019 guideline, and what threshold does it hold?”
+- “Which place connects the alerting sectors this week?”
 
-In the demo fever report, Riverside and Lookout have 20 and 17 cases. Remove the Lookout–Central Market edge and those counts stay fixed while the shared-place explanation disappears. In **Rebuild a week in Lookout**, a second report for the same person leaves the weekly count at seven. An eighth person produces a shared-place signal. The interface labels live computations and recorded replays. [Public map](docs/ramas-community.webp) · [Publication contract](backend/README.md)
+The servers expose only `get_schema` and `read_cypher`; answers come from the graph and every number can be checked with the same Cypher. [MCP walkthrough](docs/judge-walkthrough.md#ask-an-agent)
 
-## Reproduce the evidence
+## Where the data lives
 
-With the backend virtual environment activated and the JavaScript dependencies installed, run the checks below. `npm run inspect:family` also requires the Relate 1.4.0 CLI in `.venv`, on `PATH` or at the path set in `RAMAS_RELATE_CLI`. The browser suite starts a temporary backend and exercises consent, clinical briefs, offline reload, cross-profile links and keyboard navigation.
+| Path | Contents |
+| --- | --- |
+| `stores/family-demo.rl` | Rosa’s fictional family with all four layers. Inspect with `relate query --read-only --database stores/family-demo.rl "MATCH (r:Rule) RETURN r.id, r.review"` |
+| `stores/family-paths.cypher`, `stores/family-signals.cypher` | The kinship query and the four-layer signal query, ready for the CLI or MCP |
+| `backend/stores/2026-W46_febrile` | A sealed public weekly release: sectors, shared places and suppressed counts, never people |
+| Browser OPFS | One database per family workspace and per simulated recipient inbox, never uploaded |
+
+`npm run inspect:family` runs the same statements on the native file and a freshly seeded WASM database and checks that the eight kinship paths and every signal row match.
+
+## Evidence
+
+- **Kinship correctness.** Across 1,000 synthetic pedigrees, Ramas and an independent NetworkX implementation agreed on all 456,130 relationship classifications. A three-hop undirected walk would add 95,354 out-of-scope ordered pairs for 123,582 pairs that meet the rule (77.2%) and all 36,730 indeterminate pairs. [Family validation](eval/family-validation.md)
+- **Clinical rules.** Twelve automated vignettes cover every rule:
+  - positive and negative cases;
+  - age thresholds at 54/55, 64/65 and 59/60;
+  - unknown ages;
+  - second-degree relatives;
+  - Amsterdam II with siblings only versus two generations;
+  - privacy requests and an upgrade from the previous store version.
+
+  Each vignette changes one layer at a time (an adoptive link, an age at onset, an ontology link, a rule threshold) and checks that the answer changes. [Signal tests](tests/signals.test.js) · [Rules, thresholds and sources](docs/clinical-rules.md)
+- **Speed.** On a 200-person tree, the relationship query took 18.5 ms at the 95th percentile, including worker transport. [Method](eval/family-validation.md#browser-timings)
+- **Public health view.** A household can log symptoms on its device; the public graph receives only sector counts with at least five cases and five households. The shared-place query named the injected place in 132 of 288 simulated event weeks. Removing the place link removes the explanation while the counts stay fixed. [Territorial evaluation](eval/territory/README.md)
 
 ```sh
 npm test
@@ -88,18 +134,23 @@ npm run inspect:family
 python eval/territory/run.py --check
 ```
 
-- **Family performance.** On a 200-person tree on the recorded test laptop, the relationship query had a 95th percentile of 18.5 ms across 40 measured runs. The saved benchmark includes worker transport and policy evaluation. [Method, hardware and family corpus](eval/family-validation.md)
-- **Territorial evaluation.** The shared-place method identified the correct connector in 132 of 288 weeks with an injected shared-place event and detected 64 of those 72 episodes (88.9%). In the same 288 weeks, the shared-place queue identified the right sector pair in 132 weeks, compared with 102 for the unrestricted queue. Across both shared-place and neighbor-only events, the unrestricted queue selected the correct sector pair in 213 of 576 event weeks, compared with 132 of 576 for the shared-place queue. A separate test of a seasonal reference uses 208 held-out weeks of historical citywide counts in Iquitos. [Methods and denominators](eval/territory/README.md) · [Results by episode and week](eval/territory/results.json)
-- **Judge archive.** After `npm run build`, run `python scripts/package-judge.py` to create `var/releases/ramas-judge-kit.zip`.
+## Prior work, AI use and licenses
 
-## Prior work and reuse
+The team started Ramas for this contest on November 30, 2026. The repository history was organized by area on December 5. No earlier project code is reused.
 
-Ramas project code includes the family outreach policy, consent and visit workflows, synthetic pedigrees and territorial publication pipeline. The project reuses Relate 1.4.0 (Apache 2.0), DM Sans (SIL Open Font License), FastAPI, SQLite, Vite, Playwright and NetworkX. The historical citywide dengue series comes from the U.S. Naval Medical Research Unit 6 and the University of California, Davis, under CC BY 4.0. Astra and Codex assisted with design, implementation, evaluation and documentation. The runtime uses deterministic queries and rules. [Project license (MIT)](LICENSE) · [Bundled notices](public/licenses) · [Dataset attribution and license](eval/territory/README.md#historical-series-in-iquitos)
+- **Reused libraries and data:**
+  - Relate 1.4.0 (Apache 2.0), three.js (MIT) and GSAP (the GreenSock "no charge" standard license; see `public/licenses`).
+  - DM Sans (SIL OFL), FastAPI, SQLite, Vite, Playwright and NetworkX.
+  - Condition identifiers from the Mondo Disease Ontology (CC BY 4.0).
+  - The historical citywide dengue series from the U.S. Naval Medical Research Unit 6 and the University of California, Davis (CC BY 4.0).
+- **AI assistance:** Astra, Codex and Claude Code assisted with design, implementation, evaluation and documentation. The running app uses deterministic Cypher and rules and calls no language model.
+
+[Project license (MIT)](LICENSE)
 
 ## Scope and limitations
 
-Use fictional information throughout this prototype. The FH rule supports optional family communication. Diagnosis, testing and clinical risk assessment require professional judgment. Software agreement has been measured on synthetic pedigrees. Independent clinical review and participant usability results are pending. [Rule and review protocol](docs/clinical-review.md)
-
-Browser storage keeps the tree and household diary on this device. Encryption applies to shared envelopes. Access follows possession of a link, and reader identities are unverified. Revocation closes future access to a link or local notice. A previously printed, copied or downloaded brief remains with its recipient.
-
-The city and its sector links are fictional. The app processes synthetic cohorts, and household diary entries stay on the device. The territorial benchmarks measure a modeled shared-place association and citywide seasonal variation. Real household aggregation and outbreak detection remain unvalidated.
+- **Fictional data:** use fictional information throughout this prototype.
+- **Clinical rules:** each rule transcribes a published criterion and has not been clinically reviewed for Ramas. Signals suggest a conversation with a clinician; they do not diagnose or estimate risk. Some criteria need details Ramas does not record (laterality, pathology confirmation, body-mass index), and those answers stay incomplete.
+- **Measurement:** software agreement has been measured on synthetic pedigrees. Participant comprehension and clinical review are pending. [Review protocol](docs/clinical-review.md)
+- **Shared links:** browser storage keeps the tree on this device. Encryption applies to shared envelopes, access follows possession of a link and reader identities are unverified. Revocation closes future access but cannot recall a copy already saved.
+- **Public health view:** the city, its sectors and their links are fictional. Real household aggregation and outbreak detection remain unvalidated.

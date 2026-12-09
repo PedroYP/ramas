@@ -130,9 +130,13 @@ export function mountStrata(host, initial) {
       new THREE.Vector3(-8, 0, -5.5), new THREE.Vector3(8, 0, -5.5), new THREE.Vector3(8, 0, 5.5), new THREE.Vector3(-8, 0, 5.5)]),
     new THREE.LineBasicMaterial({color:layer.color, transparent:true, opacity:0.35}));
     group.add(rim);
-    const title = label(layer.title + ' — ' + layer.detail, 'strata-label');
-    title.position.set(-8, 0.05, -5.8);
-    title.center.set(0, 1);
+    const title = label(layer.title, 'strata-label');
+    const detail = document.createElement('small');
+    detail.textContent = layer.detail;
+    title.element.append(detail);
+    // Back-right corner: from the default camera it falls on the empty right side of the view.
+    title.position.set(8.2, 0.05, -5.5);
+    title.center.set(0, 0.5);
     group.add(title);
     const content = new THREE.Group();
     group.add(content);
