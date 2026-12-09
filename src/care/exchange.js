@@ -65,15 +65,44 @@ async function remote(path, method, token, body) {
   return data;
 }
 function remember(item) { localStorage.setItem(prefix + item.id, JSON.stringify(item)); }
-export function listLinks(workspace, kind) {
+function reviewedEntry(item) {
+  return item.kind === 'invitation' && item.meta?.observation?.id;
+}
+function retire(item) {
+  if (!reviewedEntry(item) || item.privacyDecision === 'cleared') {
+    localStorage.removeItem(prefix + item.id);
+    return null;
+  }
+  // The key, tokens and medical snapshot expire. Keep the unresolved permission.
+  const closed = {id:item.id, workspace:item.workspace, kind:item.kind, closed:true,
+    meta:{personId:item.meta.personId, observation:{id:item.meta.observation.id}},
+    privacyDecision:item.privacyDecision};
+  remember(closed);
+  return closed;
+}
+function ownerLinks(workspace, kind, includeClosed) {
   const links = [];
   for (const k of Object.keys(localStorage)) {
     if (!k.startsWith(prefix)) continue;
-    const item = JSON.parse(localStorage.getItem(k));
-    if (item.expires <= now()) { localStorage.removeItem(k); continue; }
-    if (item.workspace === workspace && item.kind === kind) links.push(item);
+    let item = JSON.parse(localStorage.getItem(k));
+    if (!item || item.workspace !== workspace || item.kind !== kind) continue;
+    if (!item.closed && item.expires <= now()) item = retire(item);
+    if (item && (includeClosed || !item.closed)) links.push(item);
   }
   return links.sort((a,b) => b.created-a.created);
+}
+export function listLinks(workspace, kind) {
+  return ownerLinks(workspace, kind, false);
+}
+export function privacyInvitations(workspace) {
+  return ownerLinks(workspace, 'invitation', true).filter(item => reviewedEntry(item) && item.privacyDecision !== 'cleared');
+}
+export function confirmClosedInvitations(workspace, observationId, reviewedIds) {
+  for (const item of privacyInvitations(workspace)) {
+    if (item.closed && !item.privacyDecision && reviewedEntry(item) === observationId && reviewedIds.includes(item.id)) {
+      localStorage.removeItem(prefix + item.id);
+    }
+  }
 }
 export function accessUrl(item) {
   const address = new URL(location.pathname, location.origin);
@@ -135,12 +164,23 @@ export async function answerLink(link,decision,payload) {
 export async function readReply(item) {
   const row = item.mode === 'connected' ? await remote('/'+item.id+'/status','GET',item.manager) :
     await localChange(item.id,row => {check(row,'manager',item.manager); return row;});
-  return {decision:row.decision,reply:row.reply ? await decrypt(row.reply,item.secret) : null};
+  const reply = row.reply ? await decrypt(row.reply,item.secret) : null;
+  if (reviewedEntry(item) && (row.decision === 'declined' ||
+      (row.decision === 'accepted' && typeof reply?.visible === 'boolean'))) {
+    const saved = JSON.parse(localStorage.getItem(prefix + item.id));
+    if (saved) {
+      saved.privacyDecision = row.decision === 'accepted' && !reply.visible ? 'private' : 'cleared';
+      if (saved.closed) retire(saved);
+      else remember(saved);
+    }
+  }
+  return {decision:row.decision,reply};
 }
 export async function revoke(item) {
   if (item.mode === 'connected') await remote('/'+item.id,'DELETE',item.manager);
   else await localChange(item.id,(row,store) => { if (row) { check(row,'manager',item.manager); store.delete(item.id); } });
-  localStorage.removeItem(prefix+item.id);
+  const saved = JSON.parse(localStorage.getItem(prefix + item.id));
+  if (saved) retire(saved);
 }
 export function downloadText(title,text) {
   const url = URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));

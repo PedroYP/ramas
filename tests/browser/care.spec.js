@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
 
 test.use({trace:'off'});
 
@@ -15,6 +16,101 @@ async function startTree(page) {
   await dialog.getByRole('button',{name:'Add relative'}).click();
   await expect(dialog).not.toBeVisible();
 }
+
+async function inviteForExistingEntry(page, mode) {
+  await startTree(page);
+  await page.locator('nav [data-nav=visit]').click();
+  await page.getByText('Record or correct family history',{exact:true}).click();
+  const history = page.locator('[data-visit=observation]');
+  await history.locator('[name=personId]').selectOption({label:'Avery'});
+  await history.locator('[name=condition]').selectOption('stroke');
+  await history.getByRole('button',{name:'Save history entry'}).click();
+  await page.getByLabel('Avery · Stroke').waitFor();
+  await page.getByText('Record or correct family history',{exact:true}).click();
+  await history.locator('[name=personId]').selectOption({label:'Morgan'});
+  await history.locator('[name=condition]').selectOption('heart-disease');
+  await history.getByRole('button',{name:'Save history entry'}).click();
+  await page.getByLabel('Morgan · Heart disease').waitFor();
+  await page.locator('nav [data-nav=family]').click();
+  await page.getByText('Invitations and letters',{exact:true}).click();
+  await page.getByLabel('Entry to review').selectOption({label:'Stroke'});
+  await page.getByLabel('Where will it open?').selectOption(mode);
+  await page.getByRole('button',{name:'Create invitation'}).click();
+  return page.getByRole('link',{name:'Open recipient view'}).getAttribute('href');
+}
+
+test('unverified history stays out of the preview, print, download and local link until reconnection', async ({page,context,browser})=>{
+  const url = await inviteForExistingEntry(page,'connected');
+  await page.locator('nav [data-nav=visit]').click();
+  await page.getByLabel('Avery · Stroke').check();
+  await page.getByLabel('Morgan · Heart disease').check();
+  const paper = page.locator('.visit-paper');
+  await expect(paper).toContainText('Stroke');
+  await page.waitForFunction(()=>Boolean(navigator.serviceWorker.controller));
+  await context.setOffline(true);
+  await expect(page.getByText('Avery · Stroke · pending verification')).toBeVisible();
+  await expect(paper).not.toContainText('Stroke');
+  await expect(paper).toContainText('Heart disease');
+  await page.evaluate(()=>{window.print=()=>{window.printedBrief=document.querySelector('.visit-paper').textContent;};});
+  await page.getByRole('button',{name:'Print brief'}).click();
+  await expect.poll(()=>page.evaluate(()=>window.printedBrief)).toContain('Heart disease');
+  expect(await page.evaluate(()=>window.printedBrief)).not.toContain('Stroke');
+  const downloading=page.waitForEvent('download');
+  await page.getByRole('button',{name:'Download summary'}).click();
+  const download=await downloading;
+  const file=await readFile(await download.path(),'utf8');
+  expect(file).toContain('Heart disease');
+  expect(file).not.toContain('Stroke');
+  await page.getByRole('button',{name:'Create visit link'}).click();
+  const local=await context.newPage();
+  await local.goto(await page.getByRole('link',{name:'Open recipient view'}).getAttribute('href'));
+  await expect(local.locator('.visit-paper')).toContainText('Heart disease');
+  await expect(local.locator('.visit-paper')).not.toContainText('Stroke');
+  await local.close();
+  const other=await browser.newContext();
+  try {
+    const relative=await other.newPage();
+    await relative.goto(url);
+    await relative.getByRole('button',{name:'Keep my existing entry private'}).click();
+    await expect(relative.getByRole('heading',{name:'Response recorded'})).toBeVisible();
+  } finally { await other.close(); }
+  await context.setOffline(false);
+  await expect(page.getByText('Avery · Stroke · pending verification')).toHaveCount(0);
+  await expect(page.getByLabel('Avery · Stroke')).toHaveCount(0);
+  await page.reload();
+  await page.getByText('Record or correct family history',{exact:true}).click();
+  await expect(page.locator('.care-items')).toContainText('Hidden from summaries');
+  await expect(page.getByLabel('Avery · Stroke')).toHaveCount(0);
+});
+
+test('unverified expired invitations from an older version remain withheld until explicit owner review', async ({page})=>{
+  const url = await inviteForExistingEntry(page,'device');
+  const id = new URL(url).hash.split('/')[2];
+  // This is the original owner-record format. It has no stored privacy decision.
+  await page.evaluate(id=>{
+    const key='ramas.handoff.owner.v1.'+id;
+    const old=JSON.parse(localStorage.getItem(key));
+    old.expires=Math.floor(Date.now()/1000)-1;
+    delete old.privacyDecision;
+    localStorage.setItem(key,JSON.stringify(old));
+  },id);
+  await page.locator('nav [data-nav=visit]').click();
+  await expect(page.getByText('Avery · Stroke · pending verification',{exact:false}).first()).toBeVisible();
+  await expect(page.getByLabel('Avery · Stroke')).toHaveCount(0);
+  await expect(page.getByLabel('Morgan · Heart disease')).toBeVisible();
+  const retained=await page.evaluate(id=>JSON.parse(localStorage.getItem('ramas.handoff.owner.v1.'+id)),id);
+  expect(retained.closed).toBe(true);
+  expect(retained).not.toHaveProperty('secret');
+  expect(retained.meta.observation).not.toHaveProperty('condition');
+  await page.reload();
+  await page.getByText('Review expired or closed invitation').click();
+  await page.getByRole('button',{name:'I confirmed permission with the relative'}).click();
+  await expect(page.getByLabel('Avery · Stroke')).toBeVisible();
+  await expect(page.getByLabel('Avery · Stroke')).not.toBeChecked();
+  await expect(page.getByText('pending verification',{exact:false})).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByLabel('Avery · Stroke')).toBeVisible();
+});
 
 test('the static edition explains local-only links for invitations and visit briefs', async ({page, context}) => {
   // Static hosts can return their HTML landing page even for unknown API paths.

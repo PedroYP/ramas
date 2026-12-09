@@ -11,6 +11,7 @@ ramas-delivery-modes [role=status]:empty {margin:0}
 .care-panel textarea {resize:vertical}.care-panel .care-check {display:flex;align-items:center;gap:9px}
 .remove-history {border-top:1px solid var(--line);margin-top:16px;padding-top:12px}.care-panel .remove-history summary {font-size:13px;font-weight:550}
 @media print {.privacy-notice {display:none!important}}
+@media print {body:has(ramas-visit) .care-panel {display:none!important}}
 .care-check input {accent-color:var(--forest);width:17px;height:17px;flex:none}
 .handoff-fields {display:grid;grid-template-columns:1.5fr 1fr;gap:12px}
 .care-panel .field-note,.paper-meta,.access-row small,.care-items small {font-size:12px;line-height:1.45;color:var(--muted)}

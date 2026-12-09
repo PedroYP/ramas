@@ -1,7 +1,7 @@
 import { escape as e, icon } from '../ui/icons.js';
 import { buildVisit, conditionLabel, CONDITIONS, observationsFor, searchConditions, SOURCE_LABELS, summaryText } from './summary.js';
 import { deliveryFields, handleManagement, linkManager, options, summaryPanel } from './panels.js';
-import { downloadText, issue } from './exchange.js';
+import { confirmClosedInvitations, downloadText, issue, privacyInvitations } from './exchange.js';
 import { collectPrivacyRequests } from './privacy.js';
 
 class VisitWorkspace extends HTMLElement {
@@ -11,6 +11,8 @@ class VisitWorkspace extends HTMLElement {
     this.includeNames = false;
     this.question = '';
     this.revision = 0;
+    this.verification = 0;
+    this.pending = new Map();
     this.addEventListener('click', event => this.run(() => this.clickAction(event)));
     this.addEventListener('submit', event => { event.preventDefault(); this.run(() => this.submit(event.target)); });
     this.addEventListener('change', event => this.run(() => this.change(event.target)));
@@ -18,6 +20,29 @@ class VisitWorkspace extends HTMLElement {
       if (event.target.name === 'search') this.filter(event.target);
       if (event.target.name === 'question') { this.question=event.target.value; this.preview(); }
     });
+  }
+  recheck = () => { if (this.state) this.run(() => this.loadPatient()); };
+  beforePrint = () => {
+    // Native browser printing cannot wait for a network check. Only the app's
+    // Print brief button can use a response it has just verified.
+    if (!this.ready || this.verifiedPrint) return;
+    const withheld = new Set(this.pending.keys());
+    for (const link of privacyInvitations(this.state.workspace)) withheld.add(link.meta.observation.id);
+    this.querySelector('[data-preview]').innerHTML = summaryPanel(this.report(withheld));
+  };
+  afterPrint = () => this.preview();
+  connectedCallback() {
+    window.addEventListener('online', this.recheck);
+    window.addEventListener('offline', this.recheck);
+    window.addEventListener('beforeprint', this.beforePrint);
+    window.addEventListener('afterprint', this.afterPrint);
+  }
+  disconnectedCallback() {
+    clearTimeout(this.expiryTimer);
+    window.removeEventListener('online', this.recheck);
+    window.removeEventListener('offline', this.recheck);
+    window.removeEventListener('beforeprint', this.beforePrint);
+    window.removeEventListener('afterprint', this.afterPrint);
   }
   set context({family,state}) {
     if (state.workspace !== this.state?.workspace) {
@@ -42,17 +67,29 @@ class VisitWorkspace extends HTMLElement {
   }
   async refreshPrivacy() {
     const before=this.state;
-    const current=()=>this.isConnected && this.state===before;
-    const after=await collectPrivacyRequests(this.family,before,current);
+    const revision=this.revision;
+    const verification=++this.verification;
+    const current=()=>this.isConnected && this.state===before && this.revision===revision && this.verification===verification;
+    const {state:after,pending}=await collectPrivacyRequests(this.family,before,current);
     if (!current()) return true;
-    if (after===before) return false;
+    const changed = this.pending.size !== pending.size || [...pending].some(([id, links]) =>
+      !this.pending.has(id) || links.join() !== this.pending.get(id).join());
+    this.pending = pending;
+    for (const id of pending.keys()) this.selected.delete(id);
+    clearTimeout(this.expiryTimer);
+    const expires = privacyInvitations(before.workspace).filter(link => !link.closed).map(link => link.expires);
+    if (expires.length) this.expiryTimer = setTimeout(this.recheck, Math.max(0, Math.min(...expires)*1000 - Date.now()));
+    if (after===before) {
+      if (changed && this.ready) this.render();
+      return false;
+    }
     this.privacyNotice='A relative asked to keep an entry private. The updated preview excludes it.';
     this.dispatchEvent(new CustomEvent('ramas:family-updated',{bubbles:true,detail:after}));
     return true;
   }
-  report() {
+  report(pending = this.pending) {
     return buildVisit({state:this.state,patientId:this.patientId,relationships:this.relationships || [],
-      selected:[...this.selected],includeNames:this.includeNames,question:this.question});
+      selected:[...this.selected],includeNames:this.includeNames,question:this.question,pending});
   }
   preview() {
     if (this.ready) this.querySelector('[data-preview]').innerHTML=summaryPanel(this.report());
@@ -63,13 +100,21 @@ class VisitWorkspace extends HTMLElement {
     if (!state) return;
     const edit=(state.observations || []).find(o=>o.id===this.editId);
     const people=state.people.map(p=>[p.id,p.name]);
-    const entries=observationsFor(state);
+    const entries=observationsFor(state,this.pending);
+    const withheld = state.observations.filter(o=>o.visible && this.pending.has(o.id)).map(o=>{
+      const review = this.pending.get(o.id).length ? '<details><summary>Review expired or closed invitation</summary>'+
+        '<p>Confirm permission with the relative before making this entry available again.</p>'+
+        '<button type="button" class="secondary-button" data-confirm-permission="'+e(o.id)+'">I confirmed permission with the relative</button></details>' : '';
+      return '<li>'+e(this.personName(o.personId))+' · '+e(conditionLabel(o.condition))+' · pending verification'+review+'</li>';
+    }).join('');
     const rows=(state.observations || []).map(o=>'<li><span><strong>'+e(conditionLabel(o.condition))+'</strong> · '+e(this.personName(o.personId))+
-      '<small>'+e(SOURCE_LABELS[o.source])+' · '+(o.visible?'Available to select':'Hidden from summaries')+'</small></span><button type="button" class="text-button" data-edit="'+e(o.id)+'">Edit history entry</button></li>').join('');
+      '<small>'+e(SOURCE_LABELS[o.source])+' · '+(!o.visible?'Hidden from summaries':this.pending.has(o.id)?'pending verification':'Available to select')+'</small></span><button type="button" class="text-button" data-edit="'+e(o.id)+'">Edit history entry</button></li>').join('');
     this.innerHTML='<div class="visit-layout"><div class="care-controls"><section class="care-panel"><span class="section-label">'+icon('user',15)+' Appointment</span><h2>Prepare a visit</h2>'+
       '<label>Patient<select name="patient">'+options(people,this.patientId)+'</select></label><h3>History to share</h3>'+
       (entries.length ? entries.map(o=>'<label class="care-check"><input type="checkbox" name="entry" value="'+e(o.id)+'" '+(this.selected.has(o.id)?'checked':'')+'><span>'+e(this.personName(o.personId))+' · '+e(conditionLabel(o.condition))+'</span></label>').join('') :
-       '<p>Add a history entry below to include it in the brief.</p>')+
+       (withheld?'':'<p>Add a history entry below to include it in the brief.</p>'))+
+      (withheld?'<p role="status">These entries are excluded from new briefs until permission is verified.</p><ul>'+
+        withheld+'</ul><button type="button" class="text-button" data-care="retry-privacy">Check permissions again</button>':'')+
       '<label class="care-check"><input type="checkbox" name="names" '+(this.includeNames?'checked':'')+'>Include names of selected relatives</label>'+
       '<label>My question for the clinician<textarea name="question" maxlength="600" rows="2" placeholder="What would you like to discuss?">'+e(this.question)+'</textarea></label></section>'+
       '<details class="care-panel" '+(this.editId?'open':'')+'><summary>Record or correct family history</summary><p>Use fictional details in this edition.</p>'+
@@ -102,6 +147,16 @@ class VisitWorkspace extends HTMLElement {
   async clickAction(event) {
     const button=event.target.closest('button');
     if (!button) return;
+    if (button.dataset.care === 'retry-privacy') {
+      await this.loadPatient();
+      return;
+    }
+    if (button.dataset.confirmPermission) {
+      const id = button.dataset.confirmPermission;
+      confirmClosedInvitations(this.state.workspace,id,this.pending.get(id) || []);
+      await this.loadPatient();
+      return;
+    }
     if (await handleManagement(button,this.state.workspace,'visit',(out,_item,result)=>{
       if (result.reply.review) out.append(document.createTextNode(' '+result.reply.review+'.'));
       if (result.reply.note) out.append(document.createTextNode(' '+result.reply.note));
@@ -118,7 +173,10 @@ class VisitWorkspace extends HTMLElement {
     }
     if (['download','print'].includes(button.dataset.care)) {
       if(await this.refreshPrivacy()) return;
-      if(button.dataset.care==='print') window.print();
+      if(button.dataset.care==='print') {
+        this.verifiedPrint=true;
+        try { window.print(); } finally { this.verifiedPrint=false; }
+      }
       else downloadText('Ramas visit summary.txt',summaryText(this.report()));
     }
   }

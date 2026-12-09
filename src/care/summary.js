@@ -15,18 +15,18 @@ export function searchConditions(term) {
   const text=String(term).trim().toLowerCase();
   return CONDITIONS.filter(item=>[item.label,...item.aliases].some(label=>label.toLowerCase().includes(text)));
 }
-export function observationsFor(state) {
-  const entries=(state.observations || []).filter(entry=>entry.visible);
+export function observationsFor(state, pending = new Set()) {
+  const entries=(state.observations || []).filter(entry=>entry.visible && !entry.privateRequest && !pending.has(entry.id));
   if (state.evidence?.confirmed) entries.unshift({
     id:'index-fh',personId:state.profile,condition:'fh',source:'scenario-index',onsetAge:null,visible:true
   });
   return entries;
 }
-export function buildVisit({state,patientId,relationships,selected,includeNames=false,question=''}) {
+export function buildVisit({state,patientId,relationships,selected,includeNames=false,question='',pending}) {
   const byId=new Map(state.people.map(person=>[person.id,person]));
   if (!byId.has(patientId)) throw new Error('Choose a person from the current family tree.');
   const relationById=new Map(relationships.map(row=>[row.id,row]));
-  const records=observationsFor(state).filter(entry=>selected.includes(entry.id)).map(entry=>{
+  const records=observationsFor(state,pending).filter(entry=>selected.includes(entry.id)).map(entry=>{
     const relation = relationById.get(entry.personId);
     const self = patientId === entry.personId;
     let role = relation?.relationship;
