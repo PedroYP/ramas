@@ -95,6 +95,9 @@ class GeoAtlas extends HTMLElement {
     const opts = {signal:this.abort.signal};
     this.addEventListener('click', event => {
       if (this.dragged) { this.dragged=false; event.stopPropagation(); return; }
+      // The toggle event is asynchronous; a click inside the list proves it is open
+      // before the app repaints, so the list stays open and keeps the focused button.
+      if (event.target.closest('.atlas-index > div')) listOpen = true;
       const pick = event.target.closest('[data-geo-pick]')?.dataset.geoPick;
       if (pick) { this.querySelector('.atlas-node[data-id="'+CSS.escape(pick)+'"]')?.dispatchEvent(new MouseEvent('click',{bubbles:true})); return; }
       const action = event.target.closest('[data-geo]')?.dataset.geo;
