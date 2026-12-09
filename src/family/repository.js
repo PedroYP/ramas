@@ -1,6 +1,6 @@
 import {identityFields, prepareLink, observationFields} from './editor.js';
 import {evaluateKinship} from './policy.js';
-import {CASE_EVIDENCE, EDGES, KINSHIP_PATHS, PARTNERS, PEOPLE, query} from './queries.js';
+import {CASE_EVIDENCE, EDGES, KINSHIP_PATHS, PARTNERS, PEOPLE, UNDIRECTED_PATHS, query} from './queries.js';
 import {CONDITION_LABEL, FAMILY_CASE_VERSION, GUIDELINE_TITLE, SEED_QUERY} from './seed.js';
 
 const MARKER = "MATCH (c:DemoCase {id:'ramas-family'}) RETURN c.version AS version";
@@ -96,6 +96,19 @@ export class FamilyRepository {
     return evaluateKinship({
       subject, people, edges:query(this.db, EDGES), paths:query(this.db, KINSHIP_PATHS, {subject})
     }).candidates;
+  }
+
+  inspectTraversal(mode) {
+    if (mode !== 'ramas' && mode !== 'naive') throw new Error('Choose a supported family traversal.');
+    const statement = mode === 'naive' ? UNDIRECTED_PATHS : KINSHIP_PATHS;
+    const params = {subject:this.subject};
+    const start = performance.now();
+    const rows = query(this.db, statement, params);
+    const elapsedMs = performance.now() - start;
+    const results = mode === 'naive' ? rows : evaluateKinship({
+      subject:this.subject, paths:rows, people:query(this.db, PEOPLE), edges:query(this.db, EDGES)
+    }).candidates;
+    return {mode, results, rows, query:statement, params, rowCount:rows.length, elapsedMs};
   }
 
   async addPerson(input) {

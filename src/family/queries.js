@@ -12,6 +12,18 @@ RETURN relative.id AS id, [n IN nodes(up) | n.id] AS up,
        [n IN nodes(down) | n.id] AS down
 `;
 
+// The benchmark follows biological parentage in either direction for three hops.
+// Keep one shortest example route per person for the comparison in the tree.
+export const UNDIRECTED_PATHS = `
+MATCH path = (subject:Person {id:$subject})-[:PARENT_OF*1..3]-(relative:Person)
+WHERE relative.id <> subject.id
+  AND all(edge IN relationships(path) WHERE edge.kind = 'biological')
+WITH relative.id AS id, [n IN nodes(path) | n.id] AS route
+ORDER BY size(route), route
+WITH id, collect(route)[0] AS path
+RETURN id, path ORDER BY id
+`;
+
 export const PEOPLE = `
 MATCH (p:Person)
 RETURN p.id AS id, p.name AS name, p.sex AS sex, p.generation AS generation
