@@ -16,7 +16,8 @@
     "test": "node --test tests/*.test.js",
     "test:browser": "playwright test",
     "store:family": "node scripts/export-family.js",
-    "inspect:family": "node scripts/export-family.js --inspect"
+    "inspect:family": "node scripts/export-family.js --inspect",
+    "check:links": "node scripts/check-links.mjs"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "5.3.0",

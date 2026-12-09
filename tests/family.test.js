@@ -29,7 +29,8 @@ async function fixture(t) {
 test('Relate resolves directed biological paths, deduplicates siblings, and abstains on missing history', async t => {
   const {repo} = await fixture(t);
   const state = await repo.init(); // retrying bootstrap must not duplicate the case
-  assert.equal(state.people.length, 8);
+  // Luis's family and Mía's adoptive sister Sofía join the example without new routes from Rosa.
+  assert.equal(state.people.length, 12);
   assert.deepEqual(state.candidates.map(p => [p.id, p.degree]), [
     ['elena',1], ['mateo',1], ['mia',1], ['tomas',1], ['ana',2],
   ]);
@@ -37,7 +38,8 @@ test('Relate resolves directed biological paths, deduplicates siblings, and abst
     ['rosa','elena','tomas','ana'], ['rosa','mateo','tomas','ana'],
   ]);
   assert.deepEqual(state.excluded.map(p => [p.id, p.code]), [
-    ['irene','unknown_history'], ['luis','no_documented_path'],
+    ['gloria','no_documented_path'], ['ramon','no_documented_path'], ['irene','unknown_history'],
+    ['lucia','no_documented_path'], ['luis','no_documented_path'], ['sofia','no_documented_path'],
   ]);
 });
 
@@ -239,7 +241,7 @@ test('personal trees, active selection and inboxes remain separate when switchin
   assert.deepEqual((await manager.repo.setEvidence('confirmed')).candidates.map(p => p.id), [id]);
   await manager.repo.approve([id]);
   const restored = await manager.switchTo('demo');
-  assert.equal(restored.people.length, 8);
+  assert.equal(restored.people.length, 12);
   assert.equal((await manager.repo.getInbox('ana')).length, 1);
   await assert.rejects(manager.repo.getInbox(id), /unavailable/);
   await manager.switchTo('personal');

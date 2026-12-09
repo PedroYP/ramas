@@ -4,7 +4,7 @@ let workspaces;
 let queue = Promise.resolve();
 const stateActions = new Set([
   'refresh', 'addPerson', 'linkPeople', 'updatePerson', 'updateParentLink', 'setEvidence', 'toggleFiliation', 'setBranches',
-  'approve', 'revoke', 'saveObservation', 'removeObservation', 'hideReviewedObservation', 'reset'
+  'approve', 'revoke', 'saveObservation', 'removeObservation', 'hideReviewedObservation', 'reset', 'removePerson'
 ]);
 const isStorageLocked = error => /storage locked|lock already held/i.test(String(error?.message ?? error));
 

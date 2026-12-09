@@ -1,16 +1,16 @@
 import {CATALOG_STATEMENTS, RECORDABLE_CONDITIONS, RULES as RULE_CATALOG} from './catalog.js';
-import {identityFields, prepareLink, observationFields} from './editor.js';
+import {ageOf, bodyMassIndex, identityFields, prepareLink, observationFields, profileFields} from './editor.js';
 import {evaluateKinship} from './policy.js';
 import {
   CASE_EVIDENCE, CONDITION_SEARCH, CONDITIONS, EDGES, KINSHIP_PATHS, OWN_HISTORY, PARTNERS, PEOPLE, RULES,
   SIGNAL_EVIDENCE, UNDIRECTED_PATHS, query,
 } from './queries.js';
-import {CONDITION_LABEL, DEMO_HISTORY_QUERY, FAMILY_CASE_VERSION, GUIDELINE_TITLE, SEED_QUERY} from './seed.js';
+import {CONDITION_LABEL, DEMO_EXTENSION_QUERIES, DEMO_HISTORY_QUERY, FAMILY_CASE_VERSION, GUIDELINE_TITLE, SEED_QUERY} from './seed.js';
 import {evaluateSignals} from './signals.js';
 
 const MARKER = "MATCH (c:DemoCase {id:'ramas-family'}) RETURN c.version AS version, c.catalogVersion AS catalogVersion";
 // Bump when catalog.js changes so existing devices refresh their clinical layers.
-const CATALOG_VERSION = 1;
+const CATALOG_VERSION = 2;
 const CASCADE_CONDITIONS = new Map(RULE_CATALOG.filter(rule => rule.tier === 'cascade').map(rule => [rule.triggeredBy, rule]));
 const OBSERVATIONS = `MATCH (p:Person)-[:REPORTED_HISTORY]->(o:HealthObservation)
 RETURN o.id AS id, p.id AS personId, o.condition AS condition, o.source AS source,
@@ -74,7 +74,7 @@ export class FamilyRepository {
       query(this.db, SEED_QUERY);
     }
     else if (marker[0].version === 1) this.migrateLegacyCopy();
-    else if (![2, FAMILY_CASE_VERSION].includes(marker[0].version)) throw new Error('This version of the family case is unsupported.');
+    else if (![2, 3, FAMILY_CASE_VERSION].includes(marker[0].version)) throw new Error('This version of the family case is unsupported.');
     this.ensureClinicalLayers();
     return this.refresh();
   }
@@ -86,7 +86,10 @@ export class FamilyRepository {
     const marker = query(this.db, MARKER)[0];
     if (marker.version === FAMILY_CASE_VERSION && marker.catalogVersion === CATALOG_VERSION) return;
     for (const statement of CATALOG_STATEMENTS) query(this.db, statement);
-    if (this.workspace === 'demo') query(this.db, DEMO_HISTORY_QUERY);
+    if (this.workspace === 'demo') {
+      query(this.db, DEMO_HISTORY_QUERY);
+      for (const statement of DEMO_EXTENSION_QUERIES) query(this.db, statement);
+    }
     query(this.db, "MATCH (c:DemoCase {id:'ramas-family'}) SET c.version = $version, c.catalogVersion = $catalog",
       {version:FAMILY_CASE_VERSION, catalog:CATALOG_VERSION});
   }
@@ -102,9 +105,10 @@ export class FamilyRepository {
   async createTree(input) {
     this.requirePersonal();
     if (query(this.db, MARKER).length) throw new Error('A personal tree already exists on this device.');
-    const person = identityFields(input);
+    const person = {...identityFields(input), ...profileFields(input)};
     query(this.db, `CREATE (:DemoCase {id:'ramas-family',version:$version}),
-      (p:Person {id:$subject,name:$name,sex:$sex,generation:0}),
+      (p:Person {id:$subject,name:$name,sex:$sex,generation:0,birthYear:$birthYear,deceased:$deceased,
+        ageAtDeath:$ageAtDeath,ancestry:$ancestry,heightCm:$heightCm,weightKg:$weightKg}),
       (c:Condition {id:'fh',label:$condition}),
       (g:Guideline {id:'fh-contact-v1',title:$title,url:$url}),
       (p)-[:HAS {source:'unrecorded',confirmed:false}]->(c),
@@ -128,11 +132,18 @@ export class FamilyRepository {
     const rows = query(this.db, SIGNAL_EVIDENCE, params);
     const elapsedMs = performance.now() - start;
     const relationships = evaluateKinship({subject, people, edges, paths:query(this.db, KINSHIP_PATHS, params)}).candidates;
+    const row = people.find(person => person.id === subject);
+    const parents = edges.filter(edge => edge.child === subject);
+    const context = {
+      age:ageOf(row), bmi:bodyMassIndex(row), ancestry:row.ancestry ?? [],
+      // Only adoptive parents recorded: no biological route can carry family history.
+      adoptiveOnly:parents.length > 0 && parents.every(edge => edge.kind === 'adoptive'),
+    };
     const signals = evaluateSignals({
       subject, people, edges, relationships, rows, own:query(this.db, OWN_HISTORY, params),
-      rules:query(this.db, RULES), conditions:query(this.db, CONDITIONS),
+      rules:query(this.db, RULES), conditions:query(this.db, CONDITIONS), person:context,
     });
-    return {subject, signals, rows, query:SIGNAL_EVIDENCE.trim(), params, rowCount:rows.length, elapsedMs};
+    return {subject, signals, context, rows, query:SIGNAL_EVIDENCE.trim(), params, rowCount:rows.length, elapsedMs};
   }
 
   // The clinical layers as data, for the layered view and for inspection.
@@ -177,19 +188,18 @@ export class FamilyRepository {
   }
 
   async addPerson(input) {
-    this.requirePersonal();
-    const identity = identityFields(input);
+    const identity = {...identityFields(input), ...profileFields(input)};
     const id = crypto.randomUUID();
     const {pattern, generation} = prepareLink(this.getState(), id, input);
     // Create both the person and their link as a single Relate write.
     query(this.db, `MATCH (relative:Person {id:$relativeTo})
-      CREATE (person:Person {id:$id,name:$name,sex:$sex,generation:$generation}), ` + pattern,
+      CREATE (person:Person {id:$id,name:$name,sex:$sex,generation:$generation,birthYear:$birthYear,deceased:$deceased,
+        ageAtDeath:$ageAtDeath,ancestry:$ancestry,heightCm:$heightCm,weightKg:$weightKg}), ` + pattern,
       {...identity, id, generation, relativeTo:input.relativeTo, kind:input.kind ?? 'biological'});
     return {...await this.refresh(), createdPersonId:id};
   }
 
   async linkPeople(input) {
-    this.requirePersonal();
     const state = this.getState();
     if (!state.people.some(person => person.id === input.personId)) throw new Error('Choose someone in this tree.');
     const {pattern} = prepareLink(state, input.personId, input);
@@ -199,15 +209,17 @@ export class FamilyRepository {
   }
 
   async updatePerson(input) {
-    this.requirePersonal();
-    const values = identityFields(input);
+    // Fields the form did not send keep their recorded values.
+    const current = query(this.db, PEOPLE).find(person => person.id === input.id);
+    const values = {...identityFields(input), ...profileFields({...current, ...Object.fromEntries(
+      Object.entries(input).filter(([, value]) => value !== undefined))})};
     if (!query(this.db, PEOPLE).some(p => p.id === input.id)) throw new Error('Choose someone in this tree.');
-    query(this.db, 'MATCH (p:Person {id:$id}) SET p.name=$name, p.sex=$sex', {...values, id:input.id});
+    query(this.db, `MATCH (p:Person {id:$id}) SET p.name=$name, p.sex=$sex, p.birthYear=$birthYear, p.deceased=$deceased,
+      p.ageAtDeath=$ageAtDeath, p.ancestry=$ancestry, p.heightCm=$heightCm, p.weightKg=$weightKg`, {...values, id:input.id});
     return this.refresh();
   }
 
   async updateParentLink({parent, child, kind}) {
-    this.requirePersonal();
     if (!['biological','adoptive'].includes(kind)) throw new Error('Choose a biological or adoptive parent link.');
     const state = this.getState();
     const current = state.edges.find(e => e.parent === parent && e.child === child);
@@ -223,7 +235,6 @@ export class FamilyRepository {
   // The index person's hereditary condition: FH, HBOC or Lynch syndrome. Changing
   // the condition withdraws notices that named the previous one.
   async setEvidence(status, conditionId) {
-    this.requirePersonal();
     if (!['unknown','confirmed'].includes(status)) throw new Error('Choose an available family history status.');
     const current = query(this.db, CASE_EVIDENCE, {subject:this.subject})[0];
     const target = conditionId ?? current?.conditionId ?? 'fh';
@@ -260,6 +271,26 @@ export class FamilyRepository {
     }
     query(this.db, "MATCH (c:DemoCase {id:'ramas-family'}) SET c.allowedBranches=$ids",
       {ids: ids === null ? null : [...new Set(ids)]});
+    return this.refresh();
+  }
+
+  // Removes a relative and their recorded history. Notices to them are withdrawn first.
+  async removePerson(id) {
+    if (id === this.subject) throw new Error('The index person anchors this tree and cannot be removed.');
+    const state = this.getState();
+    if (!state.people.some(person => person.id === id)) throw new Error('Choose someone in this tree.');
+    const active = state.notices.filter(n => n.recipientId === id && n.status === 'approved').map(n => n.recipientId);
+    this.setNoticeStatus(active, 'revoked');
+    await this.syncPending();
+    query(this.db, `MATCH (p:Person {id:$id})
+      OPTIONAL MATCH (p)-[:REPORTED_HISTORY]->(o:HealthObservation)
+      DETACH DELETE o
+      WITH DISTINCT p
+      DETACH DELETE p`, {id});
+    if (state.allowedBranches?.includes(id)) {
+      query(this.db, "MATCH (c:DemoCase {id:'ramas-family'}) SET c.allowedBranches=$ids",
+        {ids:state.allowedBranches.filter(branch => branch !== id)});
+    }
     return this.refresh();
   }
 

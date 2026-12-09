@@ -5,6 +5,8 @@
 // Verdicts: signal, incomplete (with what is missing) or no_signal. Never "low risk".
 
 const ORDER = ['ascvd-premature-fdr', 'crc-fdr', 'hboc-fhs7', 'lynch-amsterdam-ii', 't2d-fdr'];
+const HIGH_RISK_ANCESTRY = new Set(['african', 'latino', 'native-american', 'asian']);
+const BRCA_FOUNDER_ANCESTRY = new Set(['ashkenazi']);
 
 function routeOf({up, down}) {
   return [...up].reverse().concat(down.slice(1));
@@ -113,7 +115,7 @@ function colorectal(rule, items) {
 }
 
 // FHS-7 asks seven questions; one positive answer suggests referral.
-function fhs7(rule, items, subjectSex) {
+function fhs7(rule, items, subjectSex, ancestry = []) {
   const relatives = items.filter(item => !item.self);
   const has = (item, ...conditions) => conditions.includes(item.counted);
   const byPerson = new Map();
@@ -142,9 +144,13 @@ function fhs7(rule, items, subjectSex) {
   ].map(answer => ({...answer, positive:distinct(answer.evidence).length >= (answer.minPeople ?? 1)}));
   const positive = answers.filter(answer => answer.positive);
   const notes = subjectSex === 'f' ? [] : ['FHS-7 was validated with women in primary care.'];
-  if (positive.length >= rule.positiveAnswers) {
-    return {verdict:'signal', answers, notes, missing:[], evidence:[...new Set(positive.flatMap(answer => answer.evidence))],
-      summary:`${positive.length} of 7 FHS-7 answers are positive: ${positive.map(answer => answer.question.toLowerCase()).join('; ')}.`};
+  // USPSTF 2019 also refers women whose ancestry is associated with BRCA1/2 founder variants.
+  const founder = ancestry.some(id => BRCA_FOUNDER_ANCESTRY.has(id));
+  if (positive.length >= rule.positiveAnswers || founder) {
+    const parts = positive.length ? [`${positive.length} of 7 FHS-7 answers are positive: ${positive.map(answer => answer.question.toLowerCase()).join('; ')}.`] : [];
+    if (founder) parts.push('USPSTF also lists an ancestry associated with BRCA1/2 founder variants, such as Ashkenazi Jewish ancestry.');
+    return {verdict:'signal', answers, notes, missing:[], founder, evidence:[...new Set(positive.flatMap(answer => answer.evidence))],
+      summary:parts.join(' ')};
   }
   const unknown = answers.filter(answer => answer.unknown);
   if (unknown.length) {
@@ -194,16 +200,40 @@ function amsterdam(rule, items, edges) {
       : 'No Lynch-associated cancer is recorded in the family.'};
 }
 
-function diabetes(rule, items) {
+// ADA 2026: test adults with overweight or obesity (BMI 25+, or 23+ with Asian ancestry)
+// who have a risk factor such as a first-degree relative with diabetes or a high-risk
+// ancestry, and everyone from 35. Children follow different criteria.
+function diabetes(rule, items, person) {
   const fdr = firstDegreeItems(items);
-  if (!fdr.length) {
-    return {verdict:'no_signal', evidence:[], missing:[], summary:'No type 2 diabetes is recorded for a parent, sibling or child.'};
+  const {age, bmi, ancestry = []} = person;
+  const asian = ancestry.includes('asian');
+  const threshold = asian ? rule.bmiAtLeastAsianAncestry : rule.bmiAtLeast;
+  const highRisk = ancestry.some(id => HIGH_RISK_ANCESTRY.has(id));
+  const factors = [...(fdr.length ? ['a first-degree relative with type 2 diabetes'] : []), ...(highRisk ? ['an ancestry ADA lists as higher risk'] : [])];
+  if (!fdr.length && !highRisk) {
+    return {verdict:'no_signal', evidence:[], missing:[], summary:`No type 2 diabetes is recorded for a parent, sibling or child. ADA suggests testing every adult from age ${rule.everyoneFromAge}.`};
   }
-  return {verdict:'incomplete', evidence:fdr, missing:['Body-mass index (ADA screens adults with overweight or obesity and a first-degree relative with diabetes)'],
-    summary:`${fdr.map(named).join(', ')} has type 2 diabetes. Ramas does not record weight, and ADA also suggests testing everyone from age ${rule.everyoneFromAge}.`};
+  if (age !== null && age < 18) {
+    return {verdict:'incomplete', evidence:fdr, missing:['ADA uses separate criteria for children and adolescents'],
+      summary:`${factors.join(' and ')} recorded. ADA screening for young people follows other criteria.`};
+  }
+  if (age !== null && age >= rule.everyoneFromAge) {
+    return {verdict:'signal', evidence:fdr, missing:bmi === null ? ['Height and weight'] : [], detail:{reason:'age', threshold},
+      summary:`At ${age}, ADA suggests diabetes testing for everyone from ${rule.everyoneFromAge}; ${factors.join(' and ')} adds to the reason.`};
+  }
+  if (bmi !== null && bmi >= threshold) {
+    return {verdict:'signal', evidence:fdr, missing:[], detail:{reason:'bmi', threshold},
+      summary:`A body-mass index of ${bmi} meets ADA's ${threshold}+ threshold${asian ? ' for Asian ancestry' : ''}, with ${factors.join(' and ')}.`};
+  }
+  if (bmi !== null && age !== null) {
+    return {verdict:'no_signal', evidence:fdr, missing:[], detail:{reason:'below', threshold},
+      summary:`${factors.join(' and ')} recorded, but the body-mass index (${bmi}) is below ADA's ${threshold} threshold. Testing is suggested from age ${rule.everyoneFromAge}.`};
+  }
+  return {verdict:'incomplete', evidence:fdr, summary:`${factors.join(' and ')} recorded. ADA's advice depends on age and weight.`,
+    missing:[...(age === null ? ['Year of birth'] : []), ...(bmi === null ? ['Height and weight'] : [])]};
 }
 
-export function evaluateSignals({subject, people, edges, relationships, rows, own = [], rules, conditions = []}) {
+export function evaluateSignals({subject, people, edges, relationships, rows, own = [], rules, conditions = [], person = {}}) {
   const labels = new Map(conditions.map(condition => [condition.id, condition.label]));
   const subjectSex = people.find(person => person.id === subject)?.sex ?? 'unspecified';
   const items = collect(rows, own, {people, relationships, subject, labels});
@@ -214,10 +244,47 @@ export function evaluateSignals({subject, people, edges, relationships, rows, ow
     const familyOnly = mine.filter(item => !item.self);
     const result = id === 'ascvd-premature-fdr' ? ascvd(rule, familyOnly)
       : id === 'crc-fdr' ? colorectal(rule, familyOnly)
-      : id === 'hboc-fhs7' ? fhs7(rule, familyOnly, subjectSex)
+      : id === 'hboc-fhs7' ? fhs7(rule, familyOnly, subjectSex, person.ancestry)
       : id === 'lynch-amsterdam-ii' ? amsterdam(rule, mine, edges)
-      : diabetes(rule, familyOnly);
+      : diabetes(rule, familyOnly, {age:person.age ?? null, bmi:person.bmi ?? null, ancestry:person.ancestry ?? []});
     return {id, tier:'signal', label:rule.label, action:rule.action, review:rule.review, version:rule.version,
-      guidelines, notes:[], ...result};
+      guidelines, notes:[], ...result, ...plain(id, result)};
   });
+}
+
+const capital = text => text.charAt(0).toUpperCase() + text.slice(1);
+function people(list) {
+  const unique = [...new Map(list.map(item => [item.relative, item])).values()];
+  return unique.map(item => `${item.relationship === 'blood relative' ? 'relative' : item.relationship} ${item.name}${item.onsetAge !== null ? ' (' + item.onsetAge + ')' : ''}`);
+}
+function join(list) {
+  return list.length < 3 ? list.join(' and ') : list.slice(0, -1).join(', ') + ' and ' + list.at(-1);
+}
+
+// A one-line headline and a short action for the collapsed card, in plain language.
+function plain(id, result) {
+  const evidence = (result.evidence || []).filter(item => !item.self);
+  const named = join(people(evidence));
+  const missing = result.missing?.[0];
+  if (result.verdict === 'no_signal') return {headline:'Nothing found in the recorded history', actionShort:''};
+  if (result.verdict === 'incomplete') {
+    const lower = missing && /^[A-Z][a-z]/.test(missing) ? missing.charAt(0).toLowerCase() + missing.slice(1) : missing;
+    return {headline:lower ? 'Needs: ' + lower : 'Needs more information',
+      actionShort:'Add the missing detail to check'};
+  }
+  switch (id) {
+    case 'ascvd-premature-fdr':
+      return {headline:capital(named) + ' had early heart disease or stroke', actionShort:'Discuss heart risk with a clinician'};
+    case 'crc-fdr':
+      return {headline:capital(named) + ' had colorectal cancer',
+        actionShort:result.detail?.startAge ? `Colonoscopy from age ${result.detail.startAge} · ask a clinician` : 'Ask about screening'};
+    case 'hboc-fhs7':
+      return {headline:named ? capital(named) + ' had related cancers' : 'Ancestry linked to BRCA founder variants',
+        actionShort:'Ask about genetic counseling'};
+    case 'lynch-amsterdam-ii':
+      return {headline:`${people(evidence).length} relatives match the Lynch syndrome pattern`, actionShort:'Ask about genetic counseling'};
+    default:
+      return {headline:evidence.length ? capital(named) + ' had type 2 diabetes' : 'Diabetes testing is due',
+        actionShort:'Ask about a diabetes test'};
+  }
 }

@@ -12,41 +12,58 @@ export const REVIEW_STATUS = 'not-clinically-reviewed';
 // recordable: the condition can be entered as family history. Groups exist only
 // so that rules can count several conditions through IS_A.
 export const CONDITION_CATALOG = [
-  {id:'fh', label:'Familial hypercholesterolemia', kind:'syndrome', mondo:'MONDO:0005439',
+  {id:'fh', plainUrl:'https://medlineplus.gov/genetics/condition/familial-hypercholesterolemia/', icon:'droplet', color:'#ffb347', label:'Familial hypercholesterolemia', kind:'syndrome', mondo:'MONDO:0005439',
     aliases:['FH', 'inherited high cholesterol']},
-  {id:'hboc', label:'Hereditary breast and ovarian cancer syndrome', kind:'syndrome', mondo:'MONDO:0003582',
+  {id:'hboc', plainUrl:'https://www.cancer.gov/about-cancer/causes-prevention/genetics/brca-fact-sheet', icon:'helix', color:'#ff6fae', label:'Hereditary breast and ovarian cancer syndrome', kind:'syndrome', mondo:'MONDO:0003582',
     aliases:['HBOC', 'BRCA1', 'BRCA2']},
-  {id:'lynch', label:'Lynch syndrome', kind:'syndrome', mondo:'MONDO:0005835',
+  {id:'lynch', plainUrl:'https://medlineplus.gov/genetics/condition/lynch-syndrome/', icon:'helix', color:'#4f7bff', label:'Lynch syndrome', kind:'syndrome', mondo:'MONDO:0005835',
     aliases:['HNPCC', 'hereditary nonpolyposis colorectal cancer']},
-  {id:'high-cholesterol', label:'High cholesterol', kind:'disease', mondo:null,
+  {id:'high-cholesterol', plainUrl:'https://medlineplus.gov/cholesterol.html', icon:'droplet', color:'#ffc447', label:'High cholesterol', kind:'disease', mondo:null,
     aliases:['hyperlipidemia', 'elevated cholesterol', 'hypercholesterolemia']},
-  {id:'type2-diabetes', label:'Type 2 diabetes', kind:'disease', mondo:'MONDO:0005148',
+  {id:'type2-diabetes', plainUrl:'https://medlineplus.gov/diabetestype2.html', icon:'circle', color:'#4da3ff', label:'Type 2 diabetes', kind:'disease', mondo:'MONDO:0005148',
     aliases:['T2D', 'diabetes mellitus']},
-  {id:'heart-disease', label:'Heart disease', kind:'disease', mondo:'MONDO:0005010',
+  {id:'heart-disease', plainUrl:'https://medlineplus.gov/coronaryarterydisease.html', icon:'heart', color:'#ff4d6d', label:'Heart disease', kind:'disease', mondo:'MONDO:0005010',
     aliases:['cardiac disease', 'heart attack', 'coronary artery disease', 'myocardial infarction']},
-  {id:'stroke', label:'Stroke', kind:'disease', mondo:'MONDO:0005098',
+  {id:'stroke', plainUrl:'https://medlineplus.gov/stroke.html', icon:'brain', color:'#c77dff', label:'Stroke', kind:'disease', mondo:'MONDO:0005098',
     aliases:['cerebrovascular accident', 'CVA']},
-  {id:'breast-cancer', label:'Breast cancer', kind:'disease', mondo:'MONDO:0007254',
+  {id:'breast-cancer', plainUrl:'https://medlineplus.gov/breastcancer.html', icon:'ribbon', color:'#ff6fae', label:'Breast cancer', kind:'disease', mondo:'MONDO:0007254',
     aliases:['breast carcinoma']},
-  {id:'ovarian-cancer', label:'Ovarian cancer', kind:'disease', mondo:'MONDO:0008170',
+  {id:'ovarian-cancer', plainUrl:'https://medlineplus.gov/ovariancancer.html', icon:'ribbon', color:'#2ec4b6', label:'Ovarian cancer', kind:'disease', mondo:'MONDO:0008170',
     aliases:['ovarian carcinoma', 'fallopian tube cancer', 'primary peritoneal cancer']},
-  {id:'colorectal-cancer', label:'Colorectal cancer', kind:'disease', mondo:'MONDO:0024331',
+  {id:'colorectal-cancer', plainUrl:'https://medlineplus.gov/colorectalcancer.html', icon:'ribbon', color:'#3f6fd8', label:'Colorectal cancer', kind:'disease', mondo:'MONDO:0024331',
     aliases:['colon cancer', 'rectal cancer', 'bowel cancer', 'CRC']},
-  {id:'endometrial-cancer', label:'Endometrial cancer', kind:'disease', mondo:'MONDO:0011962',
+  {id:'endometrial-cancer', plainUrl:'https://medlineplus.gov/uterinecancer.html', icon:'ribbon', color:'#ffb38a', label:'Endometrial cancer', kind:'disease', mondo:'MONDO:0011962',
     aliases:['uterine cancer', 'cancer of the endometrium']},
-  {id:'small-bowel-cancer', label:'Small intestine cancer', kind:'disease', mondo:'MONDO:0000956',
+  {id:'small-bowel-cancer', plainUrl:'https://www.cancer.gov/types/small-intestine', icon:'ribbon', color:'#8fd3ff', label:'Small intestine cancer', kind:'disease', mondo:'MONDO:0000956',
     aliases:['small bowel cancer']},
-  {id:'urothelial-cancer', label:'Ureter or renal pelvis cancer', kind:'disease', mondo:'MONDO:0020654',
+  {id:'urothelial-cancer', plainUrl:'https://www.cancer.gov/types/kidney/patient/transitional-cell-treatment-pdq', icon:'ribbon', color:'#ffd166', label:'Ureter or renal pelvis cancer', kind:'disease', mondo:'MONDO:0020654',
     aliases:['upper tract urothelial carcinoma']},
-  {id:'stomach-cancer', label:'Stomach cancer', kind:'disease', mondo:'MONDO:0001056',
+  {id:'stomach-cancer', plainUrl:'https://medlineplus.gov/stomachcancer.html', icon:'ribbon', color:'#9aa8ff', label:'Stomach cancer', kind:'disease', mondo:'MONDO:0001056',
     aliases:['gastric cancer']},
-  {id:'pancreatic-cancer', label:'Pancreatic cancer', kind:'disease', mondo:'MONDO:0009831',
+  {id:'pancreatic-cancer', plainUrl:'https://medlineplus.gov/pancreaticcancer.html', icon:'ribbon', color:'#9b5de5', label:'Pancreatic cancer', kind:'disease', mondo:'MONDO:0009831',
     aliases:['malignant pancreatic neoplasm']},
-  {id:'prostate-cancer', label:'Prostate cancer', kind:'disease', mondo:'MONDO:0008315',
+  {id:'prostate-cancer', plainUrl:'https://medlineplus.gov/prostatecancer.html', icon:'ribbon', color:'#7fc8f8', label:'Prostate cancer', kind:'disease', mondo:'MONDO:0008315',
     aliases:['prostate carcinoma']},
-  {id:'ascvd', label:'Atherosclerotic cardiovascular disease', kind:'group', mondo:'MONDO:1060134',
+  {id:'ascvd', plainUrl:'https://medlineplus.gov/atherosclerosis.html', icon:'heart', color:'#ff4d6d', label:'Atherosclerotic cardiovascular disease', kind:'group', mondo:'MONDO:1060134',
     aliases:['ASCVD'], recordable:false},
 ].map(item => ({recordable:true, ...item}));
+
+// Self-identified ancestry or ethnicity. Optional, never inferred, and used only where a
+// cited guideline uses it: ADA 2026 lists high-risk race, ethnicity and ancestry as a
+// diabetes testing risk factor and lowers the BMI threshold to 23 for Asian ancestry;
+// USPSTF 2019 refers women with an ancestry associated with BRCA1/2 founder variants.
+// These categories are social and imperfect proxies for genetic ancestry.
+export const ANCESTRY = [
+  {id:'african', label:'African or African American', adaHighRisk:true},
+  {id:'latino', label:'Hispanic or Latino', adaHighRisk:true},
+  {id:'native-american', label:'Native American or Indigenous peoples of the Americas', adaHighRisk:true},
+  {id:'asian', label:'Asian or Asian American', adaHighRisk:true, asianBmi:true},
+  {id:'ashkenazi', label:'Ashkenazi Jewish', brcaFounder:true},
+  {id:'european', label:'European'},
+  {id:'middle-eastern', label:'Middle Eastern or North African'},
+  {id:'pacific-islander', label:'Native Hawaiian or Pacific Islander'},
+  {id:'other', label:'Another ancestry'},
+];
 
 export const RECORDABLE_CONDITIONS = CONDITION_CATALOG.filter(item => item.recordable);
 
@@ -58,12 +75,12 @@ export const GUIDELINES = [
     url:'https://archive.cdc.gov/www_cdc_gov/genomics/implementation/toolkit/tier1.htm'},
   {id:'nice-cg71', title:'Familial hypercholesterolaemia: identification and management (CG71) · NICE',
     publisher:'NICE', year:2008, url:'https://www.nice.org.uk/guidance/cg71'},
-  {id:'acc-aha-2019', title:'2019 ACC/AHA Guideline on the Primary Prevention of Cardiovascular Disease',
+  {id:'acc-aha-2019', title:'2019 ACC/AHA Guideline on the Primary Prevention of Cardiovascular Disease (Arnett et al., Circulation 2019)',
     publisher:'ACC/AHA', year:2019,
-    url:'https://acc.org/Latest-in-Cardiology/Articles/2019/04/29/07/42/Key-Points-From-the-2019-ACC-AHA-Guidelines-on-the-Primary-Prevention-of-CVD'},
+    url:'https://pubmed.ncbi.nlm.nih.gov/30879355/'},
   {id:'usmstf-2017', title:'Colorectal cancer screening: US Multi-Society Task Force recommendations (Rex et al., 2017)',
     publisher:'US Multi-Society Task Force on Colorectal Cancer', year:2017,
-    url:'https://blogs.cdc.gov/genomics/2018/08/30/when-should-you-be-screened'},
+    url:'https://pubmed.ncbi.nlm.nih.gov/28600072/'},
   {id:'uspstf-brca-2019', title:'BRCA-related cancer: risk assessment, genetic counseling and genetic testing · USPSTF',
     publisher:'USPSTF', year:2019,
     url:'https://www.uspreventiveservicestaskforce.org/uspstf/recommendation/brca-related-cancer-risk-assessment-genetic-counseling-and-genetic-testing'},
@@ -157,10 +174,11 @@ const list = items => cypherLiteral(items);
 // Idempotent statements: they create or refresh the catalog without touching a
 // family's people, history, consent or notices.
 export const CATALOG_STATEMENTS = [
-  `UNWIND ${list(CONDITION_CATALOG.map(({id, label, kind, mondo, aliases, recordable}) =>
-    ({id, label, kind, mondo, aliasText:aliases.join(' '), recordable})))} AS c
+  `UNWIND ${list(CONDITION_CATALOG.map(({id, label, kind, mondo, aliases, recordable, plainUrl, icon, color}) =>
+    ({id, label, kind, mondo, aliasText:aliases.join(' '), recordable, plainUrl, icon, color})))} AS c
 MERGE (n:Condition {id:c.id})
-SET n.label = c.label, n.kind = c.kind, n.mondo = c.mondo, n.aliasText = c.aliasText, n.recordable = c.recordable`,
+SET n.label = c.label, n.kind = c.kind, n.mondo = c.mondo, n.aliasText = c.aliasText, n.recordable = c.recordable,
+    n.plainUrl = c.plainUrl, n.icon = c.icon, n.color = c.color`,
   `UNWIND ${list(GUIDELINES)} AS g
 MERGE (n:Guideline {id:g.id})
 SET n.title = g.title, n.publisher = g.publisher, n.year = g.year, n.url = g.url`,

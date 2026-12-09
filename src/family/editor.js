@@ -1,6 +1,40 @@
-import {RECORDABLE_CONDITIONS} from './catalog.js';
+import {ANCESTRY, RECORDABLE_CONDITIONS} from './catalog.js';
 
 const CONDITIONS = new Set(RECORDABLE_CONDITIONS.map(item => item.id));
+const ANCESTRY_IDS = new Set(ANCESTRY.map(item => item.id));
+
+function optionalInteger(value, min, max, message) {
+  if (value === undefined || value === null || value === '') return null;
+  const number = Number(value);
+  if (!Number.isInteger(number) || number < min || number > max) throw new Error(message);
+  return number;
+}
+
+// Optional details that rules can use: age, vital status, self-identified ancestry
+// and body measurements. Every field may stay unknown.
+export function profileFields(input = {}, year = new Date().getFullYear()) {
+  const birthYear = optionalInteger(input.birthYear, 1900, year, 'Enter a year of birth between 1900 and ' + year + ', or leave it blank.');
+  const deceased = input.deceased === true || input.deceased === 'true' || input.deceased === 'on';
+  const ageAtDeath = deceased ? optionalInteger(input.ageAtDeath, 0, 130, 'Enter an age at death between 0 and 130, or leave it blank.') : null;
+  if (birthYear !== null && ageAtDeath !== null && birthYear + ageAtDeath > year) throw new Error('The age at death is later than this year.');
+  const raw = Array.isArray(input.ancestry) ? input.ancestry : input.ancestry ? String(input.ancestry).split(',') : [];
+  const ancestry = [...new Set(raw.map(item => String(item).trim()).filter(Boolean))];
+  if (ancestry.some(item => !ANCESTRY_IDS.has(item))) throw new Error('Choose ancestry from the list, or leave it blank.');
+  const heightCm = optionalInteger(input.heightCm, 40, 250, 'Enter a height between 40 and 250 cm, or leave it blank.');
+  const weightKg = optionalInteger(input.weightKg, 2, 400, 'Enter a weight between 2 and 400 kg, or leave it blank.');
+  return {birthYear, deceased, ageAtDeath, ancestry, heightCm, weightKg};
+}
+
+export function bodyMassIndex({heightCm, weightKg}) {
+  if (!heightCm || !weightKg) return null;
+  return Math.round((weightKg / ((heightCm / 100) ** 2)) * 10) / 10;
+}
+
+export function ageOf({birthYear, deceased, ageAtDeath}, year = new Date().getFullYear()) {
+  if (!Number.isInteger(birthYear)) return null;
+  if (deceased) return Number.isInteger(ageAtDeath) ? ageAtDeath : null;
+  return year - birthYear;
+}
 const SOURCES = new Set(['self-reported', 'family-reported', 'record-reviewed']);
 
 export function identityFields({name, sex = 'unspecified'}) {

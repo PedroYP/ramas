@@ -42,6 +42,7 @@ export function createFamilyClient() {
     setBranches: ids => request('setBranches', ids),
     saveObservation: input => request('saveObservation', input),
     removeObservation: id => request('removeObservation', id),
+    removePerson: id => request('removePerson', id),
     hideReviewedObservation: entry => request('hideReviewedObservation', entry),
     getRelationships: subject => request('getRelationships', subject),
     inspectTraversal: mode => request('inspectTraversal', mode),

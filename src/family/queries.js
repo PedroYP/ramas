@@ -26,7 +26,9 @@ RETURN id, path ORDER BY id
 
 export const PEOPLE = `
 MATCH (p:Person)
-RETURN p.id AS id, p.name AS name, p.sex AS sex, p.generation AS generation
+RETURN p.id AS id, p.name AS name, p.sex AS sex, p.generation AS generation,
+       p.birthYear AS birthYear, coalesce(p.deceased, false) AS deceased, p.ageAtDeath AS ageAtDeath,
+       coalesce(p.ancestry, []) AS ancestry, p.heightCm AS heightCm, p.weightKg AS weightKg
 ORDER BY p.generation, p.id`;
 
 export const EDGES = `

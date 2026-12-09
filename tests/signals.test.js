@@ -53,8 +53,10 @@ test('one statement crosses rule, ontology, history and kinship layers for Rosa'
   assert.ok(rosa.rowCount > 0);
   assert.deepEqual(verdicts(rosa), {
     'ascvd-premature-fdr':'signal', 'crc-fdr':'signal', 'hboc-fhs7':'signal',
-    'lynch-amsterdam-ii':'signal', 't2d-fdr':'no_signal',
+    'lynch-amsterdam-ii':'signal', 't2d-fdr':'signal',
   });
+  // Rosa is 51 and records an ancestry ADA lists as higher risk: testing from 35 applies.
+  assert.equal(signal(rosa, 't2d-fdr').detail.reason, 'age');
   const heart = signal(rosa, 'ascvd-premature-fdr').evidence[0];
   assert.equal(heart.relative, 'mateo');
   assert.deepEqual(heart.ontology, ['heart-disease', 'ascvd']);
@@ -83,10 +85,28 @@ test('the same family reads differently for Ana, Mía and Luis', async t => {
   const mia = repo.getSignals('mia');
   assert.equal(signal(mia, 'crc-fdr').verdict, 'no_signal');
   assert.equal(signal(mia, 'lynch-amsterdam-ii').verdict, 'signal');
-  // Luis shares a daughter with Rosa, not ancestry: no route reaches any history.
+  // Luis shares a daughter with Rosa, not ancestry: Rosa's family history never reaches him,
+  // while his own parents' history does.
   const luis = repo.getSignals('luis');
-  assert.ok(luis.signals.every(item => item.verdict === 'no_signal'));
-  assert.equal(luis.rowCount, 0);
+  assert.ok(luis.rows.every(row => !['elena', 'mateo', 'tomas', 'irene'].includes(row.relative)));
+  assert.deepEqual(signal(luis, 'ascvd-premature-fdr').evidence.map(item => item.relative), ['ramon']);
+  assert.equal(signal(luis, 'crc-fdr').verdict, 'no_signal');
+});
+
+test('Mía reads both sides of her family and Sofía, adopted, reads neither', async t => {
+  const {repo} = await demo(t);
+  const mia = repo.getSignals('mia');
+  assert.equal(signal(mia, 'lynch-amsterdam-ii').verdict, 'signal');
+  const hboc = signal(mia, 'hboc-fhs7');
+  assert.equal(hboc.verdict, 'signal');
+  assert.ok(hboc.founder, 'USPSTF ancestry criterion for Ashkenazi Jewish ancestry');
+  assert.ok(hboc.answers[4].positive, 'Gloria had breast cancer before 50');
+  assert.ok(hboc.answers[5].positive, 'Gloria and Lucía: two relatives with breast or ovarian cancer');
+  assert.equal(signal(mia, 'ascvd-premature-fdr').verdict, 'no_signal', 'Ramón is her grandfather');
+  const sofia = repo.getSignals('sofia');
+  assert.equal(sofia.context.adoptiveOnly, true);
+  assert.equal(sofia.rowCount, 0);
+  assert.ok(sofia.signals.filter(item => item.id !== 't2d-fdr').every(item => item.verdict === 'no_signal'));
 });
 
 test('changing any single layer changes the verdict and its explanation', async t => {
@@ -195,12 +215,28 @@ test('FHS-7 counts a man with breast cancer and asks for what it cannot check', 
   assert.ok(male.answers[5].positive);
 });
 
-test('type 2 diabetes stays incomplete because Ramas does not record weight', async t => {
+test('type 2 diabetes testing follows ADA age, weight and ancestry criteria', async t => {
   const {repo, add, history} = await personal(t);
   await history(await add('Mother', 'parent', 'index', 'f'), 'type2-diabetes', 50);
-  const diabetes = signal(repo.getSignals('index'), 't2d-fdr');
-  assert.equal(diabetes.verdict, 'incomplete');
-  assert.match(diabetes.missing[0], /Body-mass index/);
+  const unknown = signal(repo.getSignals('index'), 't2d-fdr');
+  assert.equal(unknown.verdict, 'incomplete');
+  assert.deepEqual(unknown.missing, ['Year of birth', 'Height and weight']);
+  const year = new Date().getFullYear();
+  await repo.updatePerson({id:'index', name:'Index', sex:'f', birthYear:year - 30, heightCm:165, weightKg:60});
+  const lean = signal(repo.getSignals('index'), 't2d-fdr');
+  assert.equal(lean.verdict, 'no_signal');
+  assert.match(lean.summary, /below ADA's 25 threshold/);
+  // With Asian ancestry ADA lowers the threshold to 23: 64 kg at 165 cm is a body-mass index of 23.5.
+  await repo.updatePerson({id:'index', name:'Index', sex:'f', weightKg:64, ancestry:['asian']});
+  const asian = signal(repo.getSignals('index'), 't2d-fdr');
+  assert.equal(asian.verdict, 'signal');
+  assert.equal(asian.detail.threshold, 23);
+  await repo.updatePerson({id:'index', name:'Index', sex:'f', weightKg:60, ancestry:[], birthYear:year - 40});
+  const older = signal(repo.getSignals('index'), 't2d-fdr');
+  assert.equal(older.verdict, 'signal');
+  assert.equal(older.detail.reason, 'age');
+  await repo.updatePerson({id:'index', name:'Index', sex:'f', birthYear:year - 12});
+  assert.equal(signal(repo.getSignals('index'), 't2d-fdr').verdict, 'incomplete');
 });
 
 test('the index condition can be any tier 1 syndrome and changing it withdraws named notices', async t => {
@@ -227,14 +263,15 @@ test('a version 2 store gains the clinical layers without losing its history', a
     {id:'legacy', condition:'stroke', source:'family-reported', onsetAge:60, visible:true, privateRequest:false})`);
   const repo = new FamilyRepository(family, async () => ({execute() { return '{"rows":[]}'; }, free() {}}), 'memory');
   const state = await repo.init();
-  assert.equal(query(family, "MATCH (c:DemoCase) RETURN c.version AS v")[0].v, 3);
+  assert.equal(query(family, "MATCH (c:DemoCase) RETURN c.version AS v")[0].v, 4);
   assert.equal(query(family, "MATCH (:HealthObservation {id:'legacy'})-[:OF]->(c) RETURN c.id AS id")[0].id, 'stroke');
-  assert.equal(state.observations.length, 5);
+  assert.equal(state.observations.length, 9);
+  assert.equal(state.people.length, 12);
   assert.equal(state.candidates.find(p => p.id === 'ana').paths.length, 2);
   // Reopening does not reseed history the family already has.
   await repo.removeObservation('demo-irene-endometrial');
   await new FamilyRepository(family, repo.openInbox, 'memory').init();
-  assert.equal(repo.getState().observations.length, 4);
+  assert.equal(repo.getState().observations.length, 8);
 });
 
 test('conditions are found by any common name, tolerating typos, inside Relate', async t => {
@@ -243,4 +280,17 @@ test('conditions are found by any common name, tolerating typos, inside Relate',
   assert.equal(repo.searchConditions('herat attack')[0].id, 'heart-disease');
   assert.equal(repo.searchConditions('BRCA2')[0].id, 'hboc');
   assert.deepEqual(repo.searchConditions('ASCVD'), []);
+});
+
+test('removing a relative deletes their history and withdraws their notice, but never the index person', async t => {
+  const {repo} = await demo(t);
+  await repo.approve(['mia']);
+  await assert.rejects(repo.removePerson('rosa'), /index person/);
+  const after = await repo.removePerson('gloria');
+  assert.equal(after.people.length, 11);
+  assert.ok(!after.observations.some(item => item.personId === 'gloria'));
+  assert.ok(!after.edges.some(edge => edge.parent === 'gloria' || edge.child === 'gloria'));
+  await repo.removePerson('mia');
+  assert.deepEqual(await repo.getInbox('mia').catch(() => []), []);
+  assert.ok(!repo.getState().candidates.some(person => person.id === 'mia'));
 });
