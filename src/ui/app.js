@@ -18,6 +18,7 @@ import { createTour } from './tour.js';
 
 const screenTitles = {home:'Home', family:'Family network', visit:'Clinical visit', household:'Household log', territory:'Community network'};
 const treeForms = ['create-tree','add-relative','link-people','edit-history','edit-person','edit-parent'];
+const VIEW_ACTIONS = new Set(['panel-tab','signal-open','learn','learn-back','menu','menu-close','tour','stage-backdrop','sheet','toggle-details','connect-cancel']);
 
 export function mountApp({ family, territory, household }) {
   const app = document.querySelector('#app');
@@ -650,7 +651,8 @@ export function mountApp({ family, territory, household }) {
     if(!control || control.disabled)return;
     const {action,id,value}=control.dataset;
     if(action==='close-dialog'){dialog.close();return;}
-    if(busy)return;
+    // While the graph is being written, view-only controls (tabs, disclosures, menus) still answer.
+    if(busy && !VIEW_ACTIONS.has(action))return;
     if(action==='open-tree') {
       if (!familyData?.hasPersonal) showModal('create-tree','open-tree');
       else await perform(async()=>showTree(await family.openTree('personal')));
