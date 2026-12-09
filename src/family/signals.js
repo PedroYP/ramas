@@ -1,0 +1,223 @@
+// Tier 2: family history signals for one person. Relate returns every recorded
+// history entry a signal rule counts, with the ontology chain that made it count
+// and the directed biological route to the relative. This module applies the
+// published thresholds, which it reads from the rule nodes, never from constants.
+// Verdicts: signal, incomplete (with what is missing) or no_signal. Never "low risk".
+
+const ORDER = ['ascvd-premature-fdr', 'crc-fdr', 'hboc-fhs7', 'lynch-amsterdam-ii', 't2d-fdr'];
+
+function routeOf({up, down}) {
+  return [...up].reverse().concat(down.slice(1));
+}
+
+function biologicalParents(edges) {
+  const parents = new Map();
+  for (const edge of edges) {
+    if (edge.kind !== 'biological') continue;
+    if (!parents.has(edge.child)) parents.set(edge.child, new Set());
+    parents.get(edge.child).add(edge.parent);
+  }
+  return parents;
+}
+
+// First-degree between any two people: a biological parent and child, or full
+// siblings with both biological parents recorded and shared.
+function firstDegree(a, b, parents) {
+  if (a === b) return false;
+  if (parents.get(a)?.has(b) || parents.get(b)?.has(a)) return true;
+  const left = parents.get(a), right = parents.get(b);
+  return left?.size === 2 && right?.size === 2 && [...left].every(id => right.has(id));
+}
+
+function age(value) {
+  return Number.isInteger(value) ? value : null;
+}
+
+// One evidence item per recorded history entry, with every route that reaches it.
+function collect(rows, own, {people, relationships, subject, labels}) {
+  const byId = new Map(people.map(person => [person.id, person]));
+  const kin = new Map(relationships.map(person => [person.id, person]));
+  const items = new Map();
+  for (const row of [...rows, ...own.map(row => ({...row, up:[subject], down:[subject]}))]) {
+    const key = row.rule + '/' + row.observation;
+    if (!items.has(key)) {
+      const person = byId.get(row.relative);
+      const relation = kin.get(row.relative);
+      items.set(key, {
+        rule:row.rule, observation:row.observation, relative:row.relative, name:person?.name ?? row.relative,
+        sex:row.sex ?? person?.sex ?? 'unspecified', self:row.relative === subject,
+        relationship:row.relative === subject ? 'self' : relation?.relationship ?? 'blood relative',
+        degree:row.relative === subject ? 0 : relation?.degree ?? null,
+        condition:row.condition, conditionLabel:labels.get(row.condition) ?? row.condition,
+        counted:row.counted, onsetAge:age(row.onsetAge), ontology:[...row.ontology].reverse(), paths:[],
+      });
+    }
+    const route = routeOf(row);
+    const item = items.get(key);
+    if (!item.paths.some(path => path.join() === route.join())) item.paths.push(route);
+  }
+  for (const item of items.values()) {
+    item.paths.sort((a, b) => a.length - b.length || a.join().localeCompare(b.join()));
+    item.path = item.paths[0];
+  }
+  return [...items.values()];
+}
+
+const firstDegreeItems = items => items.filter(item => item.degree === 1);
+const distinct = items => [...new Set(items.map(item => item.relative))];
+const named = item => `${item.name} (${item.relationship})`;
+
+function ascvd(rule, items) {
+  const fdr = firstDegreeItems(items);
+  const limitFor = sex => sex === 'm' ? rule.maleOnsetBefore : sex === 'f' ? rule.femaleOnsetBefore : null;
+  const qualifying = fdr.filter(item => limitFor(item.sex) !== null && item.onsetAge !== null && item.onsetAge < limitFor(item.sex));
+  const unknown = fdr.filter(item => limitFor(item.sex) === null || item.onsetAge === null);
+  if (qualifying.length) {
+    return {verdict:'signal', evidence:qualifying, missing:[], summary:qualifying.map(item =>
+      `${named(item)} had ${item.conditionLabel.toLowerCase()} at ${item.onsetAge}, before ${limitFor(item.sex)} for a ${item.sex === 'm' ? 'man' : 'woman'}.`).join(' ')};
+  }
+  if (unknown.length) {
+    return {verdict:'incomplete', evidence:unknown, summary:`Cardiovascular history is recorded for ${unknown.map(named).join(', ')}.`,
+      missing:unknown.map(item => item.onsetAge === null ? `Age at onset for ${item.name}` : `Sex of ${item.name}`)};
+  }
+  const distant = items.filter(item => item.degree !== 1 && !item.self);
+  return {verdict:'no_signal', evidence:distant, missing:[], summary:distant.length
+    ? `Cardiovascular history is recorded for ${distant.map(named).join(', ')}. This criterion counts parents, siblings and children only.`
+    : 'No premature cardiovascular disease is recorded for a parent, sibling or child.'};
+}
+
+function colorectal(rule, items) {
+  const fdr = firstDegreeItems(items);
+  const people = distinct(fdr);
+  const known = fdr.filter(item => item.onsetAge !== null);
+  const young = known.filter(item => item.onsetAge < rule.youngOnsetBefore);
+  if (young.length || people.length >= rule.minRelativesAnyAge) {
+    const youngest = known.length ? Math.min(...known.map(item => item.onsetAge)) : null;
+    const start = Math.min(rule.startAge, youngest === null ? rule.startAge : youngest - rule.yearsBeforeYoungest);
+    return {verdict:'signal', evidence:fdr, missing:fdr.filter(item => item.onsetAge === null).map(item => `Age at diagnosis for ${item.name}`),
+      detail:{startAge:start, intervalYears:rule.intervalYears},
+      summary:`${fdr.map(item => `${named(item)} at ${item.onsetAge ?? 'an unknown age'}`).join(', ')}. The task force suggests colonoscopy every ${rule.intervalYears} years from age ${start}, ${rule.yearsBeforeYoungest} years before the youngest diagnosis or ${rule.startAge}, whichever is earlier.`};
+  }
+  if (known.length) {
+    return {verdict:'signal', evidence:fdr, missing:[], detail:{startAge:rule.startAge},
+      summary:`${named(known[0])} was diagnosed at ${known[0].onsetAge}. The task force suggests average-risk screening options from age ${rule.startAge}.`};
+  }
+  if (fdr.length) {
+    return {verdict:'incomplete', evidence:fdr, summary:`Colorectal cancer is recorded for ${fdr.map(named).join(', ')}.`,
+      missing:fdr.map(item => `Age at diagnosis for ${item.name}`)};
+  }
+  const distant = items.filter(item => !item.self);
+  return {verdict:'no_signal', evidence:distant, missing:[], summary:distant.length
+    ? `Colorectal cancer is recorded for ${distant.map(named).join(', ')}. This criterion counts parents, siblings and children.`
+    : 'No colorectal cancer is recorded for a parent, sibling or child.'};
+}
+
+// FHS-7 asks seven questions; one positive answer suggests referral.
+function fhs7(rule, items, subjectSex) {
+  const relatives = items.filter(item => !item.self);
+  const has = (item, ...conditions) => conditions.includes(item.counted);
+  const byPerson = new Map();
+  for (const item of relatives) {
+    if (!byPerson.has(item.relative)) byPerson.set(item.relative, []);
+    byPerson.get(item.relative).push(item);
+  }
+  const breast = relatives.filter(item => has(item, 'breast-cancer'));
+  const answers = [
+    {question:'A parent, sibling or child had breast or ovarian cancer',
+      evidence:relatives.filter(item => item.degree === 1 && has(item, 'breast-cancer', 'ovarian-cancer'))},
+    {question:'A relative had bilateral breast cancer', evidence:[], unknown:breast.length > 0,
+      missing:breast.length ? 'Whether breast cancer affected both breasts' : null},
+    {question:'A man in the family had breast cancer', evidence:breast.filter(item => item.sex === 'm')},
+    {question:'A woman in the family had both breast and ovarian cancer',
+      evidence:[...byPerson.values()].filter(list => list[0].sex === 'f' && list.some(item => has(item, 'breast-cancer'))
+        && list.some(item => has(item, 'ovarian-cancer'))).flat()},
+    {question:`A woman in the family had breast cancer before ${rule.youngOnsetBefore}`,
+      evidence:breast.filter(item => item.sex === 'f' && item.onsetAge !== null && item.onsetAge < rule.youngOnsetBefore),
+      unknown:breast.some(item => item.sex === 'f' && item.onsetAge === null),
+      missing:breast.some(item => item.sex === 'f' && item.onsetAge === null) ? 'Age at breast cancer diagnosis' : null},
+    {question:'Two or more relatives had breast and/or ovarian cancer',
+      evidence:relatives.filter(item => has(item, 'breast-cancer', 'ovarian-cancer')), minPeople:2},
+    {question:'Two or more relatives had breast and/or bowel cancer',
+      evidence:relatives.filter(item => has(item, 'breast-cancer', 'colorectal-cancer')), minPeople:2},
+  ].map(answer => ({...answer, positive:distinct(answer.evidence).length >= (answer.minPeople ?? 1)}));
+  const positive = answers.filter(answer => answer.positive);
+  const notes = subjectSex === 'f' ? [] : ['FHS-7 was validated with women in primary care.'];
+  if (positive.length >= rule.positiveAnswers) {
+    return {verdict:'signal', answers, notes, missing:[], evidence:[...new Set(positive.flatMap(answer => answer.evidence))],
+      summary:`${positive.length} of 7 FHS-7 answers are positive: ${positive.map(answer => answer.question.toLowerCase()).join('; ')}.`};
+  }
+  const unknown = answers.filter(answer => answer.unknown);
+  if (unknown.length) {
+    return {verdict:'incomplete', answers, notes, evidence:breast, missing:unknown.map(answer => answer.missing),
+      summary:'No FHS-7 answer is positive with the recorded details, but some answers cannot be checked.'};
+  }
+  return {verdict:'no_signal', answers, notes, evidence:[], missing:[],
+    summary:'No FHS-7 answer is positive in the recorded family history.'};
+}
+
+// Amsterdam II: three or more relatives with a Lynch-associated cancer, one of
+// them a first-degree relative of the other two, in two successive generations,
+// with at least one diagnosis before 50.
+function amsterdam(rule, items, edges) {
+  const parents = biologicalParents(edges);
+  const people = distinct(items);
+  const ages = new Map(people.map(id => {
+    const known = items.filter(item => item.relative === id && item.onsetAge !== null).map(item => item.onsetAge);
+    return [id, known.length ? Math.min(...known) : null];
+  }));
+  const hub = people.find(a => people.filter(b => firstDegree(a, b, parents)).length >= 2) ?? null;
+  const links = [];
+  for (const a of people) for (const b of people) {
+    if (a < b && firstDegree(a, b, parents)) links.push([a, b]);
+  }
+  const generations = links.some(([a, b]) => parents.get(a)?.has(b) || parents.get(b)?.has(a));
+  const young = people.some(id => ages.get(id) !== null && ages.get(id) < rule.youngOnsetBefore);
+  const unknownAge = people.some(id => ages.get(id) === null);
+  const criteria = [
+    {criterion:`At least ${rule.minAffected} relatives with a Lynch-associated cancer`, met:people.length >= rule.minAffected},
+    {criterion:'One is a first-degree relative of the other two', met:hub !== null},
+    {criterion:'At least two successive generations', met:generations},
+    {criterion:`At least one diagnosis before ${rule.youngOnsetBefore}`, met:young, unknown:!young && unknownAge},
+  ];
+  const confirm = ['Pathology confirmation of each tumor', 'Exclusion of familial adenomatous polyposis'];
+  const pattern = {affected:people, hub, links};
+  if (criteria.every(item => item.met)) {
+    return {verdict:'signal', criteria, pattern, evidence:items, missing:confirm,
+      summary:`${people.length} relatives have a Lynch-associated cancer. ${items.find(item => item.relative === hub)?.name ?? hub} is a first-degree relative of the others, across two generations, with a diagnosis before ${rule.youngOnsetBefore}.`};
+  }
+  if (criteria.every(item => item.met || item.unknown)) {
+    return {verdict:'incomplete', criteria, pattern, evidence:items, missing:['Age at diagnosis', ...confirm],
+      summary:'The family pattern matches Amsterdam II except for ages at diagnosis that are not recorded.'};
+  }
+  return {verdict:'no_signal', criteria, pattern, evidence:items, missing:[],
+    summary:people.length ? `${people.length} of ${rule.minAffected} required relatives have a recorded Lynch-associated cancer, or the family links do not meet Amsterdam II.`
+      : 'No Lynch-associated cancer is recorded in the family.'};
+}
+
+function diabetes(rule, items) {
+  const fdr = firstDegreeItems(items);
+  if (!fdr.length) {
+    return {verdict:'no_signal', evidence:[], missing:[], summary:'No type 2 diabetes is recorded for a parent, sibling or child.'};
+  }
+  return {verdict:'incomplete', evidence:fdr, missing:['Body-mass index (ADA screens adults with overweight or obesity and a first-degree relative with diabetes)'],
+    summary:`${fdr.map(named).join(', ')} has type 2 diabetes. Ramas does not record weight, and ADA also suggests testing everyone from age ${rule.everyoneFromAge}.`};
+}
+
+export function evaluateSignals({subject, people, edges, relationships, rows, own = [], rules, conditions = []}) {
+  const labels = new Map(conditions.map(condition => [condition.id, condition.label]));
+  const subjectSex = people.find(person => person.id === subject)?.sex ?? 'unspecified';
+  const items = collect(rows, own, {people, relationships, subject, labels});
+  const ruleById = new Map(rules.map(entry => [entry.rule.id, entry]));
+  return ORDER.filter(id => ruleById.has(id)).map(id => {
+    const {rule, guidelines} = ruleById.get(id);
+    const mine = items.filter(item => item.rule === id);
+    const familyOnly = mine.filter(item => !item.self);
+    const result = id === 'ascvd-premature-fdr' ? ascvd(rule, familyOnly)
+      : id === 'crc-fdr' ? colorectal(rule, familyOnly)
+      : id === 'hboc-fhs7' ? fhs7(rule, familyOnly, subjectSex)
+      : id === 'lynch-amsterdam-ii' ? amsterdam(rule, mine, edges)
+      : diabetes(rule, familyOnly);
+    return {id, tier:'signal', label:rule.label, action:rule.action, review:rule.review, version:rule.version,
+      guidelines, notes:[], ...result};
+  });
+}

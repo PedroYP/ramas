@@ -38,11 +38,65 @@ export const PARTNERS = `
 MATCH (p:Person)-[:PARTNER_OF]->(q:Person)
 RETURN p.id AS left, q.id AS right`;
 
+// The index person's hereditary condition and the cascade rule it triggers.
 export const CASE_EVIDENCE = `
-MATCH (p:Person {id:$subject})-[e:HAS]->(c:Condition {id:'fh'})
-      -[:EDUCATIONAL_SOURCE]->(g:Guideline {id:'fh-contact-v1'})
-RETURN e.confirmed AS confirmed, e.source AS source, c.label AS condition,
-       g.id AS rule, g.title AS title, g.url AS url`;
+MATCH (p:Person {id:$subject})-[e:HAS]->(c:Condition)<-[:TRIGGERED_BY]-(r:Rule {tier:'cascade'})
+MATCH (r)-[:CITES]->(g:Guideline {id:'fh-contact-v1'})
+RETURN e.confirmed AS confirmed, e.source AS source, c.label AS condition, c.id AS conditionId,
+       r.id AS rule, r.notice AS notice, g.title AS title, g.url AS url`;
+
+// Four layers in one statement. Layer 4: a rule COUNTS a condition. Layer 3: the
+// ontology widens it through IS_A. Layer 2: a relative's recorded history is OF
+// that condition. Layer 1: the relative is reached through biological parentage,
+// up to a common ancestor and down again, never sideways through a partner.
+export const SIGNAL_EVIDENCE = `
+MATCH (rule:Rule {tier:'signal'})-[:COUNTS]->(counted:Condition)
+MATCH ontology = (counted)<-[:IS_A*0..2]-(condition:Condition)
+MATCH (condition)<-[:OF]-(history:HealthObservation)<-[:REPORTED_HISTORY]-(relative:Person)
+MATCH up = (ancestor:Person)-[:PARENT_OF*0..3]->(subject:Person {id:$subject})
+MATCH down = (ancestor)-[:PARENT_OF*0..3]->(relative)
+WHERE relative.id <> subject.id
+  AND coalesce(history.privateRequest, false) = false
+  AND all(edge IN relationships(up) WHERE edge.kind = 'biological')
+  AND all(edge IN relationships(down) WHERE edge.kind = 'biological')
+  AND none(n IN tail(nodes(up)) WHERE n IN tail(nodes(down)))
+RETURN rule.id AS rule, relative.id AS relative, relative.sex AS sex,
+       condition.id AS condition, counted.id AS counted, history.id AS observation,
+       history.onsetAge AS onsetAge, [n IN nodes(ontology) | n.id] AS ontology,
+       [n IN nodes(up) | n.id] AS up, [n IN nodes(down) | n.id] AS down
+ORDER BY rule, relative, observation`;
+
+// The subject's own history, for family-level patterns that include them.
+export const OWN_HISTORY = `
+MATCH (rule:Rule {tier:'signal'})-[:COUNTS]->(counted:Condition)
+MATCH ontology = (counted)<-[:IS_A*0..2]-(condition:Condition)
+MATCH (condition)<-[:OF]-(history:HealthObservation)<-[:REPORTED_HISTORY]-(subject:Person {id:$subject})
+RETURN rule.id AS rule, subject.id AS relative, subject.sex AS sex,
+       condition.id AS condition, counted.id AS counted, history.id AS observation,
+       history.onsetAge AS onsetAge, [n IN nodes(ontology) | n.id] AS ontology
+ORDER BY rule, observation`;
+
+export const RULES = `
+MATCH (rule:Rule)
+OPTIONAL MATCH (rule)-[:CITES]->(g:Guideline)
+WITH rule, g ORDER BY g.id
+RETURN properties(rule) AS rule, collect(g {.id, .title, .url, .year}) AS guidelines
+ORDER BY rule.id`;
+
+export const CONDITIONS = `
+MATCH (c:Condition)
+OPTIONAL MATCH (c)-[r:IS_A|PREDISPOSES_TO]->(target:Condition)
+RETURN c.id AS id, c.label AS label, c.kind AS kind, c.mondo AS mondo,
+       collect(CASE WHEN target IS NULL THEN null ELSE {type:type(r), to:target.id, source:r.source} END) AS links
+ORDER BY id`;
+
+export const CONDITION_SEARCH = `
+MATCH (c:Condition)
+SEARCH c IN (FULLTEXT INDEX conditionText FOR $text LIMIT 8)
+SCORE AS score
+WITH c, score WHERE c.recordable
+RETURN c.id AS id, c.label AS label, score
+ORDER BY score DESC`;
 
 export function query(db, cypher, params = {}) {
   const result = JSON.parse(db.execute(cypher, JSON.stringify(params)));

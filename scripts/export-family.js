@@ -5,8 +5,8 @@ import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync 
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import initRelate, { RelateDb } from '@relate/relate-wasm';
-import { SEED_QUERY } from '../src/family/seed.js';
-import { KINSHIP_PATHS, query } from '../src/family/queries.js';
+import { DEMO_STATEMENTS } from '../src/family/seed.js';
+import { KINSHIP_PATHS, SIGNAL_EVIDENCE, query } from '../src/family/queries.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const bundled = join(root, '.venv', process.platform === 'win32' ? 'Scripts/relate.exe' : 'bin/relate');
@@ -29,25 +29,41 @@ function sortedPaths(rows) {
   return rows.map(({ id, up, down }) => JSON.stringify([id, up, down])).sort();
 }
 
+function sortedRows(rows) {
+  return rows.map(row => JSON.stringify(Object.keys(row).sort().map(key => [key, row[key]]))).sort();
+}
+
 mkdirSync(storeDir, { recursive: true });
 try {
-  if (!inspect) nativeQuery([], SEED_QUERY);
+  // People and parentage, the condition catalog, ontology and rules, then history.
+  if (!inspect) for (const statement of DEMO_STATEMENTS) nativeQuery([], statement);
   const native = nativeQuery(['--read-only', '--param', 'subject=rosa'], KINSHIP_PATHS);
+  const nativeSignals = Object.fromEntries(['rosa', 'ana'].map(subject =>
+    [subject, nativeQuery(['--read-only', '--param', 'subject=' + subject], SIGNAL_EVIDENCE)]));
   await initRelate({ module_or_path: readFileSync(new URL(import.meta.resolve('@relate/relate-wasm/relate_bg.wasm'))) });
   const wasm = new RelateDb();
   try {
-    query(wasm, SEED_QUERY);
+    for (const statement of DEMO_STATEMENTS) query(wasm, statement);
     assert.deepEqual(sortedPaths(native), sortedPaths(query(wasm, KINSHIP_PATHS, { subject: 'rosa' })));
+    for (const [subject, rows] of Object.entries(nativeSignals)) {
+      assert.deepEqual(sortedRows(rows), sortedRows(query(wasm, SIGNAL_EVIDENCE, { subject })));
+    }
   } finally { wasm.free(); }
   assert(native.some(row => row.id === 'ana'));
   assert(!native.some(row => row.id === 'luis'));
+  assert(nativeSignals.ana.some(row => row.rule === 'lynch-amsterdam-ii' && row.relative === 'irene'));
+  assert(!nativeSignals.ana.some(row => row.relative === 'luis'));
   if (!inspect) {
     renameSync(candidate, destination);
     writeFileSync(join(storeDir, 'family-paths.cypher'), KINSHIP_PATHS.trim() + ';\n');
+    writeFileSync(join(storeDir, 'family-signals.cypher'), SIGNAL_EVIDENCE.trim() + ';\n');
   }
   console.log('Verified', native.length, 'matching biological paths from Rosa in native Relate and WASM.');
   for (const row of native.filter(row => row.id === 'ana')) {
     console.log([...row.up].reverse().concat(row.down.slice(1)).join(' → '));
+  }
+  for (const [subject, rows] of Object.entries(nativeSignals)) {
+    console.log('Verified', rows.length, 'matching four-layer signal rows for', subject + '.');
   }
 } finally {
   if (!inspect && existsSync(candidate)) rmSync(candidate);

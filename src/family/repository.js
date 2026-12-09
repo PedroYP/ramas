@@ -1,9 +1,17 @@
+import {CATALOG_STATEMENTS, RECORDABLE_CONDITIONS, RULES as RULE_CATALOG} from './catalog.js';
 import {identityFields, prepareLink, observationFields} from './editor.js';
 import {evaluateKinship} from './policy.js';
-import {CASE_EVIDENCE, EDGES, KINSHIP_PATHS, PARTNERS, PEOPLE, UNDIRECTED_PATHS, query} from './queries.js';
-import {CONDITION_LABEL, FAMILY_CASE_VERSION, GUIDELINE_TITLE, SEED_QUERY} from './seed.js';
+import {
+  CASE_EVIDENCE, CONDITION_SEARCH, CONDITIONS, EDGES, KINSHIP_PATHS, OWN_HISTORY, PARTNERS, PEOPLE, RULES,
+  SIGNAL_EVIDENCE, UNDIRECTED_PATHS, query,
+} from './queries.js';
+import {CONDITION_LABEL, DEMO_HISTORY_QUERY, FAMILY_CASE_VERSION, GUIDELINE_TITLE, SEED_QUERY} from './seed.js';
+import {evaluateSignals} from './signals.js';
 
-const MARKER = "MATCH (c:DemoCase {id:'ramas-family'}) RETURN c.version AS version";
+const MARKER = "MATCH (c:DemoCase {id:'ramas-family'}) RETURN c.version AS version, c.catalogVersion AS catalogVersion";
+// Bump when catalog.js changes so existing devices refresh their clinical layers.
+const CATALOG_VERSION = 1;
+const CASCADE_CONDITIONS = new Map(RULE_CATALOG.filter(rule => rule.tier === 'cascade').map(rule => [rule.triggeredBy, rule]));
 const OBSERVATIONS = `MATCH (p:Person)-[:REPORTED_HISTORY]->(o:HealthObservation)
 RETURN o.id AS id, p.id AS personId, o.condition AS condition, o.source AS source,
        o.onsetAge AS onsetAge, o.visible AS visible, o.privateRequest AS privateRequest ORDER BY o.id`;
@@ -13,14 +21,18 @@ const FAMILY_NOTICE = Object.freeze({
   message:'A family member has shared a history of familial hypercholesterolemia. You can ask a healthcare professional what this family history means for you.',
   source:'https://www.cdc.gov/cascade-testing/about/index.html',
 });
-const NOTICE_OPTIONS = [
-  {value:'condition', label:'Name the condition', notice:FAMILY_NOTICE},
-  {value:'general', label:'Keep the condition private', notice:{
-    id:FAMILY_NOTICE.id,
-    message:'A family member would like to start a conversation about family health history. You can choose what to discuss with your family or a healthcare professional.',
-    source:'https://www.cdc.gov/family-health-history/about/index.html',
-  }},
-];
+// The named wording follows the index person's condition; the general wording never names it.
+function noticeOptions(evidence) {
+  const named = evidence?.notice ? {...FAMILY_NOTICE, message:evidence.notice} : FAMILY_NOTICE;
+  return [
+    {value:'condition', label:'Name the condition', notice:named},
+    {value:'general', label:'Keep the condition private', notice:{
+      id:FAMILY_NOTICE.id,
+      message:'A family member would like to start a conversation about family health history. You can choose what to discuss with your family or a healthcare professional.',
+      source:'https://www.cdc.gov/family-health-history/about/index.html',
+    }},
+  ];
+}
 const INBOX_SETTINGS = "MATCH (s:InboxSettings {id:'education'}) RETURN s.muted AS muted";
 const MAIL = 'MATCH (n:EducationalNotice) RETURN n.id AS id, n.message AS message, n.source AS source';
 const NOTICES = `
@@ -62,8 +74,21 @@ export class FamilyRepository {
       query(this.db, SEED_QUERY);
     }
     else if (marker[0].version === 1) this.migrateLegacyCopy();
-    else if (marker[0].version !== FAMILY_CASE_VERSION) throw new Error('This version of the family case is unsupported.');
+    else if (![2, FAMILY_CASE_VERSION].includes(marker[0].version)) throw new Error('This version of the family case is unsupported.');
+    this.ensureClinicalLayers();
     return this.refresh();
+  }
+
+  // Adds or refreshes the condition catalog, ontology and rules. Every statement is
+  // idempotent and leaves people, history, consent and notices untouched. The
+  // version marker advances last, so an interrupted upgrade resumes on next open.
+  ensureClinicalLayers() {
+    const marker = query(this.db, MARKER)[0];
+    if (marker.version === FAMILY_CASE_VERSION && marker.catalogVersion === CATALOG_VERSION) return;
+    for (const statement of CATALOG_STATEMENTS) query(this.db, statement);
+    if (this.workspace === 'demo') query(this.db, DEMO_HISTORY_QUERY);
+    query(this.db, "MATCH (c:DemoCase {id:'ramas-family'}) SET c.version = $version, c.catalogVersion = $catalog",
+      {version:FAMILY_CASE_VERSION, catalog:CATALOG_VERSION});
   }
 
   requirePersonal() {
@@ -87,7 +112,47 @@ export class FamilyRepository {
       ...person, subject:this.subject, version:FAMILY_CASE_VERSION, condition:CONDITION_LABEL,
       title:GUIDELINE_TITLE, url:FAMILY_NOTICE.source,
     });
+    this.ensureClinicalLayers();
     return this.refresh();
+  }
+
+  // Tier 2: family history signals for one person. One Cypher statement crosses
+  // the rule, ontology, history and kinship layers; signals.js applies thresholds
+  // read from the rule nodes.
+  getSignals(subject = this.subject) {
+    const people = query(this.db, PEOPLE);
+    if (!people.some(person => person.id === subject)) throw new Error('Choose someone in this tree.');
+    const edges = query(this.db, EDGES);
+    const params = {subject};
+    const start = performance.now();
+    const rows = query(this.db, SIGNAL_EVIDENCE, params);
+    const elapsedMs = performance.now() - start;
+    const relationships = evaluateKinship({subject, people, edges, paths:query(this.db, KINSHIP_PATHS, params)}).candidates;
+    const signals = evaluateSignals({
+      subject, people, edges, relationships, rows, own:query(this.db, OWN_HISTORY, params),
+      rules:query(this.db, RULES), conditions:query(this.db, CONDITIONS),
+    });
+    return {subject, signals, rows, query:SIGNAL_EVIDENCE.trim(), params, rowCount:rows.length, elapsedMs};
+  }
+
+  // The clinical layers as data, for the layered view and for inspection.
+  getLayers() {
+    return {conditions:query(this.db, CONDITIONS), rules:query(this.db, RULES)};
+  }
+
+  // Full-text search inside Relate, tolerant of typos; falls back to names.
+  searchConditions(text) {
+    const term = String(text ?? '').trim();
+    if (!term) return [];
+    try {
+      const fuzzy = term.split(/\s+/).map(word => word.replace(/[^\p{L}\p{N}-]/gu, '')).filter(Boolean)
+        .map(word => word.length > 3 ? word + '~' : word + '*').join(' ');
+      return query(this.db, CONDITION_SEARCH, {text:fuzzy});
+    } catch {
+      const lower = term.toLowerCase();
+      return RECORDABLE_CONDITIONS.filter(item => [item.label, ...item.aliases].some(name => name.toLowerCase().includes(lower)))
+        .map(item => ({id:item.id, label:item.label, score:null}));
+    }
   }
 
   getRelationships(subject) {
@@ -155,14 +220,29 @@ export class FamilyRepository {
     return this.refresh();
   }
 
-  async setEvidence(status) {
+  // The index person's hereditary condition: FH, HBOC or Lynch syndrome. Changing
+  // the condition withdraws notices that named the previous one.
+  async setEvidence(status, conditionId) {
     this.requirePersonal();
     if (!['unknown','confirmed'].includes(status)) throw new Error('Choose an available family history status.');
-    query(this.db, `MATCH (:Person {id:$subject})-[e:HAS]->(:Condition {id:'fh'})
-      SET e.confirmed = $confirmed, e.source = $source`, {
-      subject:this.subject, confirmed:status === 'confirmed',
-      source:status === 'confirmed' ? 'scenario-reported' : 'unrecorded'
-    });
+    const current = query(this.db, CASE_EVIDENCE, {subject:this.subject})[0];
+    const target = conditionId ?? current?.conditionId ?? 'fh';
+    if (!CASCADE_CONDITIONS.has(target)) throw new Error('Choose a hereditary condition with a family cascade rule.');
+    const params = {subject:this.subject, target, confirmed:status === 'confirmed',
+      source:status === 'confirmed' ? 'scenario-reported' : 'unrecorded'};
+    if (current && current.conditionId === target) {
+      query(this.db, `MATCH (:Person {id:$subject})-[e:HAS]->(:Condition {id:$target})
+        SET e.confirmed = $confirmed, e.source = $source`, params);
+      return this.refresh();
+    }
+    const active = this.getState().notices.filter(n => n.status === 'approved').map(n => n.recipientId);
+    this.setNoticeStatus(active, 'revoked');
+    // Replace the index condition in one statement so the case is never left without one.
+    query(this.db, `MATCH (p:Person {id:$subject}), (next:Condition {id:$target})
+      OPTIONAL MATCH (p)-[old:HAS]->(:Condition)<-[:TRIGGERED_BY]-(:Rule {tier:'cascade'})
+      DELETE old
+      WITH DISTINCT p, next
+      CREATE (p)-[:HAS {confirmed:$confirmed, source:$source}]->(next)`, params);
     return this.refresh();
   }
 
@@ -190,13 +270,19 @@ export class FamilyRepository {
       const saved = query(this.db, OBSERVATIONS).find(item => item.id === input.id);
       if (!saved || saved.personId !== input.personId) throw new Error('This history entry does not belong to this person.');
       if (saved.privateRequest && values.visible) throw new Error('The relative asked to keep this entry out of visit summaries.');
-      query(this.db, `MATCH (o:HealthObservation {id:$id})
-        SET o.condition=$condition, o.source=$source, o.onsetAge=$onsetAge, o.visible=$visible`,
+      // The history entry keeps its identity; only its link to the catalog moves.
+      query(this.db, `MATCH (o:HealthObservation {id:$id}), (c:Condition {id:$condition})
+        SET o.condition=$condition, o.source=$source, o.onsetAge=$onsetAge, o.visible=$visible
+        WITH o, c
+        OPTIONAL MATCH (o)-[link:OF]->(:Condition)
+        DELETE link
+        WITH DISTINCT o, c
+        CREATE (o)-[:OF]->(c)`,
         {...values, id:input.id});
     } else {
-      query(this.db, `MATCH (p:Person {id:$personId})
+      query(this.db, `MATCH (p:Person {id:$personId}), (c:Condition {id:$condition})
         CREATE (p)-[:REPORTED_HISTORY]->(:HealthObservation
-        {id:$id,condition:$condition,source:$source,onsetAge:$onsetAge,visible:$visible,privateRequest:$privateRequest})`,
+        {id:$id,condition:$condition,source:$source,onsetAge:$onsetAge,visible:$visible,privateRequest:$privateRequest})-[:OF]->(c)`,
         {...values, privateRequest:input.privateRequest === true && !values.visible, id:crypto.randomUUID(), personId:input.personId});
     }
     return this.refresh();
@@ -223,7 +309,8 @@ export class FamilyRepository {
     query(this.db, "MATCH (g:Guideline {id:'fh-contact-v1'}) SET g.title = $title", {title:GUIDELINE_TITLE});
     query(this.db, `MATCH (:Person {id:$subject})-[n:NOTICE]->(:Person)
       WHERE n.status = 'approved' SET n.synced = false`, {subject:this.subject});
-    query(this.db, "MATCH (c:DemoCase {id:'ramas-family'}) SET c.version = $version", {version:FAMILY_CASE_VERSION});
+    // Version 2 only changed this copy; ensureClinicalLayers completes the upgrade.
+    query(this.db, "MATCH (c:DemoCase {id:'ramas-family'}) SET c.version = 2");
   }
 
   getState() {
@@ -258,7 +345,9 @@ export class FamilyRepository {
     return {
       workspace:this.workspace, profile:this.subject, people, edges, relationships:kinship.candidates, allowedBranches,
       observations:query(this.db, OBSERVATIONS), partners:query(this.db, PARTNERS), candidates, excluded,
-      notices:query(this.db, NOTICES, params), noticePreview:FAMILY_NOTICE, noticeOptions:NOTICE_OPTIONS, persistence:this.persistence,
+      notices:query(this.db, NOTICES, params), noticePreview:noticeOptions(evidence)[0].notice,
+      noticeOptions:noticeOptions(evidence), persistence:this.persistence,
+      cascadeConditions:[...CASCADE_CONDITIONS.values()].map(rule => ({id:rule.triggeredBy, rule:rule.id, label:rule.label})),
       filiation:edges.find(edge => edge.parent === 'tomas' && edge.child === 'ana')?.kind,
       guideline:evidence ? {title:evidence.title, url:evidence.url} : null, evidence:evidence ?? null,
     };
@@ -296,9 +385,9 @@ export class FamilyRepository {
 
   async approve(ids, wording = 'condition') {
     if (!Array.isArray(ids)) throw new Error('Select the relatives who may receive the notice.');
-    const choice = NOTICE_OPTIONS.find(option => option.value === wording);
-    if (!choice) throw new Error('Choose one of the available notice texts.');
     const state = this.getState();
+    const choice = noticeOptions(state.evidence).find(option => option.value === wording);
+    if (!choice) throw new Error('Choose one of the available notice texts.');
     const eligible = new Set(state.candidates.map(person => person.id));
     if (ids.some(id => !eligible.has(id))) throw new Error('The selection includes an ineligible recipient.');
     const approved = new Set(state.notices.filter(n => n.status === 'approved').map(n => n.recipientId));

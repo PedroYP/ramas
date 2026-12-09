@@ -72,7 +72,8 @@ async function processRequest({method, args}) {
   if (method === 'createTree') return workspaces.switchTo('personal', args[0]);
   const action = method === 'getState' ? 'refresh' : method;
   if (stateActions.has(action)) return workspaces.state(await workspaces.repo[action](...args));
-  if (['getInbox','getInboxView','setInboxMuted','getRelationships','inspectTraversal'].includes(action)) {
+  if (['getInbox','getInboxView','setInboxMuted','getRelationships','inspectTraversal',
+    'getSignals','getLayers','searchConditions'].includes(action)) {
     return workspaces.repo[action](...args);
   }
   throw new Error('Unknown family action.');

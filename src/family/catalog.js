@@ -1,0 +1,194 @@
+// The clinical layers of the family graph: a condition catalog, a small disease
+// ontology, the guidelines that ground each relationship and the rules that read
+// them. Everything here becomes nodes and relationships in Relate, so the rules
+// are data a judge can inspect with Cypher rather than constants hidden in code.
+//
+// Each rule transcribes a published criterion. None has been clinically reviewed
+// for Ramas, and every rule node says so. Outputs suggest a conversation with a
+// clinician; they never estimate a person's risk. See docs/clinical-rules.md.
+
+export const REVIEW_STATUS = 'not-clinically-reviewed';
+
+// recordable: the condition can be entered as family history. Groups exist only
+// so that rules can count several conditions through IS_A.
+export const CONDITION_CATALOG = [
+  {id:'fh', label:'Familial hypercholesterolemia', kind:'syndrome', mondo:'MONDO:0005439',
+    aliases:['FH', 'inherited high cholesterol']},
+  {id:'hboc', label:'Hereditary breast and ovarian cancer syndrome', kind:'syndrome', mondo:'MONDO:0003582',
+    aliases:['HBOC', 'BRCA1', 'BRCA2']},
+  {id:'lynch', label:'Lynch syndrome', kind:'syndrome', mondo:'MONDO:0005835',
+    aliases:['HNPCC', 'hereditary nonpolyposis colorectal cancer']},
+  {id:'high-cholesterol', label:'High cholesterol', kind:'disease', mondo:null,
+    aliases:['hyperlipidemia', 'elevated cholesterol', 'hypercholesterolemia']},
+  {id:'type2-diabetes', label:'Type 2 diabetes', kind:'disease', mondo:'MONDO:0005148',
+    aliases:['T2D', 'diabetes mellitus']},
+  {id:'heart-disease', label:'Heart disease', kind:'disease', mondo:'MONDO:0005010',
+    aliases:['cardiac disease', 'heart attack', 'coronary artery disease', 'myocardial infarction']},
+  {id:'stroke', label:'Stroke', kind:'disease', mondo:'MONDO:0005098',
+    aliases:['cerebrovascular accident', 'CVA']},
+  {id:'breast-cancer', label:'Breast cancer', kind:'disease', mondo:'MONDO:0007254',
+    aliases:['breast carcinoma']},
+  {id:'ovarian-cancer', label:'Ovarian cancer', kind:'disease', mondo:'MONDO:0008170',
+    aliases:['ovarian carcinoma', 'fallopian tube cancer', 'primary peritoneal cancer']},
+  {id:'colorectal-cancer', label:'Colorectal cancer', kind:'disease', mondo:'MONDO:0024331',
+    aliases:['colon cancer', 'rectal cancer', 'bowel cancer', 'CRC']},
+  {id:'endometrial-cancer', label:'Endometrial cancer', kind:'disease', mondo:'MONDO:0011962',
+    aliases:['uterine cancer', 'cancer of the endometrium']},
+  {id:'small-bowel-cancer', label:'Small intestine cancer', kind:'disease', mondo:'MONDO:0000956',
+    aliases:['small bowel cancer']},
+  {id:'urothelial-cancer', label:'Ureter or renal pelvis cancer', kind:'disease', mondo:'MONDO:0020654',
+    aliases:['upper tract urothelial carcinoma']},
+  {id:'stomach-cancer', label:'Stomach cancer', kind:'disease', mondo:'MONDO:0001056',
+    aliases:['gastric cancer']},
+  {id:'pancreatic-cancer', label:'Pancreatic cancer', kind:'disease', mondo:'MONDO:0009831',
+    aliases:['malignant pancreatic neoplasm']},
+  {id:'prostate-cancer', label:'Prostate cancer', kind:'disease', mondo:'MONDO:0008315',
+    aliases:['prostate carcinoma']},
+  {id:'ascvd', label:'Atherosclerotic cardiovascular disease', kind:'group', mondo:'MONDO:1060134',
+    aliases:['ASCVD'], recordable:false},
+].map(item => ({recordable:true, ...item}));
+
+export const RECORDABLE_CONDITIONS = CONDITION_CATALOG.filter(item => item.recordable);
+
+export const GUIDELINES = [
+  {id:'fh-contact-v1', title:'Sharing a family health condition · CDC', publisher:'CDC', year:null,
+    url:'https://www.cdc.gov/cascade-testing/about/index.html'},
+  {id:'cdc-tier1', title:'Tier 1 genomic applications: HBOC, Lynch syndrome and familial hypercholesterolemia · CDC',
+    publisher:'CDC Office of Public Health Genomics', year:null,
+    url:'https://archive.cdc.gov/www_cdc_gov/genomics/implementation/toolkit/tier1.htm'},
+  {id:'nice-cg71', title:'Familial hypercholesterolaemia: identification and management (CG71) · NICE',
+    publisher:'NICE', year:2008, url:'https://www.nice.org.uk/guidance/cg71'},
+  {id:'acc-aha-2019', title:'2019 ACC/AHA Guideline on the Primary Prevention of Cardiovascular Disease',
+    publisher:'ACC/AHA', year:2019,
+    url:'https://acc.org/Latest-in-Cardiology/Articles/2019/04/29/07/42/Key-Points-From-the-2019-ACC-AHA-Guidelines-on-the-Primary-Prevention-of-CVD'},
+  {id:'usmstf-2017', title:'Colorectal cancer screening: US Multi-Society Task Force recommendations (Rex et al., 2017)',
+    publisher:'US Multi-Society Task Force on Colorectal Cancer', year:2017,
+    url:'https://blogs.cdc.gov/genomics/2018/08/30/when-should-you-be-screened'},
+  {id:'uspstf-brca-2019', title:'BRCA-related cancer: risk assessment, genetic counseling and genetic testing · USPSTF',
+    publisher:'USPSTF', year:2019,
+    url:'https://www.uspreventiveservicestaskforce.org/uspstf/recommendation/brca-related-cancer-risk-assessment-genetic-counseling-and-genetic-testing'},
+  {id:'fhs7-2009', title:'FHS-7 family history screening questionnaire (Ashton-Prolla et al., BMC Cancer 2009)',
+    publisher:'BMC Cancer', year:2009, url:'https://pmc.ncbi.nlm.nih.gov/articles/PMC2739222/'},
+  {id:'amsterdam-ii-1999', title:'Amsterdam II criteria for Lynch syndrome (Vasen et al., Gastroenterology 1999)',
+    publisher:'Gastroenterology', year:1999, url:'https://pubmed.ncbi.nlm.nih.gov/10348829/'},
+  {id:'ada-2026-s2', title:'Diagnosis and Classification of Diabetes: Standards of Care in Diabetes—2026, Section 2 · ADA',
+    publisher:'American Diabetes Association', year:2026, url:'https://pmc.ncbi.nlm.nih.gov/articles/PMC12690183/'},
+  {id:'genereviews-hboc', title:'BRCA1- and BRCA2-Associated Hereditary Breast and Ovarian Cancer · GeneReviews',
+    publisher:'GeneReviews', year:null, url:'https://www.ncbi.nlm.nih.gov/books/NBK1247/'},
+  {id:'genereviews-lynch', title:'Lynch Syndrome · GeneReviews', publisher:'GeneReviews', year:null,
+    url:'https://www.ncbi.nlm.nih.gov/books/NBK1211/'},
+];
+
+// A syndrome PREDISPOSES_TO the conditions its source lists. IS_A groups the
+// events a rule counts together. Each relationship names the guideline it rests on.
+export const ONTOLOGY = [
+  {from:'heart-disease', type:'IS_A', to:'ascvd', source:'acc-aha-2019'},
+  {from:'stroke', type:'IS_A', to:'ascvd', source:'acc-aha-2019'},
+  {from:'fh', type:'PREDISPOSES_TO', to:'heart-disease', source:'nice-cg71'},
+  {from:'fh', type:'PREDISPOSES_TO', to:'high-cholesterol', source:'nice-cg71'},
+  ...['breast-cancer', 'ovarian-cancer', 'prostate-cancer', 'pancreatic-cancer']
+    .map(to => ({from:'hboc', type:'PREDISPOSES_TO', to, source:'genereviews-hboc'})),
+  ...['colorectal-cancer', 'endometrial-cancer', 'ovarian-cancer', 'stomach-cancer', 'small-bowel-cancer',
+    'urothelial-cancer', 'pancreatic-cancer', 'prostate-cancer']
+    .map(to => ({from:'lynch', type:'PREDISPOSES_TO', to, source:'genereviews-lynch'})),
+];
+
+// Tier 1 rules start an index person's cascade: optional, consent-based notices to
+// named biological relatives. Tier 2 rules read a person's recorded family
+// history and only ever address that person.
+export const RULES = [
+  {id:'cascade-fh', tier:'cascade', label:'Familial hypercholesterolemia cascade', triggeredBy:'fh',
+    cites:['fh-contact-v1', 'nice-cg71', 'cdc-tier1'], params:{maxDegree:2},
+    notice:'A family member has shared a history of familial hypercholesterolemia. You can ask a healthcare professional what this family history means for you.'},
+  {id:'cascade-hboc', tier:'cascade', label:'Hereditary breast and ovarian cancer cascade', triggeredBy:'hboc',
+    cites:['fh-contact-v1', 'cdc-tier1', 'uspstf-brca-2019'], params:{maxDegree:2},
+    notice:'A family member has shared a history of hereditary breast and ovarian cancer syndrome. You can ask a healthcare professional or a genetic counselor what this family history means for you.'},
+  {id:'cascade-lynch', tier:'cascade', label:'Lynch syndrome cascade', triggeredBy:'lynch',
+    cites:['fh-contact-v1', 'cdc-tier1', 'genereviews-lynch'], params:{maxDegree:2},
+    notice:'A family member has shared a history of Lynch syndrome. You can ask a healthcare professional or a genetic counselor what this family history means for you.'},
+  {id:'ascvd-premature-fdr', tier:'signal', label:'Premature cardiovascular disease in a parent, sibling or child',
+    counts:['ascvd'], cites:['acc-aha-2019'],
+    params:{degree:1, maleOnsetBefore:55, femaleOnsetBefore:65},
+    action:'Ask a clinician whether this family history should be part of your cardiovascular risk assessment.'},
+  {id:'crc-fdr', tier:'signal', label:'Colorectal cancer in a parent, sibling or child',
+    counts:['colorectal-cancer'], cites:['usmstf-2017'],
+    params:{degree:1, youngOnsetBefore:60, minRelativesAnyAge:2, startAge:40, yearsBeforeYoungest:10, intervalYears:5},
+    action:'Ask a clinician when colorectal screening should start for you.'},
+  {id:'hboc-fhs7', tier:'signal', label:'FHS-7 family history screen for hereditary breast cancer',
+    counts:['breast-cancer', 'ovarian-cancer', 'colorectal-cancer'], cites:['fhs7-2009', 'uspstf-brca-2019'],
+    params:{positiveAnswers:1, youngOnsetBefore:50, validatedIn:'women'},
+    action:'Ask a clinician whether a referral for genetic counseling is appropriate.'},
+  {id:'lynch-amsterdam-ii', tier:'signal', label:'Amsterdam II family pattern for Lynch syndrome',
+    counts:['colorectal-cancer', 'endometrial-cancer', 'small-bowel-cancer', 'urothelial-cancer'],
+    cites:['amsterdam-ii-1999', 'genereviews-lynch'], params:{minAffected:3, youngOnsetBefore:50},
+    action:'Ask a clinician about genetic counseling for Lynch syndrome. Amsterdam II also requires pathology confirmation and the exclusion of familial adenomatous polyposis.'},
+  {id:'t2d-fdr', tier:'signal', label:'Type 2 diabetes in a parent, sibling or child',
+    counts:['type2-diabetes'], cites:['ada-2026-s2'],
+    params:{degree:1, bmiAtLeast:25, bmiAtLeastAsianAncestry:23, everyoneFromAge:35},
+    action:'ADA suggests diabetes testing for adults with overweight or obesity who have a first-degree relative with diabetes, and for everyone from age 35.'},
+].map(rule => ({version:1, review:REVIEW_STATUS, counts:[], ...rule}));
+
+export function conditionLabel(id) {
+  return CONDITION_CATALOG.find(item => item.id === id)?.label ?? 'Unspecified condition';
+}
+
+// Cypher literals, so the same catalog statements run unchanged in WASM, in the
+// native CLI (which has no list parameters) and inside a migration.
+export function cypherLiteral(value) {
+  if (value === null || value === undefined) return 'null';
+  if (typeof value === 'number') {
+    if (!Number.isFinite(value)) throw new Error('Catalog numbers must be finite.');
+    return String(value);
+  }
+  if (typeof value === 'boolean') return String(value);
+  if (typeof value === 'string') return "'" + value.replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'";
+  if (Array.isArray(value)) return '[' + value.map(cypherLiteral).join(', ') + ']';
+  if (typeof value === 'object') {
+    return '{' + Object.entries(value).map(([key, item]) => {
+      if (!/^[A-Za-z][A-Za-z0-9]*$/.test(key)) throw new Error('Unsupported catalog key: ' + key);
+      return key + ':' + cypherLiteral(item);
+    }).join(', ') + '}';
+  }
+  throw new Error('Unsupported catalog value.');
+}
+
+const list = items => cypherLiteral(items);
+
+// Idempotent statements: they create or refresh the catalog without touching a
+// family's people, history, consent or notices.
+export const CATALOG_STATEMENTS = [
+  `UNWIND ${list(CONDITION_CATALOG.map(({id, label, kind, mondo, aliases, recordable}) =>
+    ({id, label, kind, mondo, aliasText:aliases.join(' '), recordable})))} AS c
+MERGE (n:Condition {id:c.id})
+SET n.label = c.label, n.kind = c.kind, n.mondo = c.mondo, n.aliasText = c.aliasText, n.recordable = c.recordable`,
+  `UNWIND ${list(GUIDELINES)} AS g
+MERGE (n:Guideline {id:g.id})
+SET n.title = g.title, n.publisher = g.publisher, n.year = g.year, n.url = g.url`,
+  ...['IS_A', 'PREDISPOSES_TO'].map(type => `UNWIND ${list(ONTOLOGY.filter(edge => edge.type === type)
+    .map(({from, to, source}) => ({from, to, source})))} AS e
+MATCH (a:Condition {id:e.from}), (b:Condition {id:e.to})
+MERGE (a)-[r:${type}]->(b)
+SET r.source = e.source`),
+  `UNWIND ${list(RULES.map(({id, tier, label, version, review, notice = null, action = null, params}) =>
+    ({id, tier, label, version, review, notice, action, params})))} AS r
+MERGE (n:Rule {id:r.id})
+SET n.tier = r.tier, n.label = r.label, n.version = r.version, n.review = r.review,
+    n.notice = r.notice, n.action = r.action
+SET n += r.params`,
+  `UNWIND ${list(RULES.flatMap(rule => rule.cites.map(guideline => ({rule:rule.id, guideline}))))} AS e
+MATCH (r:Rule {id:e.rule}), (g:Guideline {id:e.guideline})
+MERGE (r)-[:CITES]->(g)`,
+  `UNWIND ${list(RULES.flatMap(rule => rule.counts.map(condition => ({rule:rule.id, condition}))))} AS e
+MATCH (r:Rule {id:e.rule}), (c:Condition {id:e.condition})
+MERGE (r)-[:COUNTS]->(c)`,
+  `UNWIND ${list(RULES.filter(rule => rule.triggeredBy).map(rule => ({rule:rule.id, condition:rule.triggeredBy})))} AS e
+MATCH (r:Rule {id:e.rule}), (c:Condition {id:e.condition})
+MERGE (r)-[:TRIGGERED_BY]->(c)`,
+  // Lets people find a condition by any common name, typo-tolerant, inside Relate.
+  'CREATE FULLTEXT INDEX conditionText IF NOT EXISTS FOR (c:Condition) ON EACH [c.label, c.aliasText]',
+  // Older stores recorded history as a condition name only. Link it to the catalog.
+  `MATCH (o:HealthObservation)
+WHERE NOT EXISTS { (o)-[:OF]->(:Condition) }
+MATCH (c:Condition {id:o.condition})
+MERGE (o)-[:OF]->(c)`,
+];

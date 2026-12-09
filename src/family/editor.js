@@ -1,4 +1,6 @@
-const CONDITIONS = new Set(['fh', 'type2-diabetes', 'heart-disease', 'stroke', 'breast-cancer', 'colorectal-cancer', 'ovarian-cancer', 'high-cholesterol']);
+import {RECORDABLE_CONDITIONS} from './catalog.js';
+
+const CONDITIONS = new Set(RECORDABLE_CONDITIONS.map(item => item.id));
 const SOURCES = new Set(['self-reported', 'family-reported', 'record-reviewed']);
 
 export function identityFields({name, sex = 'unspecified'}) {

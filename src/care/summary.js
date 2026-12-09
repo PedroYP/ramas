@@ -1,13 +1,7 @@
-export const CONDITIONS = [
-  {id:'fh',label:'Familial hypercholesterolemia',aliases:['FH','inherited high cholesterol']},
-  {id:'high-cholesterol',label:'High cholesterol',aliases:['hyperlipidemia','elevated cholesterol']},
-  {id:'type2-diabetes',label:'Type 2 diabetes',aliases:['T2D','diabetes mellitus']},
-  {id:'heart-disease',label:'Heart disease',aliases:['cardiac disease','heart attack']},
-  {id:'stroke',label:'Stroke',aliases:['cerebrovascular accident','CVA']},
-  {id:'breast-cancer',label:'Breast cancer',aliases:['breast carcinoma']},
-  {id:'colorectal-cancer',label:'Colorectal cancer',aliases:['colon cancer','rectal cancer']},
-  {id:'ovarian-cancer',label:'Ovarian cancer',aliases:['ovarian carcinoma']}
-];
+import { RECORDABLE_CONDITIONS } from '../family/catalog.js';
+
+// The catalog lives in the family graph; this list mirrors it for forms.
+export const CONDITIONS = RECORDABLE_CONDITIONS.map(({id, label, aliases}) => ({id, label, aliases}));
 export const CDC_HISTORY = 'https://www.cdc.gov/family-health-history/about/index.html';
 export const SOURCE_LABELS = {'self-reported':'Reported by the person','family-reported':'Reported by a relative','record-reviewed':'Document reported by the user'};
 export function conditionLabel(id) { return CONDITIONS.find(item=>item.id===id)?.label || 'Unspecified condition'; }
@@ -17,8 +11,9 @@ export function searchConditions(term) {
 }
 export function observationsFor(state, pending = new Set()) {
   const entries=(state.observations || []).filter(entry=>entry.visible && !entry.privateRequest && !pending.has(entry.id));
+  // The id stays 'index-fh' so briefs and selections saved by earlier versions still match.
   if (state.evidence?.confirmed) entries.unshift({
-    id:'index-fh',personId:state.profile,condition:'fh',source:'scenario-index',onsetAge:null,visible:true
+    id:'index-fh',personId:state.profile,condition:state.evidence.conditionId || 'fh',source:'scenario-index',onsetAge:null,visible:true
   });
   return entries;
 }
