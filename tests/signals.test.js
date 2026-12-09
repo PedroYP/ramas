@@ -294,3 +294,19 @@ test('removing a relative deletes their history and withdraws their notice, but 
   assert.deepEqual(await repo.getInbox('mia').catch(() => []), []);
   assert.ok(!repo.getState().candidates.some(person => person.id === 'mia'));
 });
+
+test('every condition, rule, guideline and layer has a cited explanation', async () => {
+  const {explain} = await import('../src/family/explanations.js');
+  const {CONDITION_CATALOG, GUIDELINES, RULES} = await import('../src/family/catalog.js');
+  const keys = [...CONDITION_CATALOG.map(item => 'condition:' + item.id), ...RULES.map(item => 'rule:' + item.id),
+    ...GUIDELINES.map(item => 'guideline:' + item.id), 'layer:1', 'layer:2', 'layer:3', 'layer:4'];
+  for (const key of keys) {
+    const card = explain(key);
+    assert.ok(card, key);
+    assert.ok(card.what.length > 20, key + ' has plain words');
+    assert.ok(card.pro.length > 0, key + ' has a professional note');
+    for (const item of card.sources) assert.match(item.url, /^https:\/\//, key);
+    if (!key.startsWith('layer:')) assert.ok(card.sources.length > 0, key + ' cites a source');
+  }
+  assert.equal(explain('condition:unknown'), null);
+});

@@ -149,7 +149,8 @@ export function renderFamily(state, selected, routeIndex = null, view = {}) {
   const tabs = [['person', 'Person', ''], ['health', 'Health', ''], ['signals', 'Signals', raised ? String(raised) : '']];
   const queryKind = view.mode === 'naive' ? 'naive' : view.activeSignal ? 'signals' : 'kinship';
   const meta = queryKind === 'signals' ? view.signals : queryKind === 'naive' ? view.naive?.meta : view.kinshipMeta;
-  const body = tab === 'health' ? healthTab(state, selected)
+  const body = tab === 'learn' ? view.learn ?? ''
+    : tab === 'health' ? healthTab(state, selected)
     : tab === 'signals' ? `<div class="stage-readout">${renderSignals(state, {...view, selected})}${renderCypher(queryKind, meta || {}, view.cypherOpen)}</div>`
     : personTab(state, selected, route);
   return `<div class="family-shell ${view.railOpen ? 'rail-open' : ''} ${view.sheet ? 'sheet-' + view.sheet : ''}">
@@ -158,7 +159,7 @@ export function renderFamily(state, selected, routeIndex = null, view = {}) {
     <aside class="family-panel" aria-label="Details for the selected person">
       <button class="sheet-handle" data-action="sheet" aria-label="Resize details panel"><i></i></button>
       <div class="panel-tabs" role="tablist" aria-label="Details">${tabs.map(([id, label, badge]) => `<button role="tab" id="tab-${id}" data-action="panel-tab" data-id="${id}" aria-selected="${tab === id}" aria-controls="panel-body">${label}${badge ? `<span class="tab-badge">${badge}</span>` : ''}</button>`).join('')}</div>
-      <div class="panel-body" id="panel-body" role="tabpanel" aria-labelledby="tab-${tab}" data-panel-body>${body}</div>
+      <div class="panel-body" id="panel-body" role="tabpanel" ${tab === 'learn' ? 'aria-labelledby="learn-title"' : `aria-labelledby="tab-${tab}"`} data-panel-body>${body}</div>
     </aside>
   </div>`;
 }

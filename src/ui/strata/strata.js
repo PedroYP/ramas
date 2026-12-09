@@ -23,6 +23,10 @@ const LAYERS = [
   {title:'4 · Rules and guidelines', detail:'COUNTS · TRIGGERED_BY · CITES', color:COLORS.rule},
 ];
 const SPREAD = [0, -5.6, -11.2, -16.8];
+// Lower layers are wider: they hold more nodes and sit farther from the camera.
+const SIZES = [[16, 11], [18, 12.2], [20, 13.4], [22, 15]];
+const VIEW_DISTANCE = [15, 16.5, 18.5, 20.5];
+const OVERVIEW = {position:[24, 7, 33], target:[2.4, -9.2, 0]};
 const SHORT_GUIDE = {
   'fh-contact-v1':'CDC cascade', 'cdc-tier1':'CDC Tier 1', 'nice-cg71':'NICE CG71', 'acc-aha-2019':'ACC/AHA 2019',
   'usmstf-2017':'USMSTF 2017', 'uspstf-brca-2019':'USPSTF 2019', 'fhs7-2009':'FHS-7', 'amsterdam-ii-1999':'Vasen 1999',
@@ -88,23 +92,30 @@ export function mountStrata(host, initial) {
   host.append(labels.domElement);
   const tools = document.createElement('div');
   tools.className = 'strata-tools';
-  tools.innerHTML = '<button type="button" data-strata-action="toggle">Collapse layers</button><button type="button" data-strata-action="reset">Reset view</button>';
+  tools.innerHTML = `<div class="strata-views" role="group" aria-label="Show a layer">
+      <button type="button" data-strata-view="all" aria-pressed="true">All layers</button>
+      ${LAYERS.map((layer, index) => `<button type="button" data-strata-view="${index}" aria-pressed="false">${layer.title.replace(' · ', ' ')}</button>`).join('')}
+    </div>
+    <button type="button" data-strata-action="reset">Reset view</button>
+    <p class="strata-hint">Drag to rotate · right-drag or two fingers to move · scroll zooms where you point · click any node to learn about it</p>`;
   host.append(tools);
 
   const scene = new THREE.Scene();
   scene.fog = new THREE.FogExp2(0x050a08, 0.018);
   const camera = new THREE.PerspectiveCamera(46, 1, 0.1, 200);
   const controls = new OrbitControls(camera, renderer.domElement);
-  controls.enablePan = false;
-  controls.minDistance = 10;
-  controls.maxDistance = 60;
+  controls.enablePan = true;
+  controls.screenSpacePanning = true;
+  controls.zoomToCursor = true;
+  controls.minDistance = 4;
+  controls.maxDistance = 70;
   controls.minPolarAngle = 0.02;
   controls.maxPolarAngle = 1.32;
   let composer = null;
   if (!coarse) {
     composer = new EffectComposer(renderer);
     composer.addPass(new RenderPass(scene, camera));
-    composer.addPass(new UnrealBloomPass(new THREE.Vector2(256, 256), 0.85, 0.55, 0.12));
+    composer.addPass(new UnrealBloomPass(new THREE.Vector2(256, 256), 0.55, 0.45, 0.18));
     composer.addPass(new OutputPass());
   }
   const render = () => {
@@ -118,16 +129,17 @@ export function mountStrata(host, initial) {
   scene.add(world);
   for (const [index, layer] of LAYERS.entries()) {
     const group = new THREE.Group();
-    const grid = new THREE.GridHelper(16, 16, layer.color, layer.color);
+    const [w, h] = SIZES[index];
+    const grid = new THREE.GridHelper(w, w, layer.color, layer.color);
     grid.material.transparent = true;
     grid.material.opacity = 0.07;
     group.add(grid);
-    const glass = new THREE.Mesh(new THREE.PlaneGeometry(16, 11),
+    const glass = new THREE.Mesh(new THREE.PlaneGeometry(w, h),
       new THREE.MeshBasicMaterial({color:layer.color, transparent:true, opacity:0.035, side:THREE.DoubleSide, depthWrite:false}));
     glass.rotation.x = -Math.PI / 2;
     group.add(glass);
     const rim = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints([
-      new THREE.Vector3(-8, 0, -5.5), new THREE.Vector3(8, 0, -5.5), new THREE.Vector3(8, 0, 5.5), new THREE.Vector3(-8, 0, 5.5)]),
+      new THREE.Vector3(-w / 2, 0, -h / 2), new THREE.Vector3(w / 2, 0, -h / 2), new THREE.Vector3(w / 2, 0, h / 2), new THREE.Vector3(-w / 2, 0, h / 2)]),
     new THREE.LineBasicMaterial({color:layer.color, transparent:true, opacity:0.35}));
     group.add(rim);
     const title = label(layer.title, 'strata-label');
@@ -135,9 +147,16 @@ export function mountStrata(host, initial) {
     detail.textContent = layer.detail;
     title.element.append(detail);
     // Back-right corner: from the default camera it falls on the empty right side of the view.
-    title.position.set(8.2, 0.05, -5.5);
+    title.position.set(w / 2 + 0.2, 0.05, -h / 2);
     title.center.set(0, 0.5);
+    title.element.style.pointerEvents = 'auto';
+    title.element.setAttribute('role', 'button');
+    title.element.tabIndex = 0;
+    title.element.title = 'Show this layer and what it means';
+    title.element.addEventListener('click', () => { setView(index); pick({kind:'layer', id:String(index + 1)}); });
+    title.element.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); title.element.click(); } });
     group.add(title);
+    group.userData.chrome = [grid, glass, rim, title];
     const content = new THREE.Group();
     group.add(content);
     group.userData.content = content;
@@ -201,15 +220,31 @@ export function mountStrata(host, initial) {
     const front = conditions.filter(item => item.kind !== 'disease');
     const back = conditions.filter(item => item.kind === 'disease')
       .sort((a, b) => categoryOf(a.id).localeCompare(categoryOf(b.id)) || a.id.localeCompare(b.id));
-    front.forEach((item, i) => place('c:' + item.id, 2, -5 + i * (10 / Math.max(1, front.length - 1)), -2.6));
-    back.forEach((item, i) => place('c:' + item.id, 2, -7 + i * (14 / Math.max(1, back.length - 1)), 1.2 + (i % 2) * 2.2));
+    front.forEach((item, i) => place('c:' + item.id, 2, -6 + i * (12 / Math.max(1, front.length - 1)), -3.4));
+    back.forEach((item, i) => place('c:' + item.id, 2, -8.6 + i * (17.2 / Math.max(1, back.length - 1)), 1.2 + (i % 2) * 2.8));
     // Layer 4: rules in front, the guidelines they cite behind.
     const rules = layers?.rules || [];
-    rules.forEach((item, i) => place('r:' + item.rule.id, 3, -6.5 + i * (13 / Math.max(1, rules.length - 1)), -2.4));
+    rules.forEach((item, i) => place('r:' + item.rule.id, 3, -8.4 + i * (16.8 / Math.max(1, rules.length - 1)), -3.4));
     const guidelines = [...new Map(rules.flatMap(item => item.guidelines).map(g => [g.id, g])).values()];
-    guidelines.forEach((item, i) => place('g:' + item.id, 3, -7 + i * (14 / Math.max(1, guidelines.length - 1)), 1.8 + (i % 2) * 1.6));
+    guidelines.forEach((item, i) => place('g:' + item.id, 3, -9.6 + i * (19.2 / Math.max(1, guidelines.length - 1)), 2 + (i % 2) * 2.4));
 
-    const add = (layer, object) => planes[layer].userData.content.add(object);
+    // ids: the nodes an object belongs to, for dimming; pick: what a click on it opens.
+    // Pickable meshes get a larger invisible sphere, so small nodes are easy to hit;
+    // pickable labels take clicks too.
+    const add = (layer, object, ids = [], target = null) => {
+      object.userData.ids = ids;
+      if (target && object.isCSS2DObject) {
+        object.element.classList.add('pickable');
+        object.element.addEventListener('click', () => choose(target));
+      } else if (target) {
+        const hit = new THREE.Mesh(new THREE.SphereGeometry(0.5, 10, 8), new THREE.MeshBasicMaterial({visible:false}));
+        hit.position.copy(object.position);
+        hit.userData.pick = target;
+        hit.userData.ids = ids;
+        planes[layer].userData.content.add(hit);
+      }
+      planes[layer].userData.content.add(object);
+    };
     // Label what the reader can act on: recorded conditions, syndromes, rules and, while
     // a signal is traced, the conditions and guidelines it passes through.
     const recorded = new Set(history.map(item => item.condition));
@@ -225,35 +260,35 @@ export function mountStrata(host, initial) {
         new THREE.MeshBasicMaterial({color}));
       orb.position.copy(local);
       orb.userData.person = person.id;
-      add(0, orb);
-      const halo = glowSprite(color, index ? 1.6 : 1.2);
+      add(0, orb, [id], {kind:'person', id:person.id});
+      const halo = glowSprite(color, index ? 1.05 : 0.8);
       halo.position.copy(local);
-      add(0, halo);
+      add(0, halo, [id]);
       const tag = label(person.name, 'strata-node' + (highlight.size && !highlight.has(person.id) && person.id !== data.selected ? ' dim' : ''));
       tag.position.copy(local).add(new THREE.Vector3(0, 0.05, 0.62));
-      add(0, tag);
+      add(0, tag, [id], {kind:'person', id:person.id});
     }
     for (const edge of state.edges) {
       const a = positions.get('p:' + edge.parent).local, b = positions.get('p:' + edge.child).local;
       const mid = a.clone().lerp(b, 0.5).add(new THREE.Vector3(0, 0.25, 0));
-      add(0, edge.kind === 'biological' ? tube([a, mid, b], COLORS.bio, 0.03, 0.7) : dashed([a, mid, b], COLORS.adoptive));
+      add(0, edge.kind === 'biological' ? tube([a, mid, b], COLORS.bio, 0.03, 0.7) : dashed([a, mid, b], COLORS.adoptive), ['p:' + edge.parent, 'p:' + edge.child]);
     }
     for (const {left, right} of state.partners || []) {
       const a = positions.get('p:' + left).local, b = positions.get('p:' + right).local;
-      add(0, dashed([a, a.clone().lerp(b, 0.5).add(new THREE.Vector3(0, 0.35, 0)), b], COLORS.partner));
+      add(0, dashed([a, a.clone().lerp(b, 0.5).add(new THREE.Vector3(0, 0.35, 0)), b], COLORS.partner), ['p:' + left, 'p:' + right]);
     }
     for (const item of history) {
       const {local} = positions.get('o:' + item.id);
       const color = COLORS[categoryOf(item.condition)];
       const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.2), new THREE.MeshBasicMaterial({color}));
       gem.position.copy(local);
-      add(1, gem);
-      const glow = glowSprite(color, 0.9);
+      add(1, gem, ['o:' + item.id], {kind:'condition', id:item.condition});
+      const glow = glowSprite(color, 0.6);
       glow.position.copy(local);
-      add(1, glow);
+      add(1, glow, ['o:' + item.id]);
       const tag = label((item.onsetAge != null ? item.onsetAge + ' · ' : '') + (conditions.find(c => c.id === item.condition)?.label || item.condition), 'strata-node small');
       tag.position.copy(local).add(new THREE.Vector3(0, 0.05, 0.45));
-      add(1, tag);
+      add(1, tag, ['o:' + item.id], {kind:'condition', id:item.condition});
     }
     for (const item of conditions) {
       const {local} = positions.get('c:' + item.id);
@@ -261,18 +296,18 @@ export function mountStrata(host, initial) {
       const node = new THREE.Mesh(item.kind === 'disease' ? new THREE.SphereGeometry(0.17, 16, 12) : new THREE.IcosahedronGeometry(0.3),
         new THREE.MeshBasicMaterial({color, wireframe:item.kind !== 'disease'}));
       node.position.copy(local);
-      add(2, node);
+      add(2, node, ['c:' + item.id], {kind:'condition', id:item.id});
       if (item.kind !== 'disease' || recorded.has(item.id) || traced.has(item.id)) {
         const tag = label(item.label.replace('Hereditary breast and ovarian cancer syndrome', 'HBOC syndrome')
           .replace('Atherosclerotic cardiovascular disease', 'ASCVD'), 'strata-node small' + (traced.size && !traced.has(item.id) ? ' dim' : ''));
         tag.position.copy(local).add(new THREE.Vector3(0, 0.05, 0.42));
-        add(2, tag);
+        add(2, tag, ['c:' + item.id], {kind:'condition', id:item.id});
       }
       for (const link of item.links) {
         const target = positions.get('c:' + link.to);
         if (!target) continue;
         const mid = local.clone().lerp(target.local, 0.5).add(new THREE.Vector3(0, 0.6, 0));
-        add(2, tube([local, mid, target.local], COLORS.onto, link.type === 'IS_A' ? 0.03 : 0.018, 0.55));
+        add(2, tube([local, mid, target.local], COLORS.onto, link.type === 'IS_A' ? 0.03 : 0.018, 0.55), ['c:' + item.id, 'c:' + link.to]);
       }
     }
     for (const item of rules) {
@@ -280,24 +315,24 @@ export function mountStrata(host, initial) {
       const cascade = item.rule.tier === 'cascade';
       const node = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.18, 0.5), new THREE.MeshBasicMaterial({color:cascade ? COLORS.bio : COLORS.rule}));
       node.position.copy(local);
-      add(3, node);
+      add(3, node, ['r:' + item.rule.id], {kind:'rule', id:item.rule.id});
       const tag = label(SHORT_RULE[item.rule.id] || item.rule.id, 'strata-node small');
       tag.position.copy(local).add(new THREE.Vector3(0, 0.05, 0.5));
-      add(3, tag);
+      add(3, tag, ['r:' + item.rule.id], {kind:'rule', id:item.rule.id});
       for (const guideline of item.guidelines) {
         const target = positions.get('g:' + guideline.id).local;
-        add(3, tube([local, local.clone().lerp(target, 0.5).add(new THREE.Vector3(0, 0.3, 0)), target], COLORS.rule, 0.012, 0.35));
+        add(3, tube([local, local.clone().lerp(target, 0.5).add(new THREE.Vector3(0, 0.3, 0)), target], COLORS.rule, 0.012, 0.35), ['r:' + item.rule.id, 'g:' + guideline.id]);
       }
     }
     for (const item of guidelines) {
       const {local} = positions.get('g:' + item.id);
-      const node = glowSprite(COLORS.rule, 0.55);
+      const node = glowSprite(COLORS.rule, 0.5);
       node.position.copy(local);
-      add(3, node);
+      add(3, node, ['g:' + item.id], {kind:'guideline', id:item.id});
       if (cited.has(item.id)) {
         const tag = label(SHORT_GUIDE[item.id] || item.id, 'strata-node small');
         tag.position.copy(local).add(new THREE.Vector3(0, 0.05, 0.38));
-        add(3, tag);
+        add(3, tag, ['g:' + item.id], {kind:'guideline', id:item.id});
       }
     }
     rebuildBeams();
@@ -312,8 +347,10 @@ export function mountStrata(host, initial) {
     const segment = (from, to, color, opacity = 0.32) => {
       const a = worldOf(from), b = worldOf(to);
       if (!a || !b) return;
-      beams.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([a, b]),
-        new THREE.LineBasicMaterial({color, transparent:true, opacity})));
+      const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([a, b]),
+        new THREE.LineBasicMaterial({color, transparent:true, opacity}));
+      line.userData.ids = [from, to];
+      beams.add(line);
     };
     for (const item of data.state.observations || []) {
       if (item.privateRequest) continue;
@@ -335,7 +372,65 @@ export function mountStrata(host, initial) {
   function applySpread() {
     planes.forEach((plane, index) => { plane.position.y = SPREAD[index] * spread; });
     rebuildBeams();
+    applyFade();
+  }
+
+  // Emphasis: a focused layer stays bright and the others fade; while a signal is
+  // traced, only the nodes on its chain keep full strength.
+  let view = 'all';
+  function protagonists() {
+    const signal = data.signal;
+    const focus = new Set();
+    if (!signal?.evidence?.length) return focus;
+    focus.add('r:' + signal.id);
+    for (const item of signal.evidence) {
+      for (const id of item.ontology || []) focus.add('c:' + id);
+      if (item.observation) focus.add('o:' + item.observation);
+      if (item.relative) focus.add('p:' + item.relative);
+      for (const id of item.path || []) focus.add('p:' + id);
+    }
+    for (const guideline of (data.layers?.rules || []).find(entry => entry.rule.id === signal.id)?.guidelines || []) focus.add('g:' + guideline.id);
+    if (data.selected) focus.add('p:' + data.selected);
+    return focus;
+  }
+  function fade(object, factor) {
+    if (object.isCSS2DObject) {
+      object.element.style.opacity = String(factor);
+      object.element.classList.toggle('faded', factor < 0.5);
+      return;
+    }
+    object.traverse(node => {
+      const material = node.material;
+      if (!material) return;
+      if (material.userData.base === undefined) material.userData.base = material.opacity;
+      if (!material.transparent) { material.transparent = true; material.needsUpdate = true; }
+      material.opacity = material.userData.base * factor;
+    });
+  }
+  function applyFade() {
+    const focus = protagonists();
+    const strength = ids => !focus.size || !ids?.length || ids.every(id => focus.has(id)) ? 1 : 0.13;
+    planes.forEach((plane, index) => {
+      const layer = view === 'all' || view === index ? 1 : 0.12;
+      for (const object of plane.userData.chrome) fade(object, layer);
+      for (const child of plane.userData.content.children) fade(child, layer * strength(child.userData.ids));
+    });
+    for (const beam of beams.children) fade(beam, (view === 'all' ? 1 : 0.15) * strength(beam.userData.ids));
     render();
+  }
+  function setView(next) {
+    view = next === 'all' ? 'all' : Number(next);
+    for (const button of tools.querySelectorAll('[data-strata-view]')) button.setAttribute('aria-pressed', String(button.dataset.strataView === String(next)));
+    if (spread < 0.99) explode(true, false);
+    if (view === 'all') camTo(OVERVIEW.position, OVERVIEW.target);
+    else {
+      const y = SPREAD[view];
+      camTo([0, y + VIEW_DISTANCE[view] * 0.72, VIEW_DISTANCE[view]], [0, y, 0.4], 1.2);
+    }
+    applyFade();
+  }
+  function pick(detail) {
+    host.dispatchEvent(new CustomEvent('strata-pick', {bubbles:true, detail}));
   }
 
   // A pulse descends from the rule through the ontology and the history entry,
@@ -373,25 +468,45 @@ export function mountStrata(host, initial) {
     gsap.to(camera.position, {x:position[0], y:position[1], z:position[2], duration, ease:'power2.inOut', onUpdate:() => { controls.update(); render(); }});
     gsap.to(controls.target, {x:target[0], y:target[1], z:target[2], duration, ease:'power2.inOut'});
   }
-  function explode(open) {
-    tools.querySelector('[data-strata-action="toggle"]').textContent = open ? 'Collapse layers' : 'Reveal layers';
+  function explode(open, moveCamera = true) {
     const to = open ? 1 : 0;
     if (reduced()) { spread = to; applySpread(); runTrace(); }
     else gsap.to({value:spread}, {value:to, duration:1.5, ease:'power3.inOut', onUpdate() { spread = this.targets()[0].value; applySpread(); }, onComplete:runTrace});
-    camTo(open ? [19, 6, 28] : [0, 26, 0.01], open ? [0, -9.2, 0] : [0, 0, 0]);
+    if (moveCamera) camTo(open ? OVERVIEW.position : [0, 26, 0.01], open ? OVERVIEW.target : [0, 0, 0]);
   }
 
   tools.addEventListener('click', event => {
-    const action = event.target.closest('[data-strata-action]')?.dataset.strataAction;
-    if (action === 'toggle') explode(spread < 0.5);
-    if (action === 'reset') { explode(true); }
+    const viewButton = event.target.closest('[data-strata-view]');
+    if (viewButton) setView(viewButton.dataset.strataView);
+    if (event.target.closest('[data-strata-action="reset"]')) setView('all');
   });
+  // Any node can be clicked: people select, everything else opens its explanation.
   const raycaster = new THREE.Raycaster();
-  renderer.domElement.addEventListener('click', event => {
+  const pointer = new THREE.Vector2();
+  function hitAt(event) {
     const box = renderer.domElement.getBoundingClientRect();
-    raycaster.setFromCamera(new THREE.Vector2(((event.clientX - box.left) / box.width) * 2 - 1, -((event.clientY - box.top) / box.height) * 2 + 1), camera);
-    const hit = raycaster.intersectObjects(planes[0].userData.content.children, false).find(item => item.object.userData.person);
-    if (hit) host.closest('.stage')?.querySelector(`[data-action="person"][data-id="${CSS.escape(hit.object.userData.person)}"]`)?.click();
+    pointer.set(((event.clientX - box.left) / box.width) * 2 - 1, -((event.clientY - box.top) / box.height) * 2 + 1);
+    raycaster.setFromCamera(pointer, camera);
+    const targets = planes.filter((plane, index) => view === 'all' || view === index).flatMap(plane => plane.userData.content.children.filter(child => child.userData.pick));
+    return raycaster.intersectObjects(targets, false)[0]?.object.userData.pick ?? null;
+  }
+  let down = null, hoverFrame = 0;
+  renderer.domElement.addEventListener('pointerdown', event => { down = [event.clientX, event.clientY]; });
+  renderer.domElement.addEventListener('click', event => {
+    if (down && Math.hypot(event.clientX - down[0], event.clientY - down[1]) > 6) return;
+    const target = hitAt(event);
+    if (target) choose(target);
+  });
+  function choose(target) {
+    if (target.kind === 'person') host.closest('.stage')?.querySelector(`[data-action="person"][data-id="${CSS.escape(target.id)}"]`)?.click();
+    else pick(target);
+  }
+  renderer.domElement.addEventListener('pointermove', event => {
+    if (event.buttons || hoverFrame) return;
+    hoverFrame = requestAnimationFrame(() => {
+      hoverFrame = 0;
+      renderer.domElement.style.cursor = hitAt(event) ? 'pointer' : '';
+    });
   });
   const resize = () => {
     const {width, height} = host.getBoundingClientRect();
@@ -421,6 +536,7 @@ export function mountStrata(host, initial) {
       data = next;
       build();
       applySpread();
+      applyFade();
       const id = next.signal?.id ?? null;
       if (id && id !== lastSignal) runTrace();
       lastSignal = id;

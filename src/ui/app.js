@@ -13,6 +13,7 @@ import { cut, intro, leak, pulseRoute, stop as stopPulse, traceSignal } from './
 import { renderHousehold, renderPublication, renderTerritory } from './territory-view.js';
 import { renderHome, renderTreeEditor } from './tree-editor.js';
 import { conditionValues, filterConditions, localMatches, renderConditionEditor } from './condition-editor.js';
+import { renderLearn } from './learn-view.js';
 
 const screenTitles = {home:'Home', family:'Family network', visit:'Clinical visit', household:'Household log', territory:'Community network'};
 const treeForms = ['create-tree','add-relative','link-people','edit-history','edit-person','edit-parent'];
@@ -43,6 +44,7 @@ export function mountApp({ family, territory, household }) {
   let extensionEl = null;
   // The condition form and the generic confirmation share the dialog.
   let conditionTarget = {person:null, observation:null}, pending = null, searchTimer = 0;
+  let learnKey = null, learnReturn = 'person';
   app.innerHTML = `<header class="masthead"><div class="mast-inner">
     <button class="menu-button" type="button" data-action="menu" aria-expanded="false" aria-controls="app-drawer" aria-label="Open menu">${icon('bars',20)}</button>
     <a class="brand" href="#home" data-nav="home" aria-label="Ramas home">${mark}<span>Ramas</span></a>
@@ -166,7 +168,7 @@ export function mountApp({ family, territory, household }) {
         content = renderFamily(familyData,selectedPerson,routeIndex,{
           mode:stageMode, signals:signalView, activeSignal:signal?.id ?? null,
           evidence:signal && signal.verdict !== 'no_signal' ? signal.evidence : [], naive:naiveView, kinshipMeta,
-          tab:panelTab, openSignals, quietOpen, legendOpen, cypherOpen, peopleFilter, focus:focusMode, railOpen, sheet,
+          tab:panelTab, learn:panelTab==='learn' && learnKey ? renderLearn(learnKey) : null, openSignals, quietOpen, legendOpen, cypherOpen, peopleFilter, focus:focusMode, railOpen, sheet,
           offline:familyData.persistence === 'memory' ? 'Temporary session' : offlineReady ? 'Ready to open offline.' : offlineFailed ? 'Offline reload unavailable' : '',
         });
         component = 'ramas-sharing';
@@ -333,6 +335,11 @@ export function mountApp({ family, territory, household }) {
     openNodeMenu(node.dataset.id, event.clientX, event.clientY);
   });
   work.addEventListener('node-menu', event => openNodeMenu(event.detail.id, event.detail.x, event.detail.y));
+  // A click on a node in the 3D layers opens its explanation in the panel.
+  work.addEventListener('strata-pick', event => {
+    const {kind, id} = event.detail;
+    showLearn(kind + ':' + id);
+  });
   work.addEventListener('pointermove', event => {
     if (connectMode) ghostLine(work.querySelector('svg.genealogy'), connectMode.from, event);
   });
@@ -349,7 +356,15 @@ export function mountApp({ family, territory, household }) {
   });
   // Filled in by the guided tour and the explanations panel.
   function startTour() { announce('The guided tour is loading.'); }
-  function showLearn(id) { announce('Details for ' + id + ' are coming.'); }
+  function showLearn(key) {
+    if (!key) return;
+    if (panelTab !== 'learn') learnReturn = panelTab;
+    learnKey = key; panelTab = 'learn';
+    if (sheet === 'min') sheet = 'half';
+    paint();
+    const panel = work.querySelector('[data-panel-body]');
+    if (panel) { panel.scrollTop = 0; panel.querySelector('.learn-back')?.focus({preventScroll:true}); }
+  }
   async function loadFamily() {
     if (familyLoading) return;
     familyError='';familyLoading=true;
@@ -615,6 +630,7 @@ export function mountApp({ family, territory, household }) {
     if(action==='new-tree'){showModal('create-tree','new-tree');return;}
     if(action==='open-tree-id'){await perform(async()=>showTree(await family.openTree(id)));return;}
     if(action==='learn'){showLearn(id);return;}
+    if(action==='learn-back'){panelTab=learnReturn;learnKey=null;paint();work.querySelector(`#tab-${panelTab}`)?.focus();return;}
     if(action==='add-condition'){conditionTarget={person:id||selectedPerson,observation:null};showModal('condition','add-condition');return;}
     if(action==='edit-condition'){
       const entry=familyData.observations.find(item=>item.id===id);
