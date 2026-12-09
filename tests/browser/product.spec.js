@@ -5,7 +5,9 @@ const fitsScreen = page => page.evaluate(() => document.documentElement.scrollWi
 test('a new family can correct a relationship, withdraw ineligible outreach and reopen offline', async ({page,context}) => {
   await page.setViewportSize({width:390,height:844});
   await page.goto('/');
-  await expect(page.getByRole('heading', {level:1})).toContainText('family history');
+  await expect(page.getByRole('heading', {level:1})).toHaveText('Who should hear from Rosa?');
+  await expect(page.locator('.home-actions .primary-button')).toHaveText('Explore Rosa’s example');
+  await expect(page.getByRole('region', {name:'Public health view'}).getByRole('link', {name:/Community map/})).toBeVisible();
   expect(await fitsScreen(page)).toBe(true);
   await page.getByRole('button', {name:'Create a family tree'}).click();
   const modal = page.getByRole('dialog');

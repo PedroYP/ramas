@@ -12,23 +12,28 @@ function examplePedigree() {
 export function renderHome(state, familyError) {
   const personal = state?.hasPersonal;
   return `<section class="home-intro" aria-labelledby="home-title">
-    <div><span class="eyebrow"><i></i> Family health workspace</span>
-      <h1 id="home-title">A clearer picture of your <em>family history.</em></h1>
-      <p>Connect relatives, record what you know and choose what to take to your next appointment.</p>
-      <div class="home-actions"><button class="primary-button" data-action="open-tree" ${state?'':'disabled'}>${personal?'Open my tree':'Create a family tree'} ${icon('arrow',17)}</button>
-      ${state ? `<span class="storage-status">${icon('lock',14)} ${state.persistence === 'memory' ? 'Temporary session' : 'Stored on this device'}</span>` : ''}</div>
+    <div><span class="eyebrow"><i></i> Family health history</span>
+      <h1 id="home-title">Who should hear <em>from Rosa?</em></h1>
+      <p>Rosa has an inherited condition. A naive search reaches her partner Luis through their daughter.
+        Ramas follows biological ancestry to her niece Ana. Rosa chooses whom to tell.</p>
+      <div class="home-actions">
+        <button class="primary-button" data-action="open-demo" ${state?'':'disabled'}>Explore Rosa’s example ${icon('arrow',17)}</button>
+        <button class="secondary-button" data-action="open-tree" ${state?'':'disabled'}>${personal?'Open my tree':'Create a family tree'}</button>
+      </div>
       ${!state && !familyError?'<p class="micro" role="status">Opening local storage…</p>':''}
       ${familyError?`<p class="error-message" role="alert">${e(familyError)} <button class="text-button" data-action="retry-family">Try again</button></p>`:''}
     </div>
     <aside class="home-example"><div class="home-example-top"><span class="section-label">${icon('book',14)} Guided example</span><strong>Rosa’s family</strong></div>
-      ${examplePedigree()}<button class="example-link" data-action="open-demo" ${state?'':'disabled'}>Explore Rosa’s example ${icon('arrow',16)}</button>
+      ${examplePedigree()}<a class="example-link" href="#visit" data-nav="visit">Prepare for a clinical visit ${icon('arrow',16)}</a>
     </aside>
   </section>
-  <div class="home-destinations">
-    ${[['visit','book','Clinical visit','Prepare a patient-controlled summary of the family history for a clinician.'],
-       ['household','home','Household log','Record wellbeing and symptoms and review the household’s weekly counts.'],
-       ['territory','map','Community map','Follow the connections between weekly health signals and shared places.']].map(([id,symbol,label,copy])=>`<a class="home-card panel" href="#${id}" data-nav="${id}"><span class="line-icon">${icon(symbol,20)}</span><h2>${label}</h2><p>${copy}</p><span class="home-card-arrow">${icon('arrow',18)}</span></a>`).join('')}
-  </div>`;
+  <section aria-labelledby="public-health-title">
+    <h2 class="section-label" id="public-health-title">Public health view</h2>
+    <div class="home-destinations">
+      ${[['household','home','Household log','Record symptoms on this device and review the household’s weekly counts.'],
+         ['territory','map','Community map','See why two sectors with a fever signal lead to the same market.']].map(([id,symbol,label,copy])=>`<a class="home-card panel" href="#${id}" data-nav="${id}"><span class="line-icon">${icon(symbol,20)}</span><h3>${label}</h3><p>${copy}</p><span class="home-card-arrow">${icon('arrow',18)}</span></a>`).join('')}
+    </div>
+  </section>`;
 }
 
 function personOptions(people, selected) {
