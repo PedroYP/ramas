@@ -255,3 +255,92 @@ body.immersive .site-footer {display:none}
 .panel-body .care-panel[open] > summary {border-bottom:1px solid var(--rim)}
 .panel-body .care-panel > :not(summary) {margin-inline:14px}
 .panel-body .care-feedback:empty {display:none}
+
+/* Forms: person, tree and health condition */
+dialog .tree-fields, dialog .condition-form {display:grid; gap:12px}
+dialog label {display:grid; gap:6px; font-size:13px; font-weight:600; color:#dcefe7}
+dialog input, dialog select {min-height:40px; padding:8px 10px; font-weight:450}
+dialog .field-note, dialog small.field-note {font-size:11.5px; font-weight:450; color:var(--dim); line-height:1.45; margin:0}
+.form-step {margin:6px 0 0; font:600 12px/1 "DM Sans Variable",system-ui,sans-serif; letter-spacing:.12em; text-transform:uppercase; color:#7fe8c9}
+.two-fields {display:grid; grid-template-columns:1fr 1fr; gap:10px; align-items:end}
+.relation-sentence {display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:10px; border:1px solid var(--rim); border-radius:12px; background:#0b1813; font-size:13px}
+.relation-sentence label {display:block}
+.relation-sentence select {min-width:150px}
+.profile-more {border:1px solid var(--rim); border-radius:12px; padding:0 12px; background:#07110e}
+.profile-more summary {cursor:pointer; padding:11px 0; font-size:13px; font-weight:600; color:#8fe9d6}
+.profile-more[open] {padding-bottom:12px}
+.profile-more > * + * {margin-top:10px}
+.ancestry-field, .source-choices, .condition-group {border:0; padding:0; margin:0; min-width:0}
+.ancestry-field legend, .source-choices legend, .condition-group legend {font-size:12.5px; font-weight:650; color:#dcefe7; margin-bottom:6px; padding:0}
+.chip-checks, .condition-chips {display:flex; flex-wrap:wrap; gap:6px}
+.chip-checks label, .condition-chip {display:inline-flex !important; grid-template-columns:none; align-items:center; gap:7px; padding:7px 11px; border-radius:999px; border:1px solid var(--rim2); background:#0b1813; font-size:12px !important; font-weight:500 !important; cursor:pointer}
+.chip-checks input, .condition-chip input {position:absolute; opacity:0; pointer-events:none}
+.chip-checks label:has(input:checked), .condition-chip:has(input:checked) {border-color:var(--bio); background:#0f2a22; color:#fff; box-shadow:0 0 0 1px #2ef2d055}
+.chip-checks label:has(input:focus-visible), .condition-chip:has(input:focus-visible) {outline:3px solid var(--rule); outline-offset:2px}
+.condition-chip[hidden], .condition-group[hidden] {display:none !important}
+.condition-groups {display:grid; gap:12px; max-height:min(38vh, 320px); overflow:auto; padding-right:4px}
+.unknown-age {align-self:end; display:flex !important; align-items:center; gap:8px; min-height:40px}
+.source-choices {display:grid; gap:6px}
+.source-choices label {display:flex !important; gap:10px; align-items:flex-start; padding:9px 11px; border:1px solid var(--rim); border-radius:10px; cursor:pointer}
+.source-choices label:has(input:checked) {border-color:var(--bio); background:#0f2a22}
+.source-choices label span {display:grid; gap:2px}
+.source-choices small {font-weight:450; color:var(--dim)}
+.source-choices input {min-height:0; margin-top:3px}
+dialog .care-check {display:flex; align-items:center; gap:8px; font-weight:500}
+dialog .care-check input {min-height:0}
+.primary-button.danger {background:#ff4d6d; color:#1a0006}
+@media (max-width:560px) {
+  .two-fields {grid-template-columns:1fr}
+  dialog {width:calc(100vw - 16px); max-height:calc(100dvh - 16px)}
+}
+.condition-groups.searching {display:flex; flex-wrap:wrap; gap:6px; align-content:flex-start}
+.condition-groups.searching .condition-group, .condition-groups.searching .condition-chips {display:contents}
+.condition-groups.searching legend {display:none}
+.condition-chip.best {border-color:var(--signal); box-shadow:0 0 0 1px #b6ff3b44}
+.condition-chip.best::after {content:"Best match · Enter"; font-size:10px; color:var(--signal); margin-left:4px}
+
+/* Node menu and connect mode */
+.node-menu {position:fixed; z-index:30; width:250px; max-height:calc(100dvh - 16px); overflow:auto; padding:6px; border-radius:14px; border:1px solid var(--rim2); background:#07110ef2; backdrop-filter:blur(12px); box-shadow:0 24px 70px #000c; animation:menuIn .14s ease-out}
+@keyframes menuIn {from {opacity:0; transform:translateY(-4px) scale(.98)}}
+.node-menu[hidden] {display:none}
+.node-menu-head {padding:8px 10px 6px; display:grid}
+.node-menu-head b {font:20px Georgia,serif; color:#f2fbf7}
+.node-menu-head small {color:var(--dim); font-size:11px}
+.node-menu-group {display:grid; padding:4px 0; border-top:1px solid var(--rim)}
+.node-menu-label {padding:6px 10px 3px; font-size:10.5px; letter-spacing:.1em; text-transform:uppercase; color:#7fe8c9}
+.node-menu [role=menuitem] {display:flex; gap:9px; align-items:center; text-align:left; padding:8px 10px; border:0; border-radius:8px; background:transparent; color:var(--text); font-size:13px}
+.node-menu [role=menuitem]:hover, .node-menu [role=menuitem]:focus-visible {background:#0f2a22; outline:none; color:#fff}
+.node-menu .danger-item {color:#ff9aae}
+.connect-bar {position:fixed; z-index:25; left:50%; top:70px; transform:translateX(-50%); display:flex; gap:12px; align-items:center; padding:10px 12px 10px 16px; border-radius:999px; background:#0f2a22; border:1px solid var(--bio); color:#e6f4ee; font-size:13px; box-shadow:0 0 30px #2ef2d044}
+.connect-bar[hidden] {display:none}
+.connect-bar kbd {font:11px ui-monospace,monospace; padding:1px 5px; border:1px solid var(--rim2); border-radius:4px; margin-left:4px}
+body.connecting .genealogy .person-node {cursor:crosshair}
+.ghost-link {stroke:var(--bio); stroke-width:2; stroke-dasharray:6 5; pointer-events:none; opacity:.8}
+
+/* Remaining light surfaces from the first theme */
+.skip-link {background:#0f2a22; color:#fff}
+.line-icon {background:#0f211a; border-color:var(--rim2); color:var(--bio)}
+.count-label {background:#0f211a; border-color:var(--rim); color:var(--dim)}
+.graph-canvas {background-color:#06100c; background-image:radial-gradient(#1b382e 0.75px, transparent .9px)}
+.swipe-hint {background:#06100c; color:var(--dim)}
+.segment button {color:var(--dim)}
+.segment button:hover:not(.selected) {background:#0f211a}
+.route-picker button:hover:not([aria-pressed=true]) {background:#0f211a}
+.secondary-button:hover, .secondary-button:focus-visible {background:#0f211a; color:#fff}
+.light-button:hover {filter:brightness(1.08)}
+.error-message {background:#3a0d18; color:#ffc2ce; border:1px solid #ff4d6d55}
+.territory-canvas {background:#06100c}
+.map-note {background:#050a08d9; color:var(--dim)}
+.symptoms button:not(.text-button) {background:#0b1813; color:var(--text); border-color:var(--rim2)}
+.personal-log-card .log-callout {background:#0f211a; border-left-color:var(--bio)}
+.log-counts {background:#0b1813; border-color:var(--rim)}
+.care-panel :is(select,input:not([type=checkbox]),textarea), .access-row input {background:#07110e; color:var(--text); border-color:var(--rim2)}
+@media screen {
+  .visit-paper {background:#0b1813; border-top-color:var(--bio); box-shadow:0 8px 30px #0008; color:var(--text)}
+}
+/* Community map in the dark theme (the map itself was already dark) */
+.atlas-index {background:#0b1813; color:var(--text); border-top-color:var(--rim)}
+.atlas-index button {background:#07110e; border-color:var(--rim); color:var(--text)}
+.atlas-index button[aria-pressed=true] {border-color:var(--bio)}
+.atlas-reporting select, .scenario-form select {background:#07110e; color:var(--text); border-color:var(--rim2)}
+.tree-fields input, .tree-fields select, .log-household-bar select, .log-date input, .household-inline input {background:#07110e; color:var(--text); border-color:var(--rim2)}

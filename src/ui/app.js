@@ -8,9 +8,11 @@ import { activeRoute, renderConsent, renderFamily, renderNotice } from './family
 import { conditionLabel } from '../family/catalog.js';
 import { conditionsOf, roleOf, statusOf } from './stage/graph-stage.js';
 import { attachNodeCards } from './stage/node-card.js';
+import { ghostLine, placeMenu, renderNodeMenu } from './stage/context-menu.js';
 import { cut, intro, leak, pulseRoute, stop as stopPulse, traceSignal } from './stage/pulse.js';
 import { renderHousehold, renderPublication, renderTerritory } from './territory-view.js';
 import { renderHome, renderTreeEditor } from './tree-editor.js';
+import { conditionValues, filterConditions, localMatches, renderConditionEditor } from './condition-editor.js';
 
 const screenTitles = {home:'Home', family:'Family network', visit:'Clinical visit', household:'Household log', territory:'Community network'};
 const treeForms = ['create-tree','add-relative','link-people','edit-history','edit-person','edit-parent'];
@@ -39,6 +41,8 @@ export function mountApp({ family, territory, household }) {
   let panelTab = 'person', openSignals = new Set(), quietOpen = false, legendOpen = false, cypherOpen = false;
   let peopleFilter = '', focusMode = true, railOpen = false, sheet = 'half', menuOpen = false;
   let extensionEl = null;
+  // The condition form and the generic confirmation share the dialog.
+  let conditionTarget = {person:null, observation:null}, pending = null, searchTimer = 0;
   app.innerHTML = `<header class="masthead"><div class="mast-inner">
     <button class="menu-button" type="button" data-action="menu" aria-expanded="false" aria-controls="app-drawer" aria-label="Open menu">${icon('bars',20)}</button>
     <a class="brand" href="#home" data-nav="home" aria-label="Ramas home">${mark}<span>Ramas</span></a>
@@ -288,7 +292,61 @@ export function mountApp({ family, territory, household }) {
       ${counted.length ? `<p class="card-why">Counted in ${e(signalView.subject===id?'':((familyData.people.find(p=>p.id===signalView.subject)?.name||'')+'’s '))}${counted.map(signal=>e(signal.label.toLowerCase())).join('; ')}.</p>` : ''}
       ${excluded?.reason && id!==familyData.profile ? `<p class="card-why">${e(excluded.reason)}</p>` : ''}`;
   }
-  attachNodeCards(work, describePerson);
+  const nodeCards = attachNodeCards(work, describePerson);
+  // Node menu and connect mode.
+  const nodeMenu = document.createElement('div');
+  nodeMenu.className = 'node-menu'; nodeMenu.setAttribute('role','menu'); nodeMenu.hidden = true;
+  const connectBar = document.createElement('div');
+  connectBar.className = 'connect-bar'; connectBar.setAttribute('role','status'); connectBar.hidden = true;
+  app.append(nodeMenu, connectBar);
+  let connectMode = null, menuFor = null;
+  function openNodeMenu(id, x, y) {
+    if (screen !== 'family' || !familyData || stageMode === 'strata') return;
+    nodeCards?.hide();
+    menuFor = id;
+    nodeMenu.innerHTML = renderNodeMenu(familyData, id);
+    nodeMenu.setAttribute('aria-label', 'Actions for ' + (familyData.people.find(item=>item.id===id)?.name ?? 'this person'));
+    nodeMenu.hidden = false;
+    placeMenu(nodeMenu, x, y);
+    nodeMenu.querySelector('[role=menuitem]')?.focus();
+  }
+  function closeNodeMenu(returnFocus) {
+    if (nodeMenu.hidden) return;
+    nodeMenu.hidden = true;
+    if (returnFocus && menuFor) work.querySelector(`.person-node[data-id="${CSS.escape(menuFor)}"]`)?.focus();
+  }
+  function setConnect(mode) {
+    connectMode = mode;
+    work.querySelector('.ghost-link')?.remove();
+    document.body.classList.toggle('connecting', Boolean(mode));
+    connectBar.hidden = !mode;
+    if (!mode) return;
+    const name = familyData.people.find(item=>item.id===mode.from)?.name ?? '';
+    const text = {parent:`Click the person ${name} is a parent of.`, child:`Click the person who is ${name}’s parent.`, partner:`Click ${name}’s partner.`}[mode.relation];
+    connectBar.innerHTML = `${icon('route',15)}<span>${e(text)}</span><button class="secondary-button" data-action="connect-cancel">Cancel <kbd>Esc</kbd></button>`;
+    announce(text);
+  }
+  work.addEventListener('contextmenu', event => {
+    const node = event.target.closest?.('.person-node');
+    if (!node) return;
+    event.preventDefault();
+    openNodeMenu(node.dataset.id, event.clientX, event.clientY);
+  });
+  work.addEventListener('node-menu', event => openNodeMenu(event.detail.id, event.detail.x, event.detail.y));
+  work.addEventListener('pointermove', event => {
+    if (connectMode) ghostLine(work.querySelector('svg.genealogy'), connectMode.from, event);
+  });
+  nodeMenu.addEventListener('keydown', event => {
+    const items = [...nodeMenu.querySelectorAll('[role=menuitem]')];
+    const index = items.indexOf(document.activeElement);
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      items[(index + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus();
+    }
+    if (event.key === 'Home') { event.preventDefault(); items[0]?.focus(); }
+    if (event.key === 'End') { event.preventDefault(); items.at(-1)?.focus(); }
+    if (event.key === 'Escape' || event.key === 'Tab') { event.preventDefault(); event.stopPropagation(); closeNodeMenu(true); }
+  });
   // Filled in by the guided tour and the explanations panel.
   function startTour() { announce('The guided tour is loading.'); }
   function showLearn(id) { announce('Details for ' + id + ' are coming.'); }
@@ -332,6 +390,9 @@ export function mountApp({ family, territory, household }) {
     if(type==='consent') body.innerHTML=renderConsent(familyData,wording);
     if(type==='publication') body.innerHTML=renderPublication(publication);
     if(treeForms.includes(type)) body.innerHTML=renderTreeEditor(type,familyData,selectedPerson);
+    if(type==='condition') body.innerHTML=renderConditionEditor(familyData,conditionTarget.person,conditionTarget.observation);
+    if(type==='confirm') body.innerHTML=`<span class="section-label">${icon('info',15)} Please confirm</span><h2 id="dialog-title">${e(pending.title)}</h2><p>${e(pending.text)}</p>
+      <div class="dialog-actions"><button class="secondary-button" data-action="close-dialog">Cancel</button><button class="primary-button danger" data-action="confirm-ok">${e(pending.label)}</button></div>`;
     if(type==='reset') body.innerHTML=`<span class="section-label">${icon('refresh',15)} Family case</span><h2 id="dialog-title">Reset this case?</h2><p>This restores Ana’s biological link and withdraws notices from this synthetic family case. Your household log is kept.</p><div class="dialog-actions"><button class="secondary-button" data-action="close-dialog">Cancel</button><button class="primary-button" data-action="confirm-reset">Reset case</button></div>`;
     if(type==='inbox') {
       const name=familyData.people.find(p=>p.id===inboxOwner)?.name || '';
@@ -342,7 +403,7 @@ export function mountApp({ family, territory, household }) {
     }
     if (!dialog.open) dialog.showModal();
     else dialog.querySelector('.dialog-x')?.focus();
-    if(treeForms.includes(type)) body.querySelector('input, select')?.focus();
+    if(treeForms.includes(type) || type==='condition') body.querySelector('input, select')?.focus();
   }
   dialog.addEventListener('close',()=>{ modal=''; restoreFocus([modalTrigger,undefined,undefined],work); });
   dialog.addEventListener('click',event=>{
@@ -357,6 +418,11 @@ export function mountApp({ family, territory, household }) {
         wording=selected.value;
         body.querySelector('[data-notice-preview]').innerHTML=renderNotice(selected.notice,'Notice preview');
       }
+    }
+    if (event.target.name === 'ageUnknown') {
+      const age=event.target.form.elements.onsetAge;
+      age.disabled=event.target.checked;
+      if(event.target.checked) age.value='';
     }
     if (event.target.name === 'edge' && event.target.form?.dataset.form === 'edit-parent') {
       event.target.form.elements.kind.value = event.target.selectedOptions[0].dataset.kind;
@@ -388,14 +454,41 @@ export function mountApp({ family, territory, household }) {
   },true);
   app.addEventListener('input',event=>{
     if(event.target.name==='people-filter'){peopleFilter=event.target.value;paint();}
+    if(event.target.name==='condition-search'){
+      const form=event.target.form, term=event.target.value;
+      clearTimeout(searchTimer);
+      searchTimer=setTimeout(async()=>{
+        let results;
+        try { results=await family.searchConditions(term); }
+        catch { results=localMatches(form,term); }
+        if(!results.length && term.trim()) results=localMatches(form,term);
+        if(form.isConnected && form.elements['condition-search'].value===term) filterConditions(form,results,term);
+      },140);
+    }
   });
   document.addEventListener('keydown',event=>{
     if(event.key!=='Escape' || dialog.open) return;
+    if(connectMode){setConnect(null);return;}
     if(menuOpen){setMenu(false);return;}
     if(railOpen){railOpen=false;paint();return;}
     if(screen==='family' && focusMode && !event.target.closest?.('input,select,textarea')){focusMode=false;paint();}
   });
   app.addEventListener('keydown',event=>{
+    const focusedNode=event.target.closest?.('.person-node');
+    if(focusedNode && (event.key==='ContextMenu' || (event.key==='F10' && event.shiftKey))) {
+      event.preventDefault();
+      const box=focusedNode.getBoundingClientRect();
+      openNodeMenu(focusedNode.dataset.id, box.right, box.top);
+      return;
+    }
+    if(event.key==='Enter' && event.target.name==='condition-search') {
+      event.preventDefault();
+      const form=event.target.form;
+      const first=form.querySelector(`[data-condition-chip="${CSS.escape(form.dataset.best||'')}"]`) ?? [...form.querySelectorAll('[data-condition-chip]')].find(chip=>!chip.hidden);
+      first?.querySelector('input').click();
+      first?.querySelector('input').focus();
+      return;
+    }
     const g=event.target.closest?.('g[data-action]');
     if(g && (event.key==='Enter'||event.key===' ')) {
       event.preventDefault();
@@ -429,6 +522,17 @@ export function mountApp({ family, territory, household }) {
   }
   app.addEventListener('submit',event=>{
     const form=event.target.closest('form[data-form]');
+    if(form?.dataset.form==='condition') {
+      event.preventDefault();
+      const values=conditionValues(form);
+      if(!values.condition){announceError('Choose a condition from the list.');return;}
+      void perform(async()=>{
+        showTree(await family.saveObservation(values), values.personId);
+        panelTab='health';
+        announce('Health history updated.');
+      });
+      return;
+    }
     if(!form || !treeForms.includes(form.dataset.form)) return;
     event.preventDefault();
     if(busy) return;
@@ -449,7 +553,7 @@ export function mountApp({ family, territory, household }) {
         case 'edit-history':
           result=await family.setEvidence(values.evidence, values.condition);break;
         case 'edit-person':
-          result=await family.updatePerson({id:selectedPerson,name:values.name,sex:values.sex});break;
+          result=await family.updatePerson({...values,id:selectedPerson});break;
         case 'edit-parent': {
           const [parent,child] = JSON.parse(values.edge);
           result=await family.updateParentLink({parent,child,kind:values.kind});break;
@@ -468,6 +572,7 @@ export function mountApp({ family, territory, household }) {
       else location.hash=nav.dataset.nav;
       return;
     }
+    if(!nodeMenu.hidden && !nodeMenu.contains(event.target)) closeNodeMenu(false);
     const control=event.target.closest?.('[data-action]');
     if(!control || control.disabled)return;
     const {action,id,value}=control.dataset;
@@ -482,6 +587,20 @@ export function mountApp({ family, territory, household }) {
       await perform(async()=>showTree(await family.openTree('demo')));
       return;
     }
+    if(nodeMenu.contains(control)) closeNodeMenu(false);
+    if(action==='node-add'){
+      selectedPerson=id;
+      showModal('add-relative','add-relative');
+      const form=body.querySelector('form');
+      form.elements.relativeTo.value=id;
+      form.elements.relation.value=control.dataset.relation;
+      form.elements.relation.dispatchEvent(new Event('change',{bubbles:true}));
+      if(control.dataset.sex) form.elements.sex.value=control.dataset.sex;
+      form.elements.name.focus();
+      return;
+    }
+    if(action==='connect-start'){selectedPerson=id;setConnect({from:id,relation:control.dataset.relation});return;}
+    if(action==='connect-cancel'){setConnect(null);return;}
     if(action==='menu'){setMenu(!menuOpen);return;}
     if(action==='menu-close'){setMenu(false);return;}
     if(action==='tour'){if(menuOpen) setMenu(false);startTour();return;}
@@ -496,13 +615,47 @@ export function mountApp({ family, territory, household }) {
     if(action==='new-tree'){showModal('create-tree','new-tree');return;}
     if(action==='open-tree-id'){await perform(async()=>showTree(await family.openTree(id)));return;}
     if(action==='learn'){showLearn(id);return;}
+    if(action==='add-condition'){conditionTarget={person:id||selectedPerson,observation:null};showModal('condition','add-condition');return;}
+    if(action==='edit-condition'){
+      const entry=familyData.observations.find(item=>item.id===id);
+      if(entry){conditionTarget={person:entry.personId,observation:id};showModal('condition','edit-condition');}
+      return;
+    }
+    if(action==='remove-condition'){
+      const entry=familyData.observations.find(item=>item.id===id);
+      const name=familyData.people.find(item=>item.id===entry?.personId)?.name;
+      if(!entry) return;
+      pending={title:`Remove ${conditionLabel(entry.condition).toLowerCase()} from ${name}’s history?`,
+        text:'Signals that relied on it are recalculated. You can add it again at any time.', label:'Remove condition',
+        run:async()=>{showTree(await family.removeObservation(id),entry.personId);panelTab='health';announce('Condition removed.');}};
+      showModal('confirm','remove-condition');return;
+    }
+    if(action==='remove-person'){
+      const person=familyData.people.find(item=>item.id===(id||selectedPerson));
+      if(!person) return;
+      pending={title:`Remove ${person.name} from this tree?`,
+        text:'Their health history and family links are deleted from this device, and any notice sent to them is withdrawn. Their relatives stay in the tree.',
+        label:'Remove person', run:async()=>{showTree(await family.removePerson(person.id),familyData.profile);announce(person.name+' was removed.');}};
+      showModal('confirm','remove-person');return;
+    }
+    if(action==='confirm-ok' && pending){const job=pending;pending=null;await perform(job.run);return;}
     if(treeForms.includes(action)) {
-      if(action==='add-relative' && id) selectedPerson=id;
+      if(id && familyData?.people.some(person=>person.id===id)) selectedPerson=id;
       showModal(action,action);
       return;
     }
     if(action==='retry-family'){void loadFamily();return;}
     if(action==='retry-territory'){void loadTerritory();return;}
+    if(action==='person' && connectMode){
+      if(id===connectMode.from) return;
+      const mode=connectMode;
+      setConnect(null);
+      await perform(async()=>{
+        showTree(await family.linkPeople({personId:mode.from, relation:mode.relation, relativeTo:id, kind:'biological'}), mode.from);
+        announce('Relationship added.');
+      });
+      return;
+    }
     if(action==='person'){
       if(selectedPerson !== id) { routeIndex=null; activeSignal=null; }
       focusMode=true; railOpen=false;

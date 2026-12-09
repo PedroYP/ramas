@@ -1,5 +1,5 @@
 // Details for a person in the graph: a hover card with a mouse, a card on
-// keyboard focus, and on touch a bottom sheet after a tap or a long press.
+// keyboard focus. On touch, a long press opens the node menu instead.
 export function attachNodeCards(root, describe) {
   const card = document.createElement('div');
   card.className = 'node-card';
@@ -51,21 +51,16 @@ export function attachNodeCards(root, describe) {
   root.addEventListener('pointerdown', event => {
     lastPointer = event.pointerType;
     const node = nodeOf(event.target);
-    if (event.pointerType === 'touch' && node) press = setTimeout(() => show(node, true), 450);
+    // A long press opens the same menu as a right click.
+    if (event.pointerType === 'touch' && node) press = setTimeout(() => {
+      press = null;
+      root.dispatchEvent(new CustomEvent('node-menu', {detail:{id:node.dataset.id, x:event.clientX, y:event.clientY}}));
+    }, 500);
   });
   for (const type of ['pointerup', 'pointercancel', 'pointermove']) {
     root.addEventListener(type, event => { if (type !== 'pointermove' || event.pointerType === 'touch') clearTimeout(press); });
   }
-  // A tap selects the person; once the graph has repainted, open their sheet.
-  root.addEventListener('click', event => {
-    if (lastPointer !== 'touch') return;
-    const id = nodeOf(event.target)?.dataset.id;
-    if (!id) return;
-    setTimeout(() => {
-      const fresh = root.querySelector(`.person-node[data-id="${CSS.escape(id)}"]`);
-      if (fresh) show(fresh, true);
-    }, 60);
-  });
+  // A tap selects the person; their details open in the panel's bottom sheet.
   card.addEventListener('click', event => { if (event.target.closest('.card-close')) hide(); });
   document.addEventListener('keydown', event => { if (event.key === 'Escape') hide(); });
   addEventListener('scroll', () => { if (!card.classList.contains('sheet')) hide(); }, {passive:true});
