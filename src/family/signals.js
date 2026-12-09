@@ -283,8 +283,13 @@ function plain(id, result) {
     case 'hboc-fhs7':
       return {headline:named ? capital(named) + ' had related cancers' : 'Ancestry linked to BRCA founder variants',
         actionShort:'Ask about genetic counseling'};
-    case 'lynch-amsterdam-ii':
-      return {headline:`${people(evidence).length} relatives match the Lynch syndrome pattern`, actionShort:'Ask about genetic counseling'};
+    case 'lynch-amsterdam-ii': {
+      // Amsterdam II counts affected family members, the reader included.
+      const self = (result.evidence || []).some(item => item.self);
+      const count = people(evidence).length + (self ? 1 : 0);
+      return {headline:self ? `${count} family members, you included, match the Lynch syndrome pattern` : `${count} relatives match the Lynch syndrome pattern`,
+        actionShort:'Ask about genetic counseling'};
+    }
     default:
       return {headline:evidence.length ? capital(named) + ' had type 2 diabetes' : 'Diabetes testing is due',
         actionShort:'Ask about a diabetes test'};

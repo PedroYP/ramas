@@ -38,8 +38,23 @@ All three use the same named relationships: parents, children, full siblings, gr
 | `ascvd-premature-fdr` | A parent, full sibling or child had atherosclerotic cardiovascular disease (heart disease or stroke through `IS_A`) before age 55 for a man or 65 for a woman. The guideline lists it as a risk-enhancing factor for a clinician–patient discussion | `degree 1`, `maleOnsetBefore 55`, `femaleOnsetBefore 65` | Event type beyond the recorded condition | [2019 ACC/AHA primary prevention guideline](https://pubmed.ncbi.nlm.nih.gov/30879355/) |
 | `crc-fdr` | Colorectal cancer in one first-degree relative before 60, or in two at any age: colonoscopy every 5 years from 40 or 10 years before the youngest diagnosis, whichever is earlier. One first-degree relative at 60 or older: average-risk options from 40 | `youngOnsetBefore 60`, `minRelativesAnyAge 2`, `startAge 40`, `yearsBeforeYoungest 10`, `intervalYears 5` | Advanced adenomas | [US Multi-Society Task Force 2017 (Rex et al.)](https://pubmed.ncbi.nlm.nih.gov/28600072/) |
 | `hboc-fhs7` | The seven FHS-7 questions. One positive answer suggests referral (87.6% sensitivity and 56.4% specificity in the validation study). USPSTF 2019 lists FHS-7 among validated familial risk tools | `positiveAnswers 1`, `youngOnsetBefore 50` | Bilateral breast cancer; validated in women | [Ashton-Prolla et al., BMC Cancer 2009](https://pmc.ncbi.nlm.nih.gov/articles/PMC2739222/) · USPSTF 2019 |
+
+USPSTF 2019 also refers women with "an ancestry associated with BRCA1/2 gene mutations", such as Ashkenazi Jewish founder variants. Ramas reports this as a separate cited point alongside the FHS-7 answers, never as an extra FHS-7 question.
 | `lynch-amsterdam-ii` | At least three relatives with colorectal, endometrial, small intestine or upper tract urothelial cancer. One is a first-degree relative of the other two. At least two successive generations, and at least one diagnosis before 50 | `minAffected 3`, `youngOnsetBefore 50`; the counted cancers are `COUNTS` relationships | Pathology confirmation; exclusion of familial adenomatous polyposis | [Vasen et al., Gastroenterology 1999](https://pubmed.ncbi.nlm.nih.gov/10348829/) |
-| `t2d-fdr` | ADA suggests testing adults with overweight or obesity (BMI ≥25, or ≥23 with Asian ancestry) who have a first-degree relative with diabetes, and everyone from 35. Ramas records no weight, so a first-degree relative with type 2 diabetes yields **incomplete** | `bmiAtLeast 25`, `bmiAtLeastAsianAncestry 23`, `everyoneFromAge 35` | Body-mass index and other risk factors | [ADA Standards of Care 2026, Section 2](https://pmc.ncbi.nlm.nih.gov/articles/PMC12690183/) |
+| `t2d-fdr` | ADA suggests testing adults with overweight or obesity (BMI ≥25, or ≥23 with Asian ancestry) and at least one risk factor, including a first-degree relative with diabetes or a higher-risk race, ethnicity or ancestry, and everyone from 35. With either risk factor recorded: **signal** from 35 or when the body-mass index reaches the threshold; **incomplete** when age and BMI are unknown or the person is under 18 (ADA uses separate pediatric criteria); otherwise no signal | `bmiAtLeast 25`, `bmiAtLeastAsianAncestry 23`, `everyoneFromAge 35` | Other risk factors (hypertension, lipids, gestational diabetes, inactivity) | [ADA Standards of Care 2026, Section 2](https://pmc.ncbi.nlm.nih.gov/articles/PMC12690183/) |
+
+## Optional person details
+
+Every person can carry details that some guidelines use. All are optional and stay on the device; an unknown value yields **incomplete**, never a guess.
+
+| Detail | Used by | Why |
+| --- | --- | --- |
+| Year of birth, or age at death | `t2d-fdr` (testing from 35; separate pediatric criteria under 18) | ADA 2026 |
+| Height and weight, giving the body-mass index | `t2d-fdr` (BMI ≥25, or ≥23 with Asian ancestry) | ADA 2026 |
+| Ancestry or ethnicity, self-identified | `t2d-fdr` (African American, Latino, Native American, Asian American); `hboc-fhs7` (Ashkenazi Jewish founder variants) | ADA 2026; USPSTF 2019 |
+| Sex | `ascvd-premature-fdr` (55 for men, 65 for women) and relationship labels | ACC/AHA 2019 |
+
+Ancestry is a closed, optional list with "Another ancestry". It is never inferred, and the form explains that these social categories are imperfect proxies for genetic ancestry. The rules that do not cite ancestry (ASCVD, colorectal, Amsterdam II) ignore it.
 
 First-degree means a biological parent, a child or a full sibling with both biological parents recorded and shared. For FHS-7 questions about "relatives", Ramas counts every person reached through biological parentage to a common ancestor within three generations. Adoptive and partner relationships never carry a family history signal.
 
@@ -56,18 +71,21 @@ Condition identifiers come from the [Mondo Disease Ontology](https://mondo.monar
 
 ## Rosa's example
 
-The example adds four fictional history entries and no new people, so the eight kinship paths of the original case are unchanged:
+The example has twelve fictional people. Rosa's side keeps the eight kinship paths of the original case; Luis's side and an adopted daughter were added without changing them:
 
-- Mateo, heart disease at 52.
-- Elena, colorectal cancer at 58.
-- Tomás, colorectal cancer at 47.
-- Irene, endometrial cancer at 45.
+- **Rosa's side:** Mateo, heart disease at 52; Elena, colorectal cancer at 58; Tomás, colorectal cancer at 47; Irene, endometrial cancer at 45.
+- **Luis's side:** his mother Gloria, breast cancer at 44 (self-identified Ashkenazi Jewish ancestry); his father Ramón, heart disease at 50 and type 2 diabetes at 58; his sister Lucía, ovarian cancer at 51.
+- **Children:** Ana (Tomás's daughter), Mía (Rosa and Luis's daughter) and Sofía, adopted by Rosa and Luis.
 
-| Person | Premature ASCVD | Colorectal | FHS-7 | Amsterdam II |
-| --- | --- | --- | --- | --- |
-| Rosa | Signal: her father Mateo at 52 | Signal: colonoscopy from 37 | Signal: two relatives with bowel cancer | Signal: Elena is the first-degree link to Tomás and Irene |
-| Ana | No signal: Mateo is her grandfather and the criterion counts first-degree relatives | Signal: her father Tomás at 47, from 37 | Signal | Signal |
-| Luis | No signal: no biological route reaches any recorded history | No signal | No signal | No signal |
+| Person | Premature ASCVD | Colorectal | FHS-7 | Amsterdam II | Type 2 diabetes |
+| --- | --- | --- | --- | --- | --- |
+| Rosa | Signal: her father Mateo at 52 | Signal: colonoscopy from 37 | Signal | Signal: Elena is the first-degree link to Tomás and Irene | Signal: testing from 35 |
+| Ana | No signal: Mateo is her grandfather | Signal: her father Tomás at 47, from 37 | Signal | Signal | No signal: BMI below 25 |
+| Mía | No signal: Ramón and Mateo are grandparents | No signal | Signal: both sides, Gloria, Lucía, Elena and Tomás | Signal | Incomplete: height and weight |
+| Luis | Signal: his father Ramón at 50 | No signal | Signal: Gloria and Lucía | No signal | Signal: his father Ramón |
+| Sofía | No signal | No signal | No signal | No signal | Incomplete: under 18 |
+
+Sofía's only recorded parents are adoptive, so no inherited history reaches her. Ramas says so and suggests adding her biological relatives as separate people if they are known.
 
 The automated suite changes one layer at a time and checks that the answer changes:
 

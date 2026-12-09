@@ -282,12 +282,13 @@ export function renderCypher(kind, meta = {}, open = false) {
 
 const TAGS = {signal:['talk', 'Talk to a clinician'], incomplete:['needs', 'Needs information']};
 
-function evidenceChips(signal) {
+function evidenceChips(signal, state) {
+  const names = new Map(state.people.map(person => [person.id, person.name]));
   const items = (signal.evidence || []).filter(item => !item.self);
   if (!items.length) return '';
   return `<ul class="evidence-list">${items.map(item => `<li>${conditionGlyph(item.condition, 14)}
     <span><b>${e(item.name)}</b> · ${e(item.relationship === 'blood relative' ? 'relative' : item.relationship)} · ${e(item.conditionLabel)}${item.onsetAge != null ? ' at ' + e(item.onsetAge) : ''}</span>
-    <small>${e((item.path || []).join(' → '))}</small></li>`).join('')}</ul>`;
+    <small>${e((item.path || []).map(id => names.get(id) ?? id).join(' → '))}</small></li>`).join('')}</ul>`;
 }
 
 export function renderSignals(state, view) {
@@ -319,7 +320,7 @@ export function renderSignals(state, view) {
       ${expanded ? `<div class="signal-body">
         <p class="signal-rule">${e(signal.label)}</p>
         <p>${e(signal.summary)}</p>
-        ${evidenceChips(signal)}
+        ${evidenceChips(signal, state)}
         ${signal.missing?.length ? `<p class="missing">${icon('info', 13)} Missing: ${e(signal.missing.join(' · '))}</p>` : ''}
         ${signal.notes?.length ? `<p class="readout-note">${e(signal.notes.join(' '))}</p>` : ''}
         ${signal.verdict === 'signal' && signal.action ? `<p class="signal-next">${e(signal.action)}</p>` : ''}

@@ -8,18 +8,20 @@ Your family history is a graph. Ramas keeps it on your device, finds which relat
 
 ## Use case
 
-Rosa has familial hypercholesterolemia (FH). Her niece Ana should hear about it; her partner Luis should not, even though a search that follows parent links in either direction reaches him through their daughter Mía. Most families also carry other history: Ana’s father Tomás had colorectal cancer at 47, her grandmother Elena at 58, her great-aunt Irene endometrial cancer at 45. Guidelines turn that history into concrete questions for a clinician, but only if someone connects the right relatives to the right criteria.
+Rosa has familial hypercholesterolemia (FH). Her niece Ana should hear about it; her partner Luis should not, even though a search that follows parent links in either direction reaches him through their daughter Mía. Most families also carry other history: Ana’s father Tomás had colorectal cancer at 47, her grandmother Elena at 58, her great-aunt Irene endometrial cancer at 45. On Luis’s side, his mother Gloria had breast cancer at 44, his sister Lucía ovarian cancer at 51 and his father Ramón a heart attack at 50, so Mía inherits history from both sides. Sofía, Rosa and Luis’s adopted daughter, inherits none of it. Guidelines turn that history into concrete questions for a clinician, but only if someone connects the right relatives to the right criteria.
 
 Ramas answers two questions for each person in a family:
 
 - **Who may I tell?** When an index person records familial hypercholesterolemia, hereditary breast and ovarian cancer syndrome or Lynch syndrome (the three CDC Tier 1 genomic applications), Ramas lists the named biological relatives they may notify. The index person authorizes each notice and can withdraw it.
 - **What does my family history suggest I discuss with a clinician?** Ramas checks the recorded history against five published criteria: premature cardiovascular disease (ACC/AHA 2019), colorectal cancer screening (US Multi-Society Task Force 2017), the FHS-7 questionnaire (USPSTF 2019), the Amsterdam II pattern for Lynch syndrome and ADA 2026 diabetes screening. Each answer is a signal, an incomplete result that names the missing detail, or no signal in the recorded history. It never says "low risk".
 
+Ramas is built for people without medical training and for their clinicians. A caregiver can keep several family trees and a family doctor can keep a tree for each patient family, each in its own store. Every person can carry optional details that some guidelines use (year of birth, body-mass index and self-identified ancestry), and every condition, rule and guideline opens a short explanation in plain words and for clinicians, with its sources. Guided tours explain the graph, the 3D layers and editing.
+
 The relationships decide everything. Direction matters: inheritance only flows from a biological parent to a child, so the query climbs to a common ancestor and descends again. Edge type matters: an adoptive link carries no biological history. Completeness matters: Irene shares only one recorded parent with Rosa, so Ramas asks for more history instead of guessing. And the clinical layers matter: a heart attack counts as atherosclerotic cardiovascular disease only because the ontology says so, and a threshold applies only because a rule node holds it.
 
 | Directed rule and a traced signal | Naive walk |
 | --- | --- |
-| ![Ana’s family history traced through Tomás, Elena and Irene](docs/ramas-stage.png) | ![An undirected walk also reaches Luis and Irene](docs/ramas-naive.png) |
+| ![Ana’s family history traced through Tomás, Elena and Irene](docs/ramas-stage.png) | ![An undirected walk also reaches Luis, his parents Gloria and Ramón, and Irene](docs/ramas-naive.png) |
 
 ## How it uses Relate
 
@@ -49,7 +51,7 @@ Relate capabilities in use:
 
 - Relate WASM 1.4.0 in a dedicated worker with OPFS persistence and offline reload.
 - Parameterized Cypher with variable-length paths, path functions, `COUNT {}` and `EXISTS {}`.
-- A full-text index with fuzzy search over condition names (`SEARCH ... FULLTEXT INDEX`).
+- A full-text index with fuzzy search over condition names (`SEARCH ... FULLTEXT INDEX`), used by the condition picker so that “colon cansr” still finds colorectal cancer.
 - The native CLI and the Python binding.
 - A read-only MCP server.
 - A directory store with the JSON codec.

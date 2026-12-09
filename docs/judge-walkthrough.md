@@ -4,15 +4,15 @@ Start the browser demo with the [setup instructions](../README.md#setup-and-run)
 
 | Time | Show | What it demonstrates |
 | --- | --- | --- |
-| 0–20 s | Rosa’s family graph opens with Ana selected and the route Rosa → Elena → Tomás → Ana lit. Choose **Via Mateo**: a pulse climbs from Rosa to Mateo and descends through Tomás to Ana. | Directed kinship through a common ancestor, computed by Relate WASM on this device |
-| 20–35 s | Switch to **Naive walk**. | An undirected three-hop search reaches 7 people; the directed rule suggests 5. The red paths reach Luis, Rosa’s partner, through their daughter, and Irene, whose other parent is unknown |
-| 35–60 s | Back in **Directed rule**, read Ana’s family history. Choose **Trace through the layers** on the Amsterdam II card. | One Cypher statement crosses rule, ontology, history and kinship. The panel lights each clause while the pulse follows Ana → Tomás → Elena → Irene |
-| 60–75 s | Under **Ana’s parent link**, choose **Adoptive**. | The filament breaks; Ana’s colorectal and Lynch signals turn to no signal because no biological route reaches that history. Restore **Biological** |
-| 75–90 s | Select Rosa, then Luis. | Rosa sees premature cardiovascular disease from her father Mateo at 52. Ana does not, because Mateo is her grandfather and the criterion counts first-degree relatives. Luis sees no signals: no route reaches any history |
-| 90–105 s | Open **Layers 3D**. | The same graph separates into family, history, ontology and rules. Tracing a signal sends it down through all four layers |
-| 105–120 s | Open **Review recipients**, authorize Ana and open her inbox. Then revoke. | The index person decides who receives a notice, and can withdraw it |
+| 0–20 s | Rosa’s family graph opens full screen with Ana selected: the route Rosa → Elena → Tomás → Ana glows and everyone else dims. In the **Person** tab choose **Via Mateo**: a pulse climbs from Rosa to Mateo and descends through Tomás to Ana. | Directed kinship through a common ancestor, computed by Relate WASM on this device |
+| 20–35 s | Switch to **Naive walk**. | An undirected three-hop search reaches 9 people; the directed rule suggests 5. The red paths leak to Luis, Rosa’s partner, and on to his parents Gloria and Ramón, and to Irene, whose other parent is unknown |
+| 35–60 s | Back in **Directed rule**, open the **Signals** tab. Open “3 relatives match the Lynch syndrome pattern” and choose **Trace through the layers**. | One Cypher statement crosses rule, ontology, history and kinship. The card stays in view, marked **Tracing**, while the pulse follows Ana → Tomás → Elena → Irene |
+| 60–75 s | In the **Person** tab, under **Ana’s parent link**, choose **Adoptive**, then look at **Signals**. | The filament breaks; Ana’s colorectal and Lynch signals disappear because no biological route reaches that history. Restore **Biological** |
+| 75–90 s | Select Luis, then Mía, then Sofía. | Luis sees his father Ramón’s heart attack at 50 and his mother Gloria’s breast cancer at 44. Mía, their daughter, sees cancers on both sides. Sofía is adopted: Ramas explains that adoptive links carry no inherited history |
+| 90–105 s | Open **Layers 3D**, choose **3 Disease ontology** and click **Lynch syndrome**. | The same graph as four layers. One layer at a time, zoom toward the cursor, and every node opens a cited card in plain words and for clinicians |
+| 105–120 s | Right-click Mía and choose **Brother or sister**, or open **Review recipients**, authorize Ana and open her inbox. | The example is editable (Reset case restores it), and the index person decides who receives a notice |
 
-The **Clinical visit** workspace prepares a brief with the family relationship, source and age at onset, with relatives’ names hidden by default. The **Community network** shows the public health counterpart: a sealed weekly graph of sectors and shared places that never contains a person.
+The **?** button starts a guided tour. The **Clinical visit** workspace prepares a brief with the family relationship, source and age at onset, with relatives’ names hidden by default. The **Community network** shows the public health counterpart: a sealed weekly graph of sectors and shared places that never contains a person.
 
 ## Inspect the evidence independently
 

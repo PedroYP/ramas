@@ -7,7 +7,7 @@ Your family history is a graph. Ramas keeps it on your device, finds which relat
 Rosa has familial hypercholesterolemia (FH). Most people with FH are undiagnosed. Cascade testing, which starts when a diagnosed person tells their relatives, is how families find it, and the CDC lists FH, hereditary breast and ovarian cancer and Lynch syndrome as its three Tier 1 genomic applications. Two things block it:
 
 - Nobody knows exactly whom to tell. A search that follows parent links in either direction reaches Rosa’s partner Luis through their daughter, and it cannot tell her niece from a step-relative.
-- Families carry more than one story. Ana’s father had colorectal cancer at 47; her grandmother at 58; a great-aunt endometrial cancer at 45. Guidelines turn that history into concrete questions for a clinician, but only if someone connects the right relatives to the right criteria.
+- Families carry more than one story, from both sides. Ana’s father had colorectal cancer at 47; her grandmother at 58; a great-aunt endometrial cancer at 45. Luis’s mother had breast cancer at 44 and his father a heart attack at 50. Guidelines turn that history into concrete questions for a clinician, but only if someone connects the right relatives to the right criteria.
 
 ## What Ramas does
 
@@ -25,7 +25,8 @@ In Rosa’s family:
 
 - Ana learns that colonoscopy may start at 37, ten years before her father’s diagnosis, and that her family meets the Amsterdam II pattern.
 - Rosa additionally sees premature cardiovascular disease from her father at 52.
-- Luis, connected only by marriage, sees nothing.
+- Luis sees nothing from Rosa’s side, but his own father’s heart attack at 50 and his mother’s breast cancer at 44.
+- Mía, their daughter, sees cancers on both sides. Sofía, adopted, sees none, and Ramas explains why.
 
 ## Why it needs a graph, and why Relate
 
@@ -49,16 +50,21 @@ Relate makes this local-first: a family tree is health information about other p
 
 ## What you see
 
+The whole app is designed for people without medical training and for their family doctor, applying Nielsen’s heuristics and Mandel’s golden rules: recognition over recall, visible state, undo through Reset, plain language and help where it is needed.
+
 - **The family graph as a living stage.** People are orbs ringed by their recorded conditions, and biological parentage flows visibly from parent to child. Selecting someone sends a pulse up to the common ancestor and down again.
 - **A naive mode.** It shows the partner and the incomplete history an undirected search would reach.
 - **Live Cypher.** Tracing a signal lights each clause of the live Cypher as the pulse moves from the rule, through the ontology and the history entry, to the relative.
-- **A 3D view.** It separates the same graph into its four stacked layers.
+- **A 3D view.** It separates the same graph into its four stacked layers. Fly to one layer, zoom toward the cursor, and click any condition, rule or guideline for a cited explanation in plain words and for clinicians.
+- **Editing in place.** Right-click or long-press a person to add a parent, sibling or partner, connect two people, or record a condition through a typo-tolerant full-text search in Relate. Optional age, body-mass index and self-identified ancestry feed the criteria that cite them.
+- **Several families.** A caregiver keeps a tree for each family they look after; a family doctor keeps one per patient family. Each lives in its own store.
+- **Guided tours and a phone layout.** Short spotlight tours explain the graph, the layers and editing; on a phone, details slide up from a bottom sheet.
 - **A visit brief.** A patient-controlled brief prepares the conversation with a clinician, with relatives’ names hidden by default and optional encrypted, expiring links.
 
 ## What we measured
 
 - 1,000 synthetic pedigrees: Ramas and an independent NetworkX implementation agree on all 456,130 kinship classifications. An undirected three-hop walk adds 95,354 out-of-scope pairs (+77.2%).
-- Twelve vignettes check every clinical rule, including threshold edges, unknown ages, second-degree exclusions and one change per layer.
+- Signal vignettes check every clinical rule, including threshold edges, unknown ages, second-degree exclusions and one change per layer.
 - The native file and WASM return identical paths and signal rows.
 - 18.5 ms at the 95th percentile for the relationship query on a 200-person tree.
 
