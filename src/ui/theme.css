@@ -376,3 +376,55 @@ body.connecting .genealogy .person-node {cursor:crosshair}
 .strata-node.pickable {pointer-events:auto; cursor:pointer}
 .strata-node.pickable:hover {color:#fff; text-decoration:underline; text-underline-offset:3px}
 .strata-node.pickable.faded {pointer-events:none}
+
+/* Guided tour */
+.tour {position:fixed; inset:0; z-index:60}
+.tour[hidden] {display:none}
+.tour-spot {position:fixed; border-radius:14px; box-shadow:0 0 0 200vmax #020605c4, 0 0 0 2px var(--bio), 0 0 34px 4px #2ef2d066; transition:all .35s cubic-bezier(.2,.8,.2,1); pointer-events:none}
+.tour.no-target {background:#020605c4}
+.tour.no-target .tour-spot {display:none}
+.tour-card {position:fixed; width:min(360px, calc(100vw - 24px)); padding:18px; border-radius:18px; border:1px solid #2ef2d055; background:#0b1813e6; backdrop-filter:blur(16px) saturate(1.3); box-shadow:0 30px 80px #000c; color:var(--text); transition:left .35s, top .35s; animation:tourIn .25s ease-out}
+@keyframes tourIn {from {opacity:0; transform:translateY(6px)}}
+.tour-count {font-size:10.5px; letter-spacing:.14em; text-transform:uppercase; color:#7fe8c9}
+.tour-card h2 {margin:6px 0 8px; font:24px/1.15 Georgia,serif; color:#f2fbf7}
+.tour-card p {margin:0; font-size:13.5px; line-height:1.6; color:#d3e8df}
+.tour-actions {display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:16px}
+.tour-actions > span {display:flex; gap:8px}
+.drawer-label {font-size:10.5px; letter-spacing:.14em; text-transform:uppercase; color:#7fe8c9; margin-top:6px}
+@media (prefers-reduced-motion: reduce) {
+  .tour-spot, .tour-card {transition:none; animation:none}
+}
+
+/* Phone: one compact header row and a short stage bar, so the graph keeps the top half */
+@media (max-width:760px) {
+  .mast-inner {display:flex; flex-wrap:nowrap; gap:8px; min-height:52px; width:calc(100% - 16px)}
+  .brand {font-size:24px; min-height:0}
+  .brand-mark {width:24px; height:24px}
+  .section-title {padding-left:8px; font-size:10.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0}
+  .nav-end {margin-left:auto; gap:8px}
+  .menu-button {width:36px; height:36px; flex:none}
+  .family-shell {height:calc(100dvh - 53px)}
+  .family-rail {top:53px}
+  .family-shell .stage-bar {display:grid; gap:6px; padding:8px 10px 6px}
+  .family-shell .stage-eyebrow {display:none}
+  .family-shell .stage-bar h2 {font-size:19px; margin:0}
+  .family-shell .stage-note {margin-top:2px; font-size:10.5px; flex-wrap:nowrap; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:block}
+  .family-shell .stage-tools {flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; gap:6px; padding-bottom:2px}
+  .family-shell .stage-tools::-webkit-scrollbar {display:none}
+  .family-shell .stage-tools > * {flex:none}
+  .family-shell .stage-modes button {padding:7px 9px; font-size:11.5px}
+  .stage-rail-toggle, .stage-add {padding:7px 10px; min-height:32px; font-size:11.5px}
+  .family-panel {height:44dvh}
+  .stage-legend-box {bottom:calc(44dvh + 8px); left:8px; max-width:calc(100% - 16px)}
+  .family-shell .stage {padding-bottom:44dvh}
+  .family-shell.sheet-min .stage {padding-bottom:64px}
+  .family-shell.sheet-full .stage-legend-box {display:none}
+  .strata-tools {top:8px; left:8px; max-width:calc(100% - 16px)}
+  .strata-views {flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none}
+  .strata-views button {flex:none; font-size:11px !important}
+  .strata-hint {display:none}
+  .tour-card {width:calc(100vw - 24px)}
+}
+@media (max-width:760px) {
+  .stage-legend-box, .family-shell.sheet-min .stage-legend-box {bottom:8px}
+}

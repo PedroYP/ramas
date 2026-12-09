@@ -14,6 +14,7 @@ import { renderHousehold, renderPublication, renderTerritory } from './territory
 import { renderHome, renderTreeEditor } from './tree-editor.js';
 import { conditionValues, filterConditions, localMatches, renderConditionEditor } from './condition-editor.js';
 import { renderLearn } from './learn-view.js';
+import { createTour } from './tour.js';
 
 const screenTitles = {home:'Home', family:'Family network', visit:'Clinical visit', household:'Household log', territory:'Community network'};
 const treeForms = ['create-tree','add-relative','link-people','edit-history','edit-person','edit-parent'];
@@ -63,7 +64,10 @@ export function mountApp({ family, territory, household }) {
         <a href="#household" data-nav="household">${icon('home',18)}<span><b>Household log</b><small>Daily symptoms on this device</small></span></a>
         <a href="#territory" data-nav="territory">${icon('map',18)}<span><b>Community network</b><small>Public weekly signals, never people</small></span></a>
       </nav>
-      <div class="drawer-extra"><button class="secondary-button" type="button" data-action="tour">${icon('info',15)} Guided tour</button>
+      <div class="drawer-extra"><span class="drawer-label">Guided tours</span>
+        <button class="secondary-button" type="button" data-action="tour" data-id="family">${icon('family',15)} The family graph</button>
+        <button class="secondary-button" type="button" data-action="tour" data-id="layers">${icon('layers',15)} The 3D layers</button>
+        <button class="secondary-button" type="button" data-action="tour" data-id="editing">${icon('edit',15)} Editing your family</button>
         <a class="secondary-button" href="https://github.com/PedroYP/ramas#readme" target="_blank" rel="noopener noreferrer">${icon('external',15)} About the data and rules</a></div>
     </div>
   </div>
@@ -228,6 +232,7 @@ export function mountApp({ family, territory, household }) {
   }
   // Keep the WebGL view alive across repaints: move its host into the new placeholder.
   function afterStagePaint() {
+    if (!autoTour && screen === 'family' && familyData) { autoTour = true; maybeAutoTour('family', 1600); }
     const stage = work.querySelector('.stage');
     const placeholder = stage?.querySelector('[data-strata]');
     if (!placeholder && strata) disposeStrata();
@@ -354,8 +359,33 @@ export function mountApp({ family, territory, household }) {
     if (event.key === 'End') { event.preventDefault(); items.at(-1)?.focus(); }
     if (event.key === 'Escape' || event.key === 'Tab') { event.preventDefault(); event.stopPropagation(); closeNodeMenu(true); }
   });
-  // Filled in by the guided tour and the explanations panel.
-  function startTour() { announce('The guided tour is loading.'); }
+  // Guided tours. They start on their own once per browser, never under automation.
+  const settle = ms => new Promise(resolve => setTimeout(resolve, ms));
+  const tours = createTour({
+    async prepare(chosen) {
+      if (screen !== 'family') { location.hash = 'family'; await settle(500); }
+      if (chosen.mode === 'strata' && stageMode !== 'strata') {
+        work.querySelector('[data-action="stage-mode"][data-id="strata"]')?.click();
+        await settle(matchMedia('(prefers-reduced-motion: reduce)').matches ? 600 : 2400);
+      }
+      if (sheet === 'min') { sheet = 'half'; paint(); }
+    },
+  });
+  const seen = name => { try { return localStorage.getItem('ramas_tour_' + name) === 'seen'; } catch { return true; } };
+  const markSeen = name => { try { localStorage.setItem('ramas_tour_' + name, 'seen'); } catch {} };
+  function startTour(name) {
+    const chosen = name || (screen === 'family' && stageMode === 'strata' ? 'layers' : 'family');
+    markSeen(chosen);
+    void tours.start(chosen);
+  }
+  let autoTour = false;
+  function maybeAutoTour(name, delay) {
+    if (navigator.webdriver || seen(name)) return;
+    setTimeout(() => {
+      if (screen !== 'family' || dialog.open || tours.open || menuOpen || seen(name)) return;
+      startTour(name);
+    }, delay);
+  }
   function showLearn(key) {
     if (!key) return;
     if (panelTab !== 'learn') learnReturn = panelTab;
@@ -618,7 +648,7 @@ export function mountApp({ family, territory, household }) {
     if(action==='connect-cancel'){setConnect(null);return;}
     if(action==='menu'){setMenu(!menuOpen);return;}
     if(action==='menu-close'){setMenu(false);return;}
-    if(action==='tour'){if(menuOpen) setMenu(false);startTour();return;}
+    if(action==='tour'){if(menuOpen) setMenu(false);startTour(id);return;}
     if(action==='panel-tab'){panelTab=id;if(sheet==='min') sheet='half';paint();return;}
     if(action==='signal-open'){
       if(openSignals.has(id)) openSignals.delete(id); else openSignals.add(id);
@@ -701,6 +731,7 @@ export function mountApp({ family, territory, household }) {
         if(naiveView) announce('The naive walk reaches '+naiveView.results.length+' people. '+naiveView.leaks.length+' fall outside the directed rule.');
       }
       if(id==='ramas') selectionPulse();
+      if(id==='strata') maybeAutoTour('layers', 2800);
       return;
     }
     if(action==='sector'){selectedSector=id;paint();return;}
