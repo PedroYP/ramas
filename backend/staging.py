@@ -1,9 +1,25 @@
 """Stage already-filtered graphs beside their final release with matching inherited permissions."""
 import shutil
 import tempfile
+import time
 from contextlib import contextmanager
 from pathlib import Path
 from uuid import uuid4
+
+RENAME_ATTEMPTS = 10
+
+
+def _rename_with_retry(source: Path, destination: Path) -> None:
+    # Windows antivirus and indexing services can briefly hold a handle on a
+    # directory that was just written, so the first rename may be refused.
+    for attempt in range(RENAME_ATTEMPTS):
+        try:
+            source.rename(destination)
+            return
+        except PermissionError:
+            if attempt == RENAME_ATTEMPTS - 1:
+                raise
+            time.sleep(min(0.05 * 2 ** attempt, 0.5))
 
 
 @contextmanager
@@ -22,7 +38,7 @@ def release_staging_directory(destination: Path):
         staged.mkdir()
         try:
             shutil.copytree(working, staged, dirs_exist_ok=True, copy_function=shutil.copyfile)
-            staged.rename(destination)
+            _rename_with_retry(staged, destination)
         finally:
             if staged.exists():
                 shutil.rmtree(staged)
