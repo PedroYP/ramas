@@ -16,6 +16,8 @@ export default defineConfig({
     baseURL: 'http://127.0.0.1:4199',
     channel,
     viewport: { width: 1440, height: 960 },
+    // Animations are decorative; the same state must be reachable without them.
+    reducedMotion: 'reduce',
     trace: 'retain-on-failure'
   },
   webServer: [{

@@ -38,7 +38,7 @@ export function createFamilyClient() {
     linkPeople: input => request('linkPeople', input),
     updatePerson: input => request('updatePerson', input),
     updateParentLink: input => request('updateParentLink', input),
-    setEvidence: status => request('setEvidence', status),
+    setEvidence: (status, condition) => request('setEvidence', status, condition),
     setBranches: ids => request('setBranches', ids),
     saveObservation: input => request('saveObservation', input),
     removeObservation: id => request('removeObservation', id),

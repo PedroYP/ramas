@@ -1,0 +1,12 @@
+GSAP (GreenSock Animation Platform) 3.15.1
+Copyright (c) GreenSock / Webflow, Inc.
+
+Ramas includes GSAP in its built web application. GSAP is not open source.
+It is distributed under GreenSock's standard "no charge" license, which permits
+use at no cost, including in commercial projects, subject to its terms:
+
+https://gsap.com/standard-license
+
+Ramas uses only the core GSAP package from npm and does not modify it. The
+animations are decorative: every state they show is also available without
+motion, and the app honors prefers-reduced-motion.

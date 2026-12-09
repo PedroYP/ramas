@@ -73,10 +73,13 @@ export function renderTreeEditor(type, state, selected) {
     const owner = state.people.find(person => person.id === state.profile);
     heading = 'Edit family history';
     description = `Record what this fictional scenario establishes about ${e(owner.name)}. This sets the starting point for educational notices.`;
-    fields = `<label>Familial hypercholesterolemia (FH)<select name="evidence">
+    const current = state.evidence?.conditionId || 'fh';
+    fields = `<label>Hereditary condition<select name="condition">${(state.cascadeConditions || [{id:'fh', label:'Familial hypercholesterolemia cascade'}])
+      .map(item => `<option value="${e(item.id)}" ${item.id === current ? 'selected' : ''}>${e(item.label.replace(/ cascade$/, ''))}</option>`).join('')}</select></label>
+      <label>Status<select name="evidence">
       <option value="unknown" ${!state.evidence?.confirmed ? 'selected' : ''}>History unknown</option>
       <option value="confirmed" ${state.evidence?.confirmed ? 'selected' : ''}>Confirmed in this fictional scenario</option>
-    </select></label><p class="field-note">When history is unknown, no relatives are suggested. Saving this status also withdraws any active notices from the simulated inboxes.</p>`;
+    </select></label><p class="field-note">CDC lists these three conditions as Tier 1 genomic applications for family cascade testing. When history is unknown, no relatives are suggested. Changing the condition or its status withdraws active notices from the simulated inboxes.</p>`;
     submit = 'Save history';
   } else {
     const adding = type === 'add-relative';

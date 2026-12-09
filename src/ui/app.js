@@ -1,8 +1,13 @@
 import './styles.css';
 import './editor.css';
+import './stage/stage.css';
 import './personal-household.js';
 import { escape as e, icon, mark } from './icons.js';
-import { renderConsent, renderFamily, renderNotice } from './family-view.js';
+import { activeRoute, renderConsent, renderFamily, renderNotice } from './family-view.js';
+import { conditionLabel } from '../family/catalog.js';
+import { conditionsOf, roleOf, statusOf } from './stage/graph-stage.js';
+import { attachNodeCards } from './stage/node-card.js';
+import { cut, intro, leak, pulseRoute, stop as stopPulse, traceSignal } from './stage/pulse.js';
 import { renderHousehold, renderPublication, renderTerritory } from './territory-view.js';
 import { renderHome, renderTreeEditor } from './tree-editor.js';
 
@@ -26,6 +31,9 @@ export function mountApp({ family, territory, household }) {
   let openHousehold = false, modal = '', modalTrigger = '', alertText = '';
   let offlineReady = false, offlineFailed = false;
   let inbox = {muted:false,notices:[]}, inboxOwner = '', wording = 'condition';
+  // The graph stage: view mode, the selected person's signals, the naive comparison and the 3D layers.
+  let stageMode = 'ramas', signalView = null, activeSignal = null, naiveView = null, kinshipMeta = null;
+  let introPlayed = false, strata = null, strataHost = null;
   app.innerHTML = `<header class="masthead"><div class="mast-inner">
     <a class="brand" href="#home" data-nav="home" aria-label="Ramas home">${mark}<span>Ramas</span></a>
     <nav class="main-nav" aria-label="Workspaces"><a href="#family" data-nav="family">${icon('family',17)} Family network</a><a href="#visit" data-nav="visit">${icon('book',17)} Clinical visit</a><a href="#household" data-nav="household">${icon('home',17)} Household log</a><a href="#territory" data-nav="territory">${icon('map',17)} Community network</a></nav>
@@ -114,7 +122,11 @@ export function mountApp({ family, territory, household }) {
     if (familyScreen || screen === 'visit') {
       if (!familyData) content = loadingOrError(familyError,'retry-family');
       else if (familyScreen) {
-        content = renderFamily(familyData,selectedPerson,routeIndex);
+        const signal = signalView?.subject === selectedPerson ? signalView.signals.find(item => item.id === activeSignal) : null;
+        content = renderFamily(familyData,selectedPerson,routeIndex,{
+          mode:stageMode, signals:signalView, activeSignal:signal?.id ?? null,
+          evidence:signal && signal.verdict !== 'no_signal' ? signal.evidence : [], naive:naiveView, kinshipMeta,
+        });
         component = 'ramas-sharing';
       } else component = 'ramas-visit';
     }
@@ -158,7 +170,77 @@ export function mountApp({ family, territory, household }) {
     const nextDiagram = work.querySelector('.genealogy-scroll, .territory-canvas');
     if (previousScroll && nextDiagram?.className === diagramClass) nextDiagram.scrollLeft = previousScroll;
     restoreFocus(key,work);
+    afterStagePaint();
   }
+  // Keep the WebGL view alive across repaints: move its host into the new placeholder.
+  function afterStagePaint() {
+    const stage = work.querySelector('.stage');
+    const placeholder = stage?.querySelector('[data-strata]');
+    if (!placeholder && strata) disposeStrata();
+    if (placeholder && strataHost) placeholder.replaceWith(strataHost);
+    else if (placeholder) {
+      strataHost = placeholder;
+      void import('./strata/strata.js').then(({mountStrata}) => {
+        if (strataHost !== placeholder || !placeholder.isConnected) return;
+        strata = mountStrata(placeholder, strataData());
+      }).catch(() => { placeholder.innerHTML = '<p class="strata-fallback">The 3D layers need WebGL, which this browser has not enabled. The 2D graph shows the same data.</p>'; });
+    }
+    if (strata && stage?.querySelector('[data-strata]')) strata.update(strataData());
+    if (!stage) stopPulse();
+    if (stage && !introPlayed && stageMode !== 'strata') { introPlayed = true; intro(stage); }
+  }
+  function disposeStrata() {
+    strata?.dispose();
+    strata = null; strataHost = null;
+  }
+  function strataData() {
+    const signal = signalView?.signals.find(item => item.id === activeSignal) ?? null;
+    return {state:familyData, selected:selectedPerson, signals:signalView, signal, layers:layersCache};
+  }
+  let layersCache = null;
+  async function loadStage({traversals = false} = {}) {
+    if (!familyData) return;
+    try {
+      signalView = await family.getSignals(selectedPerson);
+      if (activeSignal && !signalView.signals.some(item => item.id === activeSignal && item.verdict !== 'no_signal')) activeSignal = null;
+      if (traversals || !kinshipMeta) {
+        const ramas = await family.inspectTraversal('ramas');
+        kinshipMeta = {params:ramas.params, rowCount:ramas.rowCount, elapsedMs:ramas.elapsedMs};
+        if (stageMode === 'naive') {
+          const naive = await family.inspectTraversal('naive');
+          const eligible = new Set(ramas.results.map(item => item.id));
+          const names = new Map(familyData.people.map(person => [person.id, person.name]));
+          naiveView = {results:naive.results, ramas:ramas.results,
+            leaks:naive.results.filter(item => !eligible.has(item.id)).map(item => ({id:item.id, name:names.get(item.id) || item.id})),
+            meta:{params:naive.params, rowCount:naive.rowCount, elapsedMs:naive.elapsedMs}};
+        }
+      }
+      if (stageMode === 'strata' && !layersCache) layersCache = await family.getLayers();
+    } catch (error) { alertText = error.message || 'The family signals could not be read.'; }
+  }
+  function stageElement() { return work.querySelector('.stage'); }
+  function selectionPulse() {
+    if (stageMode !== 'ramas') return;
+    const {path} = activeRoute(familyData, selectedPerson, routeIndex);
+    if (path.length > 1) pulseRoute(stageElement(), path);
+  }
+  function describePerson(id) {
+    if (!familyData) return '';
+    const person = familyData.people.find(item => item.id === id);
+    if (!person) return '';
+    const status = statusOf(person, familyData);
+    const role = roleOf(person, familyData);
+    const owner = familyData.people.find(item => item.id === familyData.profile);
+    const history = conditionsOf(id, familyData);
+    const excluded = familyData.excluded.find(item => item.id === id);
+    const counted = (signalView?.signals || []).filter(signal => signal.verdict !== 'no_signal' && signal.evidence?.some(item => item.relative === id));
+    return `<h4>${e(person.name)}</h4><p class="card-role">${id===familyData.profile?'Index person':e(owner?.name||'')+'’s '+e(role)}</p>
+      <span class="card-status ${status.code}">${e(status.label)}</span>
+      ${history.length ? `<ul>${history.map(item=>`<li><i class="${['fh','high-cholesterol','heart-disease','stroke','type2-diabetes'].includes(item.condition)?'':'onco'}"></i>${e(conditionLabel(item.condition))}${item.onsetAge!=null?' · onset '+e(item.onsetAge):item.index?' · index condition':' · onset unknown'}</li>`).join('')}</ul>` : '<p class="card-why">No history recorded.</p>'}
+      ${counted.length ? `<p class="card-why">Counted in ${e(signalView.subject===id?'':((familyData.people.find(p=>p.id===signalView.subject)?.name||'')+'’s '))}${counted.map(signal=>e(signal.label.toLowerCase())).join('; ')}.</p>` : ''}
+      ${excluded?.reason && id!==familyData.profile ? `<p class="card-why">${e(excluded.reason)}</p>` : ''}`;
+  }
+  attachNodeCards(work, describePerson);
   async function loadFamily() {
     if (familyLoading) return;
     familyError='';familyLoading=true;
@@ -166,6 +248,7 @@ export function mountApp({ family, territory, household }) {
     try {
       familyData=await family.init();
       if (!familyData.people.some(person=>person.id===selectedPerson)) selectedPerson=familyData.profile;
+      await loadStage({traversals:true});
     }
     catch (error) { familyError=error.message || 'The local graph engine is unavailable.'; }
     finally { familyLoading=false;paint(); }
@@ -267,9 +350,11 @@ export function mountApp({ family, territory, household }) {
     familyData=state;
     selectedPerson=personId || (state.workspace==='demo'?'ana':state.profile);
     routeIndex=null;
+    signalView=null; naiveView=null; kinshipMeta=null; activeSignal=null; layersCache=null;
     if (dialog.open) dialog.close();
     if (location.hash === '#family') paint();
     else location.hash='family';
+    void loadStage({traversals:true}).then(()=>{ if(screen==='family') paint(); });
   }
   app.addEventListener('submit',event=>{
     const form=event.target.closest('form[data-form]');
@@ -287,7 +372,7 @@ export function mountApp({ family, territory, household }) {
         case 'link-people':
           result=await family.linkPeople(values);nextPerson=values.personId;break;
         case 'edit-history':
-          result=await family.setEvidence(values.evidence);break;
+          result=await family.setEvidence(values.evidence, values.condition);break;
         case 'edit-person':
           result=await family.updatePerson({id:selectedPerson,name:values.name,sex:values.sex});break;
         case 'edit-parent': {
@@ -327,8 +412,34 @@ export function mountApp({ family, territory, household }) {
     }
     if(action==='retry-family'){void loadFamily();return;}
     if(action==='retry-territory'){void loadTerritory();return;}
-    if(action==='person'){if(selectedPerson !== id) routeIndex=null;selectedPerson=id;paint();return;}
-    if(action==='route'){routeIndex=Number(id);paint();return;}
+    if(action==='person'){
+      if(selectedPerson !== id) { routeIndex=null; activeSignal=null; }
+      selectedPerson=id;paint();
+      await loadStage();paint();selectionPulse();return;
+    }
+    if(action==='route'){routeIndex=Number(id);paint();selectionPulse();return;}
+    if(action==='signal'){
+      activeSignal = activeSignal===id ? null : id;
+      paint();
+      const signal = signalView?.signals.find(item=>item.id===activeSignal);
+      if(signal) {
+        traceSignal(stageElement(), signal, selectedPerson);
+        announce('Tracing '+signal.label.toLowerCase()+' through rule, ontology, history and kinship.');
+      }
+      return;
+    }
+    if(action==='stage-mode'){
+      if(stageMode===id) return;
+      stageMode=id;activeSignal=null;
+      if(id!=='strata') disposeStrata();
+      await loadStage({traversals:true});paint();
+      if(id==='naive') {
+        leak(stageElement(), naiveView);
+        if(naiveView) announce('The naive walk reaches '+naiveView.results.length+' people. '+naiveView.leaks.length+' fall outside the directed rule.');
+      }
+      if(id==='ramas') selectionPulse();
+      return;
+    }
     if(action==='sector'){selectedSector=id;paint();return;}
     if(action==='consent'){showModal('consent','consent');return;}
     if(action==='consent-back'){showModal('consent');return;}
@@ -343,7 +454,10 @@ export function mountApp({ family, territory, household }) {
       switch(action) {
         case 'filiation':
           if(id===familyData.filiation)return;
-          familyData=await family.toggleFiliation();selectedPerson='ana';routeIndex=null;paint();
+          familyData=await family.toggleFiliation();selectedPerson='ana';routeIndex=null;activeSignal=null;
+          await loadStage({traversals:true});paint();
+          cut(stageElement(),'tomas','ana');
+          if(familyData.filiation==='biological') selectionPulse();
           announce((familyData.filiation==='biological'?'Biological':'Adoptive')+' link saved. Family path updated.');break;
         case 'approve': {
           const ids=[...body.querySelectorAll('input[name="recipient"]:checked')].map(input=>input.value);
@@ -371,7 +485,8 @@ export function mountApp({ family, territory, household }) {
           }
           break;
         case 'confirm-reset':
-          familyData=await family.reset();selectedPerson='ana';routeIndex=null;dialog.close();paint();announce('Family case reset.');break;
+          familyData=await family.reset();selectedPerson='ana';routeIndex=null;activeSignal=null;
+          await loadStage({traversals:true});dialog.close();paint();announce('Family case reset.');break;
         case 'clear-member':
           household.clear(id);paint();announce('Today’s entry cleared.');break;
         case 'symptom': {
@@ -397,6 +512,8 @@ export function mountApp({ family, territory, household }) {
     familyData=state;
     if (!state.people.some(person=>person.id===selectedPerson)) selectedPerson=state.profile;
     paint();
+    // History edits change the clinical layers, so re-read the signals.
+    void loadStage().then(()=>{ if(screen==='family') paint(); });
   });
   window.addEventListener('hashchange',()=>{ if(location.hash!=='#main')navigate(readScreen()); });
   window.addEventListener('online',status);window.addEventListener('offline',status);
