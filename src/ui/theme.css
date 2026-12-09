@@ -92,42 +92,61 @@ dialog::backdrop {background:#000b; backdrop-filter:blur(3px)}
   .masthead, .app-drawer {display:none!important}
 }
 
-/* Family network: full screen */
+/* Family network: the graph takes the screen; families and people open from its toolbar */
 body.immersive #main {width:100%; max-width:none; margin:0}
 body.immersive .site-footer {display:none}
-.family-shell {display:grid; grid-template-columns:268px minmax(0,1fr) 392px; height:calc(100dvh - 57px); min-height:520px}
-.family-shell .stage {margin:0; border-radius:0; border-width:0 1px; height:100%; display:flex; flex-direction:column; box-shadow:none}
-.family-shell .stage-canvas {flex:1; min-height:0; border-right:0; display:flex; flex-direction:column; position:relative}
+.family-shell {display:grid; grid-template-columns:minmax(0,1fr) 340px; height:calc(100dvh - 57px); min-height:520px}
+.family-shell.details-hidden {grid-template-columns:minmax(0,1fr)}
+.family-shell.details-hidden .family-panel {display:none}
+.family-shell .stage {margin:0; border-radius:0; border-width:0 1px 0 0; height:100%; display:flex; flex-direction:column; box-shadow:none; overflow:visible}
+.family-shell .stage-canvas {flex:1; min-height:0; border-right:0; display:flex; flex-direction:column; position:relative; overflow:hidden}
 .family-shell .genealogy-scroll {flex:1; min-height:0}
-.family-shell .stage .genealogy {max-height:none; height:100%; min-height:320px}
+.family-shell .stage .genealogy {max-height:none; height:100%; min-height:320px; min-width:0}
 .family-shell .strata-host {flex:1; min-height:0}
-.stage-tools {display:flex; flex-wrap:wrap; gap:8px; align-items:center}
-.stage-add, .stage-rail-toggle {border:1px solid var(--rim2); background:#07110e; color:var(--text); border-radius:999px; padding:8px 13px; font:600 12px/1 "DM Sans Variable",system-ui,sans-serif; display:inline-flex; gap:7px; align-items:center; min-height:34px}
-.stage-add:hover, .stage-rail-toggle:hover {border-color:var(--bio)}
-.stage-rail-toggle {display:none}
-.stage-note {display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:6px; font-size:11.5px; color:var(--dim)}
+.family-shell .stage-bar {display:flex; flex-wrap:nowrap; align-items:center; justify-content:space-between; gap:12px 18px; padding:10px 16px; position:relative; z-index:6; border-bottom:1px solid var(--rim); background:#050a08d9}
+.stage-id {display:grid; gap:3px; min-width:0}
+.family-shell .stage-bar h2 {margin:0; font:normal 25px/1.1 Georgia,serif; letter-spacing:-.02em; white-space:nowrap}
+.stage-tools {display:flex; flex-wrap:nowrap; gap:8px; align-items:center}
+.stage-note {display:flex; flex-wrap:wrap; align-items:center; gap:6px; font-size:11.5px; color:var(--dim)}
 .offline-note {color:#7fe8c9}
 
-/* Left rail */
-.family-rail {overflow:auto; padding:16px 12px; display:flex; flex-direction:column; gap:18px; background:#06100cee; border-right:1px solid var(--rim)}
-.rail-title {display:flex; align-items:center; gap:8px; margin:0 0 8px; font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:#7fe8c9}
-.rail-title small {margin-left:auto; color:var(--dim); letter-spacing:0}
-.rail-group {margin:12px 0 6px; font-size:11px; color:var(--dim); font-weight:600}
-.rail-list {list-style:none; margin:0; padding:0; display:grid; gap:4px}
-.rail-item, .rail-person {width:100%; text-align:left; display:flex; flex-direction:column; gap:2px; padding:9px 10px; border-radius:10px; border:1px solid transparent; background:transparent; color:var(--text)}
-.rail-item small, .rail-person small {color:var(--dim); font-size:11px}
-.rail-item:hover, .rail-person:hover {background:#0f211a}
-.rail-item.active, .rail-person.active {background:#0f2a22; border-color:#2ef2d044}
-.rail-person {flex-direction:row; align-items:center; gap:10px}
-.rail-person > span:nth-child(2) {display:flex; flex-direction:column; min-width:0; flex:1}
-.mini-orb {flex:none; width:26px; height:26px; border-radius:50%; display:grid; place-items:center; font:13px Georgia,serif; background:#0b1915; border:1.5px solid #2ef2d088; color:#eafff8}
+/* One control family: pill buttons 36px high on desktop, 44px on touch */
+.stage-add, .people-pop > summary, .details-toggle {border:1px solid var(--rim2); background:#07110e; color:var(--text); border-radius:999px; padding:0 14px; font:600 12.5px/1 "DM Sans Variable",system-ui,sans-serif; display:inline-flex; gap:8px; align-items:center; min-height:36px; white-space:nowrap}
+.details-toggle {width:36px; padding:0; justify-content:center}
+.details-toggle[aria-pressed=true] {color:var(--bio); border-color:#2ef2d055}
+.people-pop .count {color:var(--bio); font-weight:700}
+.stage-modes button[aria-pressed=true], .stage-modes button[data-id=naive][aria-pressed=true], .stage-modes button[data-id=strata][aria-pressed=true] {background:var(--bio); color:#03140e; box-shadow:none}
+
+/* Drop-downs: one open at a time, closed by any click outside or Escape */
+.popover {position:relative}
+.popover > summary {list-style:none; cursor:pointer}
+.popover > summary::-webkit-details-marker {display:none}
+.family-switch > summary {display:inline-flex; align-items:center; gap:8px; border-radius:10px; padding:2px 10px 2px 2px; margin-left:-2px}
+.family-switch > summary:hover {background:#0f211a}
+.switch-chevron {display:inline-grid; color:var(--dim); transform:rotate(90deg); transition:transform 200ms cubic-bezier(.2,.8,.2,1)}
+.family-switch[open] .switch-chevron {transform:rotate(-90deg); color:var(--bio)}
+.popover-panel {position:absolute; top:calc(100% + 8px); left:0; z-index:30; width:320px; max-height:min(70vh, 560px); overflow:auto; padding:8px; border-radius:14px; border:1px solid var(--rim2); background:#07110ef7; backdrop-filter:blur(14px); box-shadow:0 24px 70px #000c; animation:popIn 200ms cubic-bezier(.2,.8,.2,1)}
+@keyframes popIn {from {opacity:0; transform:translateY(-6px)}}
+.menu-list {list-style:none; margin:0; padding:0; display:grid; gap:2px}
+.menu-row {width:100%; display:flex; align-items:center; gap:10px; text-align:left; padding:8px 10px; min-height:44px; border-radius:10px; border:0; background:transparent; color:var(--text); transition:background-color 150ms}
+.menu-row > span:not(.mini-orb):not(.mini-icons) {display:grid; gap:2px; min-width:0; flex:1}
+.menu-row b {font-size:13.5px; font-weight:650}
+.menu-row small {color:var(--dim); font-size:11.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.menu-row:hover, .menu-row:focus-visible {background:#0f211a}
+.menu-row.active {background:#0f2a22; box-shadow:inset 2px 0 0 var(--bio)}
+.menu-row .icon {color:var(--bio)}
+.menu-group {margin:10px 10px 4px; font-size:10.5px; letter-spacing:.14em; text-transform:uppercase; color:#7fe8c9; font-weight:600}
+.menu-new {margin-top:8px; width:100%; min-height:44px; border:1px dashed var(--rim2); background:transparent; color:#8fe9d6; border-radius:10px; display:flex; gap:8px; align-items:center; justify-content:center; font-weight:600}
+.menu-new:hover {border-color:var(--bio); color:#fff}
+.menu-search {display:block; margin-bottom:6px}
+.menu-search input {width:100%; min-height:40px; padding:8px 12px}
+.menu-empty {padding:12px 10px; color:var(--dim); font-size:12.5px}
+.mini-orb {flex:none; width:28px; height:28px; border-radius:50%; display:grid; place-items:center; font:13px Georgia,serif; background:#0b1915; border:1.5px solid #2ef2d088; color:#eafff8}
 .mini-orb.status-index {border-color:var(--bio); box-shadow:0 0 8px #2ef2d066}
 .mini-orb.status-eligible {border-color:var(--signal)}
 .mini-orb.status-incomplete {border-color:var(--rule); border-style:dashed}
 .mini-orb.status-outside {border-color:#5b6b73; color:#9fb0b8}
 .mini-icons {display:flex; gap:2px}
-.rail-new {margin-top:10px; width:100%; border:1px dashed var(--rim2); background:transparent; color:#8fe9d6; border-radius:10px; padding:9px; display:flex; gap:8px; align-items:center; justify-content:center}
-.rail-search input {width:100%; padding:8px 10px; margin-bottom:8px}
 
 /* Right panel with tabs */
 .family-panel {display:flex; flex-direction:column; min-height:0; background:#06100cee; border-left:1px solid var(--rim)}
@@ -219,12 +238,14 @@ body.immersive .site-footer {display:none}
 .stage .status-outside .status-badge {color:#7d8f97}
 .stage .person-node.deceased .orb {stroke-dasharray:3 3}
 
-/* Tablet: the rail slides in over the stage */
+/* Tablet: a narrower details panel; long labels give way to icons */
 @media (max-width:1180px) {
-  .family-shell {grid-template-columns:minmax(0,1fr) 360px}
-  .family-rail {position:fixed; z-index:12; top:57px; bottom:0; left:0; width:min(300px, 86vw); transform:translateX(-102%); transition:transform .25s; box-shadow:20px 0 60px #000a}
-  .family-shell.rail-open .family-rail {transform:none}
-  .stage-rail-toggle {display:inline-flex}
+  .family-shell {grid-template-columns:minmax(0,1fr) 300px}
+  .family-shell .stage-bar h2 {font-size:22px}
+  .stage-modes button {padding:8px 11px}
+}
+@media (max-width:1000px) {
+  .family-shell .stage-bar {flex-wrap:wrap}
 }
 /* Phone: the stage fills the screen and details sit in a bottom sheet */
 @media (max-width:760px) {
@@ -242,9 +263,6 @@ body.immersive .site-footer {display:none}
   .sheet-handle {display:grid; place-items:center; height:18px; border:0; background:transparent; width:100%}
   .sheet-handle i {width:44px; height:4px; border-radius:2px; background:#ffffff33}
   .panel-tabs {padding-top:0}
-  .stage-legend-box {bottom:calc(48dvh + 10px); left:10px}
-  .family-shell.sheet-min .stage-legend-box {bottom:76px}
-  .stage-add {padding:8px 10px}
 }
 
 /* The panel scrolls; its cards keep their natural height */
@@ -404,7 +422,6 @@ body.connecting .genealogy .person-node {cursor:crosshair}
   .nav-end {margin-left:auto; gap:8px}
   .menu-button {width:36px; height:36px; flex:none}
   .family-shell {height:calc(100dvh - 53px)}
-  .family-rail {top:53px}
   .family-shell .stage-bar {display:grid; gap:6px; padding:8px 10px 6px}
   .family-shell .stage-eyebrow {display:none}
   .family-shell .stage-bar h2 {font-size:19px; margin:0}
@@ -413,7 +430,12 @@ body.connecting .genealogy .person-node {cursor:crosshair}
   .family-shell .stage-tools::-webkit-scrollbar {display:none}
   .family-shell .stage-tools > * {flex:none}
   .family-shell .stage-modes button {padding:7px 9px; font-size:11.5px}
-  .stage-rail-toggle, .stage-add {padding:7px 10px; min-height:32px; font-size:11.5px}
+  .stage-add, .people-pop > summary, .details-toggle, .family-shell .stage-modes button {min-height:44px}
+  .details-toggle {display:none}
+  .family-shell .stage-bar {display:grid; gap:6px; padding:8px 10px 8px}
+  .family-shell .stage-bar h2 {font-size:20px}
+  .family-shell .stage-tools {overflow-x:auto}
+  .popover-panel {position:fixed; left:8px; right:8px; top:108px; width:auto; max-height:calc(100dvh - 124px)}
   .family-panel {height:44dvh}
   .stage-legend-box {bottom:calc(44dvh + 8px); left:8px; max-width:calc(100% - 16px)}
   .family-shell .stage {padding-bottom:44dvh}
@@ -427,4 +449,42 @@ body.connecting .genealogy .person-node {cursor:crosshair}
 }
 @media (max-width:760px) {
   .stage-legend-box, .family-shell.sheet-min .stage-legend-box {bottom:8px}
+}
+
+/* Form fix: check boxes and radios keep their own size inside the form grid */
+dialog input[type=checkbox], dialog input[type=radio] {width:18px; height:18px; min-width:18px; min-height:0; padding:0; margin:0; flex:none; accent-color:var(--bio)}
+dialog .care-check {display:flex !important; flex-direction:row; align-items:center; gap:10px; font-size:13px; font-weight:550; line-height:1.4}
+.profile-more {padding:0 16px}
+.profile-more[open] {padding-bottom:16px}
+.profile-more > * + * {margin-top:16px}
+.profile-more summary {padding:13px 0}
+.ancestry-field {display:grid; gap:8px}
+.ancestry-field .field-note {margin:0}
+.ancestry-field legend {margin-bottom:2px}
+.two-fields + .field-note {margin-top:8px !important; display:block}
+dialog .tree-fields > .field-note, dialog label > .field-note {margin-top:2px}
+dialog {overflow-x:hidden}
+
+/* tasteskill system rules for the app chrome: no violet, one filled button, quiet motion.
+   The graph's own layer palette (including the ontology violet) stays as designed. */
+:root {--ease:cubic-bezier(.2,.8,.2,1)}
+body {background:radial-gradient(120% 80% at 10% -10%, #0f2a22 0%, transparent 55%), radial-gradient(90% 70% at 110% 110%, #0a1a2e 0%, transparent 60%), var(--bg); background-attachment:fixed}
+.stage {background:radial-gradient(120% 90% at 30% 0%, #0f2a22 0%, transparent 55%), radial-gradient(90% 80% at 100% 100%, #0a1a2e 0%, transparent 60%), #050a08}
+.readout-callout {background:#2ef2d012; border-color:#2ef2d040; color:#c9f9ec}
+.light-button {background:var(--bio); color:#03140e; border-color:transparent}
+@media (hover:hover) and (pointer:fine) {
+  .primary-button, .secondary-button, .light-button, .stage-add, .people-pop > summary, .details-toggle, .menu-new, .stage-modes button {transition:transform 150ms var(--ease), background-color 150ms var(--ease), border-color 150ms var(--ease), color 150ms var(--ease)}
+  .primary-button:hover, .secondary-button:hover, .light-button:hover, .stage-add:hover, .people-pop > summary:hover, .details-toggle:hover {transform:translateY(-1px); border-color:var(--bio)}
+}
+.primary-button:active, .secondary-button:active, .light-button:active, .stage-add:active, .people-pop > summary:active, .details-toggle:active {transform:translateY(1px) scale(.985); transition-duration:90ms}
+.stage-modes button {white-space:nowrap}
+.stage-modes {flex:none}
+.strata-node.extra {display:none}
+.show-extra .strata-node.extra {display:block}
+@media (max-width:760px) {
+  /* Readable nodes on a phone: the graph keeps a working width and scrolls sideways. */
+  .family-shell .stage .genealogy {min-width:640px}
+  .family-shell .stage-note .offline-note, .family-shell .stage-note .storage-status {display:none}
+  .family-panel {height:40dvh}
+  .family-shell .stage {padding-bottom:40dvh}
 }

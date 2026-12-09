@@ -13,4 +13,13 @@ export async function openTab(page, name) {
 
 export const signalItem = (page, id) => page.locator(`.signal-item[data-signal="${id}"]`);
 export const graphPerson = (page, id) => page.locator(`.genealogy [data-action="person"][data-id="${id}"]`);
-export const railPerson = (page, id) => page.locator(`.family-rail [data-action="person"][data-id="${id}"]`);
+
+// Families and people open as drop-downs from the stage toolbar.
+export async function openFamilies(page) {
+  await page.locator('[data-popover="families"] > summary').click();
+  return page.getByRole('group', { name: 'Families', exact: true });
+}
+export async function openPeople(page) {
+  await page.locator('[data-popover="people"] > summary').click();
+  return page.getByRole('group', { name: 'People', exact: true });
+}

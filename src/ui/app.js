@@ -6,7 +6,7 @@ import './personal-household.js';
 import { escape as e, icon, mark } from './icons.js';
 import { activeRoute, renderConsent, renderFamily, renderNotice } from './family-view.js';
 import { conditionLabel } from '../family/catalog.js';
-import { conditionsOf, roleOf, statusOf } from './stage/graph-stage.js';
+import { conditionsOf, relationText, statusOf } from './stage/graph-stage.js';
 import { attachNodeCards } from './stage/node-card.js';
 import { ghostLine, placeMenu, renderNodeMenu } from './stage/context-menu.js';
 import { cut, intro, leak, pulseRoute, stop as stopPulse, traceSignal } from './stage/pulse.js';
@@ -40,8 +40,9 @@ export function mountApp({ family, territory, household }) {
   let stageMode = 'ramas', signalView = null, activeSignal = null, naiveView = null, kinshipMeta = null;
   let introPlayed = false, strata = null, strataHost = null;
   // Panel and disclosure state that survives repaints.
-  let panelTab = 'person', openSignals = new Set(), quietOpen = false, legendOpen = false, cypherOpen = false;
-  let peopleFilter = '', focusMode = true, railOpen = false, sheet = 'half', menuOpen = false;
+  let panelTab = 'person', openSignals = new Set(), quietOpen = false, cypherOpen = false;
+  // popover: the one open drop-down (families, people or legend); it closes on any click outside it.
+  let peopleFilter = '', focusMode = true, popover = null, detailsHidden = false, sheet = 'half', menuOpen = false;
   let extensionEl = null;
   // The condition form and the generic confirmation share the dialog.
   let conditionTarget = {person:null, observation:null}, pending = null, searchTimer = 0;
@@ -177,7 +178,7 @@ export function mountApp({ family, territory, household }) {
         content = renderFamily(familyData,selectedPerson,routeIndex,{
           mode:stageMode, signals:signalView, activeSignal:signal?.id ?? null,
           evidence:signal && signal.verdict !== 'no_signal' ? signal.evidence : [], naive:naiveView, kinshipMeta,
-          tab:panelTab, learn:panelTab==='learn' && learnKey ? renderLearn(learnKey) : null, openSignals, quietOpen, legendOpen, cypherOpen, peopleFilter, focus:focusMode, railOpen, sheet,
+          tab:panelTab, learn:panelTab==='learn' && learnKey ? renderLearn(learnKey) : null, openSignals, quietOpen, cypherOpen, peopleFilter, focus:focusMode, popover, detailsHidden, sheet,
           storage:familyData.persistence === 'opfs' ? 'Saved on this device' : familyData.persistence === 'memory' ? 'Temporary session. Reloading clears changes' : '',
           offline:offlineReady ? 'Ready to open offline.' : offlineFailed ? 'Offline reload unavailable' : '',
         });
@@ -296,12 +297,11 @@ export function mountApp({ family, territory, household }) {
     const person = familyData.people.find(item => item.id === id);
     if (!person) return '';
     const status = statusOf(person, familyData);
-    const role = roleOf(person, familyData);
     const owner = familyData.people.find(item => item.id === familyData.profile);
     const history = conditionsOf(id, familyData);
     const excluded = familyData.excluded.find(item => item.id === id);
     const counted = (signalView?.signals || []).filter(signal => signal.verdict !== 'no_signal' && signal.evidence?.some(item => item.relative === id));
-    return `<h4>${e(person.name)}</h4><p class="card-role">${id===familyData.profile?'Index person':e(owner?.name||'')+'’s '+e(role)}</p>
+    return `<h4>${e(person.name)}</h4><p class="card-role">${e(relationText(person, familyData, true))}</p>
       <span class="card-status ${status.code}">${e(status.label)}</span>
       ${history.length ? `<ul>${history.map(item=>`<li><i class="${['fh','high-cholesterol','heart-disease','stroke','type2-diabetes'].includes(item.condition)?'':'onco'}"></i>${e(conditionLabel(item.condition))}${item.onsetAge!=null?' · onset '+e(item.onsetAge):item.index?' · index condition':' · onset unknown'}</li>`).join('')}</ul>` : '<p class="card-why">No history recorded.</p>'}
       ${counted.length ? `<p class="card-why">Counted in ${e(signalView.subject===id?'':((familyData.people.find(p=>p.id===signalView.subject)?.name||'')+'’s '))}${counted.map(signal=>e(signal.label.toLowerCase())).join('; ')}.</p>` : ''}
@@ -472,6 +472,10 @@ export function mountApp({ family, territory, household }) {
         body.querySelector('[data-notice-preview]').innerHTML=renderNotice(selected.notice,'Notice preview');
       }
     }
+    if (event.target.name === 'deceased') {
+      const field=event.target.form?.querySelector('[data-death-field]');
+      if(field){field.hidden=!event.target.checked; if(!event.target.checked) field.querySelector('input').value='';}
+    }
     if (event.target.name === 'ageUnknown') {
       const age=event.target.form.elements.onsetAge;
       age.disabled=event.target.checked;
@@ -501,9 +505,21 @@ export function mountApp({ family, territory, household }) {
   });
   app.addEventListener('toggle',event=>{
     const target=event.target;
-    if(target.matches?.('[data-legend]')) legendOpen=target.open;
+    if(target.matches?.('[data-popover]')) {
+      const name=target.dataset.popover;
+      if(target.open) {
+        popover=name;
+        for(const other of app.querySelectorAll('[data-popover][open]')) if(other!==target) other.open=false;
+        if(name==='people') requestAnimationFrame(()=>target.querySelector('[name="people-filter"]')?.focus());
+      } else if(popover===name) popover=null;
+    }
     if(target.matches?.('[data-quiet]')) quietOpen=target.open;
     if(target.matches?.('[data-cypher-panel]')) cypherOpen=target.open;
+  },true);
+  document.addEventListener('pointerdown',event=>{
+    if(!popover) return;
+    const open=app.querySelector(`[data-popover="${popover}"][open]`);
+    if(open && !open.contains(event.target)) open.open=false;
   },true);
   app.addEventListener('input',event=>{
     if(event.target.name==='people-filter'){peopleFilter=event.target.value;paint();}
@@ -523,7 +539,11 @@ export function mountApp({ family, territory, household }) {
     if(event.key!=='Escape' || dialog.open) return;
     if(connectMode){setConnect(null);return;}
     if(menuOpen){setMenu(false);return;}
-    if(railOpen){railOpen=false;paint();return;}
+    if(popover){
+      const open=app.querySelector(`[data-popover="${popover}"][open]`);
+      if(open){open.open=false;open.querySelector('summary')?.focus();}
+      popover=null;return;
+    }
     if(screen==='family' && focusMode && !event.target.closest?.('input,select,textarea')){focusMode=false;paint();}
   });
   app.addEventListener('keydown',event=>{
@@ -637,6 +657,7 @@ export function mountApp({ family, territory, household }) {
       return;
     }
     if(action==='open-demo') {
+      popover=null;
       await perform(async()=>showTree(await family.openTree('demo')));
       return;
     }
@@ -663,10 +684,10 @@ export function mountApp({ family, territory, household }) {
       paint();return;
     }
     if(action==='stage-backdrop'){focusMode=!focusMode;paint();return;}
-    if(action==='toggle-rail'){railOpen=!railOpen;paint();return;}
+    if(action==='toggle-details'){detailsHidden=!detailsHidden;paint();return;}
     if(action==='sheet'){sheet={half:'full',full:'min',min:'half'}[sheet];paint();return;}
-    if(action==='new-tree'){showModal('create-tree','new-tree');return;}
-    if(action==='open-tree-id'){await perform(async()=>showTree(await family.openTree(id)));return;}
+    if(action==='new-tree'){popover=null;showModal('create-tree','new-tree');return;}
+    if(action==='open-tree-id'){popover=null;await perform(async()=>showTree(await family.openTree(id)));return;}
     if(action==='learn'){showLearn(id);return;}
     if(action==='learn-back'){panelTab=learnReturn;learnKey=null;paint();work.querySelector(`#tab-${panelTab}`)?.focus();return;}
     if(action==='add-condition'){conditionTarget={person:id||selectedPerson,observation:null};showModal('condition','add-condition');return;}
@@ -712,7 +733,7 @@ export function mountApp({ family, territory, household }) {
     }
     if(action==='person'){
       if(selectedPerson !== id) { routeIndex=null; activeSignal=null; }
-      focusMode=true; railOpen=false;
+      focusMode=true; if(popover==='people') popover=null;
       selectedPerson=id;paint();
       await loadStage();paint();selectionPulse();return;
     }

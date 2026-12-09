@@ -7,11 +7,12 @@ import { conditionGlyph, conditionLook, glyph, placeGlyph, SIGNAL_GLYPH, STATUS_
 // generation's row. Personal trees use generation rows.
 const DEMO = {
   elena:[250,78], mateo:[430,78], ramon:[700,78], gloria:[880,78],
-  irene:[70,215], tomas:[220,215], rosa:[430,215], luis:[650,215], lucia:[880,215],
-  ana:[220,352], mia:[500,352], sofia:[650,352],
+  irene:[70,253], tomas:[220,253], rosa:[430,253], luis:[650,253], lucia:[880,253],
+  ana:[220,428], mia:[500,428], sofia:[650,428],
 };
 const R = 21;
-const ROW = 137;
+// Rows sit far enough apart for the full-width stage to use its height.
+const ROW = 175;
 const CARDIO = new Set(['fh', 'high-cholesterol', 'heart-disease', 'stroke']);
 const METABOLIC = new Set(['type2-diabetes']);
 
@@ -99,6 +100,55 @@ export function roleOf(person, state) {
   return 'family connection';
 }
 
+// People whose tie to the index person has no simple word ("family connection")
+// still get a readable link to someone in the tree: "Luis’s mother", "Elena’s daughter".
+const GENERIC = new Set(['family connection', 'relative', 'blood relative']);
+const word = (sex, female, male, neutral) => sex === 'f' ? female : sex === 'm' ? male : neutral;
+
+export function connectionOf(person, state) {
+  const byId = new Map(state.people.map(item => [item.id, item]));
+  const parents = id => state.edges.filter(edge => edge.child === id);
+  const bioParents = id => parents(id).filter(edge => edge.kind === 'biological').map(edge => edge.parent).sort().join('|');
+  const rank = id => id === state.profile ? 0 : GENERIC.has(roleOf(byId.get(id), state)) ? 2 : 1;
+  const options = [];
+  for (const edge of state.edges.filter(item => item.parent === person.id)) {
+    options.push({anchor:edge.child, order:0, relation:'parent', term:edge.kind === 'adoptive'
+      ? word(person.sex, 'adoptive mother', 'adoptive father', 'adoptive parent') : word(person.sex, 'mother', 'father', 'parent')});
+  }
+  // Only certain siblings: both people have the same two biological parents recorded.
+  const mine = bioParents(person.id);
+  if (mine.includes('|')) {
+    for (const other of state.people) {
+      if (other.id !== person.id && bioParents(other.id) === mine) options.push({anchor:other.id, order:1, relation:'sibling', term:word(person.sex, 'sister', 'brother', 'sibling')});
+    }
+  }
+  for (const edge of parents(person.id)) {
+    options.push({anchor:edge.parent, order:2, relation:'child', term:edge.kind === 'adoptive'
+      ? word(person.sex, 'adopted daughter', 'adopted son', 'adopted child') : word(person.sex, 'daughter', 'son', 'child')});
+  }
+  for (const {left, right} of state.partners || []) {
+    if (left === person.id || right === person.id) options.push({anchor:left === person.id ? right : left, order:3, relation:'partner', term:'partner'});
+  }
+  const best = options.filter(item => byId.has(item.anchor)).sort((a, b) => rank(a.anchor) - rank(b.anchor) || a.order - b.order)[0];
+  if (!best) return null;
+  const owner = byId.get(state.profile);
+  const anchorIsPartner = (state.partners || []).some(({left, right}) => [left, right].includes(best.anchor) && [left, right].includes(state.profile));
+  const inLaw = anchorIsPartner && best.relation === 'parent' ? word(person.sex, 'mother-in-law', 'father-in-law', 'parent-in-law')
+    : anchorIsPartner && best.relation === 'sibling' ? word(person.sex, 'sister-in-law', 'brother-in-law', 'sibling-in-law') : null;
+  return {text:`${byId.get(best.anchor).name}’s ${best.term}`, inLaw:inLaw && owner ? `${owner.name}’s ${inLaw}` : null};
+}
+
+// The words used under a node (short) and in the person panel (long).
+export function relationText(person, state, long = false) {
+  if (person.id === state.profile) return 'Index person';
+  const owner = state.people.find(item => item.id === state.profile);
+  const role = roleOf(person, state);
+  if (!GENERIC.has(role)) return long && owner ? `${owner.name}’s ${role}` : role;
+  const link = connectionOf(person, state);
+  if (!link) return role;
+  return long && link.inLaw ? `${link.text} · ${link.inLaw}` : link.text;
+}
+
 export function conditionsOf(personId, state) {
   const list = (state.observations || []).filter(item => item.personId === personId && !item.privateRequest)
     .map(item => ({condition:item.condition, onsetAge:item.onsetAge, id:item.id}));
@@ -164,7 +214,7 @@ export function renderGraph(state, view) {
   const focused = view.focus !== false && Boolean(view.selected);
 
   const guides = rows.map((y, i) => `<line class="gen-guide" x1="0" x2="${width}" y1="${y}" y2="${y}"/>
-    <text class="gen-label" x="12" y="${y - 32}">Generation ${ROMAN[i] || i + 1}</text>`).join('');
+    <text class="gen-label" x="12" y="${y - 58}">Generation ${ROMAN[i] || i + 1}</text>`).join('');
   const ordered = [...state.edges].sort((a, b) => {
     const rank = edge => (routeSegments.has(key(edge.parent, edge.child)) ? 2 : 0) + (evidenceSegments.has(key(edge.parent, edge.child)) ? 1 : 0);
     return rank(a) - rank(b);
@@ -204,7 +254,7 @@ export function renderGraph(state, view) {
     const classes = ['person-node', 'status-' + status.code, status.code === 'index' ? 'index-node' : '',
       person.id === view.selected ? 'picked' : '', evidenceIds.has(person.id) ? 'evidence' : '', leaked ? 'leaked' : '',
       related.has(person.id) ? 'related' : '', person.deceased ? 'deceased' : ''].filter(Boolean).join(' ');
-    const roleText = leaked ? 'naive walk reaches' : role;
+    const roleText = leaked ? 'naive walk reaches' : relationText(person, state);
     const icons = history.slice(0, 4).map((item, i, list) => {
       const {icon:shape, color} = conditionLook(item.condition);
       return placeGlyph(shape, color, (i - (list.length - 1) / 2) * 15, R + 50, 12);
@@ -237,7 +287,7 @@ export function renderGraph(state, view) {
 
 export function renderLegend(open) {
   const row = (art, title, text) => `<li><span class="legend-art">${art}</span><span><b>${title}</b>${text}</span></li>`;
-  return `<details class="stage-legend-box" ${open ? 'open' : ''} data-legend><summary>${icon('info', 14)} What you see</summary>
+  return `<details class="stage-legend-box popover" ${open ? 'open' : ''} data-legend data-popover="legend"><summary>${icon('info', 14)} What you see</summary>
     <ul>
       ${row('<i class="thread bio"></i>', 'Glowing thread', 'A biological parent and child. Inherited history travels only along these.')}
       ${row('<i class="thread adoptive"></i>' + glyph('adoptive', '#9fc3e0', 14), 'Dashed thread with a heart', 'An adoptive parent. Family, but no inherited history.')}
@@ -355,21 +405,34 @@ export function renderStage(state, view) {
   const canvas = mode === 'strata'
     ? `<div class="strata-host" data-strata aria-label="Four stacked graph layers rendered in 3D"></div>`
     : `${chips}${renderGraph(state, view)}`;
+  const open = name => view.popover === name ? 'open' : '';
   return `<section class="stage" aria-labelledby="family-graph-title" data-mode="${mode}">
     <header class="stage-bar">
-      <div><span class="stage-eyebrow"><i></i> Relate graph · 4 layers · on this device</span>
-        <h2 id="family-graph-title">${e(owner?.name || 'Your')}’s family <em>graph</em></h2>${editing}</div>
+      <div class="stage-id">
+        <details class="popover family-switch" data-popover="families" ${open('families')}>
+          <summary aria-label="${e(owner?.name || 'Your')}’s family graph. Switch family">
+            <h2 id="family-graph-title">${e(owner?.name || 'Your')}’s family <em>graph</em></h2>
+            <span class="switch-chevron" aria-hidden="true">${icon('chevron', 16)}</span>
+          </summary>
+          <div class="popover-panel" role="group" aria-label="Families">${view.familyMenu ?? ''}</div>
+        </details>
+        ${editing}
+      </div>
       <div class="stage-tools">
-        <button class="stage-rail-toggle" data-action="toggle-rail" aria-expanded="${Boolean(view.railOpen)}">${icon('users', 14)} Families &amp; people</button>
+        <details class="popover people-pop" data-popover="people" ${open('people')}>
+          <summary>${icon('users', 15)} People <b class="count">${state.people.length}</b></summary>
+          <div class="popover-panel" role="group" aria-label="People">${view.peopleMenu ?? ''}</div>
+        </details>
         <div class="stage-modes" role="group" aria-label="Graph view">
           <button data-action="stage-mode" data-id="ramas" aria-pressed="${mode === 'ramas'}">${icon('route', 13)} Directed rule</button>
           <button data-action="stage-mode" data-id="naive" aria-pressed="${mode === 'naive'}">${icon('swap', 13)} Naive walk</button>
           <button data-action="stage-mode" data-id="strata" aria-pressed="${mode === 'strata'}">${icon('layers', 13)} Layers 3D</button>
         </div>
         <button class="stage-add" data-action="add-relative" data-id="${e(view.selected || '')}">${icon('users', 14)} Add relative</button>
+        <button class="details-toggle" data-action="toggle-details" aria-pressed="${!view.detailsHidden}" aria-label="${view.detailsHidden ? 'Show' : 'Hide'} the details panel" title="${view.detailsHidden ? 'Show' : 'Hide'} details">${icon('grid', 15)}</button>
       </div>
     </header>
-    <div class="stage-canvas">${canvas}${mode === 'strata' ? '' : renderLegend(view.legendOpen)}</div>
+    <div class="stage-canvas">${canvas}${mode === 'strata' ? '' : renderLegend(view.popover === 'legend')}</div>
   </section>`;
 }
 

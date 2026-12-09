@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { graphPerson, openSection, openTab } from './helpers.js';
+import { graphPerson, openFamilies, openSection, openTab } from './helpers.js';
 
 test('the menu drawer switches sections and a family doctor keeps patients in separate trees', async ({ page }) => {
   await page.goto('/#family');
@@ -12,8 +12,13 @@ test('the menu drawer switches sections and a family doctor keeps patients in se
   await expect(page.locator('#section-title')).toHaveText('Clinical visit');
   await openSection(page, 'family');
 
-  const rail = page.getByRole('complementary', { name: 'Families and people' });
-  await rail.getByRole('button', { name: 'New family tree' }).click();
+  let families = await openFamilies(page);
+  // A click anywhere else closes the drop-down.
+  const canvas = await page.locator('.stage-canvas').boundingBox();
+  await page.mouse.click(canvas.x + canvas.width - 30, canvas.y + canvas.height - 30);
+  await expect(families).toBeHidden();
+  families = await openFamilies(page);
+  await families.getByRole('button', { name: 'New family tree' }).click();
   const modal = page.getByRole('dialog');
   await modal.getByLabel('Family name').fill('The Quispe family');
   await modal.getByLabel('Whose tree is this?').selectOption('clinician');
@@ -22,11 +27,13 @@ test('the menu drawer switches sections and a family doctor keeps patients in se
   await modal.getByRole('button', { name: 'Create tree' }).click();
   await expect(page.locator('#person-heading')).toHaveText('Inés');
   await expect(page.locator('.genealogy .person-node')).toHaveCount(1);
-  await expect(rail.getByRole('heading', { name: 'Patients' })).toBeVisible();
-  await expect(rail.getByRole('button', { name: /The Quispe family/ })).toHaveAttribute('aria-current', 'true');
-  await rail.getByRole('button', { name: /Rosa’s family/ }).click();
+  families = await openFamilies(page);
+  await expect(families.getByRole('heading', { name: 'Patients' })).toBeVisible();
+  await expect(families.getByRole('button', { name: /The Quispe family/ })).toHaveAttribute('aria-current', 'true');
+  await families.getByRole('button', { name: /Rosa’s family/ }).click();
   await expect(page.locator('.genealogy .person-node')).toHaveCount(12);
-  await rail.getByRole('button', { name: /The Quispe family/ }).click();
+  families = await openFamilies(page);
+  await families.getByRole('button', { name: /The Quispe family/ }).click();
   await expect(page.locator('.genealogy .person-node')).toHaveCount(1);
 });
 

@@ -56,7 +56,7 @@ function profileFields(person = {}) {
   return `<label>Year of birth<input name="birthYear" type="number" inputmode="numeric" min="1900" max="${year}" placeholder="e.g. 1975" value="${e(person.birthYear ?? '')}"><small class="field-note">Gives the age that screening criteria use.</small></label>
     <details class="profile-more" ${person.deceased || person.heightCm || person.weightKg || ancestry.size ? 'open' : ''}><summary>More health details (optional)</summary>
       <label class="care-check"><input type="checkbox" name="deceased" ${person.deceased ? 'checked' : ''}> This person has died</label>
-      <label>Age at death<input name="ageAtDeath" type="number" inputmode="numeric" min="0" max="130" value="${e(person.ageAtDeath ?? '')}"></label>
+      <label data-death-field ${person.deceased ? '' : 'hidden'}>Age at death<input name="ageAtDeath" type="number" inputmode="numeric" min="0" max="130" value="${e(person.ageAtDeath ?? '')}"></label>
       <fieldset class="ancestry-field"><legend>Ancestry or ethnicity (optional, self-identified)</legend>
         <p class="field-note">Used only where a cited guideline uses it: ADA 2026 for diabetes testing and USPSTF 2019 for BRCA-related ancestry. These categories are imperfect proxies for genetic ancestry.</p>
         <div class="chip-checks">${ANCESTRY.map(item => `<label><input type="checkbox" name="ancestry" value="${e(item.id)}" ${ancestry.has(item.id) ? 'checked' : ''}><span>${e(item.label)}</span></label>`).join('')}</div>

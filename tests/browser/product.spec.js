@@ -55,9 +55,9 @@ test('a new family can correct a relationship, withdraw ineligible outreach and 
   await page.getByRole('button',{name:'Explore Rosa’s example'}).click();
   await expect(page.locator('.genealogy .person-node')).toHaveCount(12);
   await expect(page.getByRole('button',{name:/View Jordan/})).toHaveCount(0);
-  // On a phone the families list slides in from the stage toolbar.
-  await page.getByRole('button',{name:'Families & people'}).click();
-  await page.getByRole('complementary',{name:'Families and people'}).getByRole('button',{name:/Devon’s family/}).click();
+  // The families list opens from the graph's title, on a phone too.
+  await page.locator('[data-popover="families"] > summary').click();
+  await page.getByRole('group',{name:'Families',exact:true}).getByRole('button',{name:/Devon’s family/}).click();
   await expect(page.locator('.genealogy .person-node')).toHaveCount(2);
   expect(await fitsScreen(page)).toBe(true);
 });

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { graphPerson, openTab, signalItem } from './helpers.js';
+import { graphPerson, openPeople, openTab, signalItem } from './helpers.js';
 
 const stage = page => page.locator('.stage');
 
@@ -58,6 +58,25 @@ test('tracing a signal keeps its card in view, marks it and shows the Cypher tha
   await expect(page.locator('.learn-card')).toContainText('Vasen');
   await page.getByRole('button', { name: 'Back' }).click();
   await expect(signalItem(page, 'lynch-amsterdam-ii')).toHaveClass(/tracing/);
+});
+
+test('people without a simple tie to Rosa read through a nearer relative, and the legend closes on an outside click', async ({ page }) => {
+  await page.goto('/#family');
+  await expect(graphPerson(page, 'gloria')).toContainText('Luis’s mother');
+  await expect(graphPerson(page, 'irene')).toContainText('Elena’s daughter');
+  await graphPerson(page, 'lucia').click();
+  await expect(page.locator('.person-identity')).toContainText('Luis’s sister · Rosa’s sister-in-law');
+  const people = await openPeople(page);
+  await people.getByRole('searchbox').fill('ram');
+  await expect(people.getByRole('button')).toHaveCount(1);
+  await people.getByRole('button', { name: /Ramón/ }).click();
+  await expect(page.locator('#person-heading')).toHaveText('Ramón');
+  await expect(people).toBeHidden();
+  const legend = page.locator('[data-popover="legend"]');
+  await legend.locator('summary').click();
+  await expect(legend).toHaveAttribute('open', '');
+  await page.locator('.panel-body').click({ position: { x: 10, y: 10 } });
+  await expect(legend).not.toHaveAttribute('open', '');
 });
 
 test('selecting a person dims everyone outside their family path', async ({ page }) => {
@@ -136,7 +155,7 @@ test('the layered 3D view opens, shows one layer at a time, explains nodes and r
     await expect(page.locator('.learn-card')).toContainText('MONDO:0005835');
     await host.getByRole('button', { name: 'All layers' }).click();
   }
-  await page.locator('.family-rail [data-action="person"][data-id="rosa"]').click();
+  await (await openPeople(page)).locator('[data-action="person"][data-id="rosa"]').click();
   await openTab(page, 'Signals');
   await expect(page.getByRole('heading', { name: 'Rosa’s family history' })).toBeVisible();
   await stage(page).getByRole('button', { name: 'Directed rule' }).click();

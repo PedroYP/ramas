@@ -26,7 +26,7 @@ const SPREAD = [0, -5.6, -11.2, -16.8];
 // Lower layers are wider: they hold more nodes and sit farther from the camera.
 const SIZES = [[16, 11], [18, 12.2], [20, 13.4], [22, 15]];
 const VIEW_DISTANCE = [15, 16.5, 18.5, 20.5];
-const OVERVIEW = {position:[24, 7, 33], target:[2.4, -9.2, 0]};
+const OVERVIEW = {position:[20.5, 4.5, 28], target:[2.4, -9, 0]};
 const SHORT_GUIDE = {
   'fh-contact-v1':'CDC cascade', 'cdc-tier1':'CDC Tier 1', 'nice-cg71':'NICE CG71', 'acc-aha-2019':'ACC/AHA 2019',
   'usmstf-2017':'USMSTF 2017', 'uspstf-brca-2019':'USPSTF 2019', 'fhs7-2009':'FHS-7', 'amsterdam-ii-1999':'Vasen 1999',
@@ -297,9 +297,10 @@ export function mountStrata(host, initial) {
         new THREE.MeshBasicMaterial({color, wireframe:item.kind !== 'disease'}));
       node.position.copy(local);
       add(2, node, ['c:' + item.id], {kind:'condition', id:item.id});
-      if (item.kind !== 'disease' || recorded.has(item.id) || traced.has(item.id)) {
+      {
+        const essential = item.kind !== 'disease' || recorded.has(item.id) || traced.has(item.id);
         const tag = label(item.label.replace('Hereditary breast and ovarian cancer syndrome', 'HBOC syndrome')
-          .replace('Atherosclerotic cardiovascular disease', 'ASCVD'), 'strata-node small' + (traced.size && !traced.has(item.id) ? ' dim' : ''));
+          .replace('Atherosclerotic cardiovascular disease', 'ASCVD'), 'strata-node small' + (traced.size && !traced.has(item.id) ? ' dim' : '') + (essential ? '' : ' extra'));
         tag.position.copy(local).add(new THREE.Vector3(0, 0.05, 0.42));
         add(2, tag, ['c:' + item.id], {kind:'condition', id:item.id});
       }
@@ -329,8 +330,8 @@ export function mountStrata(host, initial) {
       const node = glowSprite(COLORS.rule, 0.5);
       node.position.copy(local);
       add(3, node, ['g:' + item.id], {kind:'guideline', id:item.id});
-      if (cited.has(item.id)) {
-        const tag = label(SHORT_GUIDE[item.id] || item.id, 'strata-node small');
+      {
+        const tag = label(SHORT_GUIDE[item.id] || item.id, 'strata-node small' + (cited.has(item.id) ? '' : ' extra'));
         tag.position.copy(local).add(new THREE.Vector3(0, 0.05, 0.38));
         add(3, tag, ['g:' + item.id], {kind:'guideline', id:item.id});
       }
@@ -418,26 +419,58 @@ export function mountStrata(host, initial) {
     for (const beam of beams.children) fade(beam, (view === 'all' ? 1 : 0.15) * strength(beam.userData.ids));
     render();
   }
+  // Height above a plane at which the whole plane fits the view, seen from straight above.
+  function topDistance(index) {
+    const [w, h] = SIZES[index];
+    const span = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    return Math.max(h * 1.18 / span, (w + 5) * 1.08 / (span * camera.aspect));
+  }
+  function markView() {
+    for (const button of tools.querySelectorAll('[data-strata-view]')) button.setAttribute('aria-pressed', String(button.dataset.strataView === String(view)));
+    planes.forEach((plane, index) => { plane.visible = view === 'all' || view === index; });
+    beams.visible = view === 'all';
+    // A single layer is read closely, so every node on it gets its name.
+    labels.domElement.classList.toggle('show-extra', view !== 'all');
+    for (const item of disposables) item.visible = view === 'all';
+  }
   function setView(next) {
     view = next === 'all' ? 'all' : Number(next);
-    for (const button of tools.querySelectorAll('[data-strata-view]')) button.setAttribute('aria-pressed', String(button.dataset.strataView === String(next)));
     if (spread < 0.99) explode(true, false);
+    markView();
     if (view === 'all') camTo(OVERVIEW.position, OVERVIEW.target);
     else {
       const y = SPREAD[view];
-      camTo([0, y + VIEW_DISTANCE[view] * 0.72, VIEW_DISTANCE[view]], [0, y, 0.4], 1.2);
+      // Shifted right a little so the layer's title, outside the plane's right edge, stays in view.
+      camTo([1.6, y + topDistance(view), 0.01], [1.6, y, 0], 1.2);
     }
     applyFade();
   }
+  // Rotating well away from the top view, or zooming far out, brings the other layers back.
+  controls.addEventListener('change', () => {
+    if (flying || view === 'all') return;
+    const tilted = controls.getPolarAngle() > 0.5;
+    const far = camera.position.distanceTo(controls.target) > topDistance(view) * 1.9;
+    if (tilted || far) { view = 'all'; markView(); applyFade(); }
+  });
   function pick(detail) {
     host.dispatchEvent(new CustomEvent('strata-pick', {bubbles:true, detail}));
   }
 
   // A pulse descends from the rule through the ontology and the history entry,
   // rises to the relative, then follows the kinship route to the reader.
-  function runTrace() {
+  function clearTrace() {
     trace?.kill();
-    for (const trail of disposables.splice(0)) { scene.remove(trail); trail.geometry.dispose(); trail.material.dispose(); }
+    trace = null;
+    for (const item of disposables.splice(0)) {
+      scene.remove(item);
+      item.geometry?.dispose?.();
+      item.material?.map?.dispose?.();
+      item.material?.dispose?.();
+    }
+    render();
+  }
+  function runTrace() {
+    clearTrace();
     const signal = data.signal;
     if (!signal?.evidence?.length || spread < 0.5) return;
     // evidence.ontology runs from the recorded condition to the counted one; the pulse runs the other way.
@@ -451,21 +484,29 @@ export function mountStrata(host, initial) {
       if (points.length < 2) continue;
       const spark = glowSprite(COLORS.rule, 1.1);
       scene.add(spark);
+      disposables.push(spark);
       const path = new THREE.CatmullRomCurve3(points, false, 'catmullrom', 0.05);
       const trail = tube(points, COLORS.rule, 0.04, 0);
       scene.add(trail);
+      // Trails cross every layer, so a single-layer view keeps them hidden.
+      trail.visible = spark.visible = view === 'all';
       const progress = {t:0};
       timeline.to(trail.material, {opacity:0.9, duration:0.3}, '<0.15')
         .to(progress, {t:1, duration:1.8, ease:'power1.inOut', onUpdate:() => spark.position.copy(path.getPointAt(progress.t))}, '<')
-        .to(spark.material, {opacity:0, duration:0.3, onComplete:() => { scene.remove(spark); spark.material.map.dispose(); spark.material.dispose(); }});
+        .to(spark.material, {opacity:0, duration:0.3, onComplete:() => scene.remove(spark)});
       disposables.push(trail);
     }
     trace = timeline;
   }
 
+  let flying = false;
   function camTo(position, target, duration = 1.6) {
-    if (reduced()) { camera.position.set(...position); controls.target.set(...target); controls.update(); render(); return; }
-    gsap.to(camera.position, {x:position[0], y:position[1], z:position[2], duration, ease:'power2.inOut', onUpdate:() => { controls.update(); render(); }});
+    gsap.killTweensOf(camera.position);
+    gsap.killTweensOf(controls.target);
+    flying = true;
+    if (reduced()) { camera.position.set(...position); controls.target.set(...target); controls.update(); flying = false; render(); return; }
+    gsap.to(camera.position, {x:position[0], y:position[1], z:position[2], duration, ease:'power2.inOut', onUpdate:() => { controls.update(); render(); },
+      onComplete:() => { flying = false; }});
     gsap.to(controls.target, {x:target[0], y:target[1], z:target[2], duration, ease:'power2.inOut'});
   }
   function explode(open, moveCamera = true) {
@@ -538,7 +579,8 @@ export function mountStrata(host, initial) {
       applySpread();
       applyFade();
       const id = next.signal?.id ?? null;
-      if (id && id !== lastSignal) runTrace();
+      // A new signal starts its pulse; stopping a trace removes its trails at once.
+      if (id !== lastSignal) runTrace();
       lastSignal = id;
     },
     dispose() {

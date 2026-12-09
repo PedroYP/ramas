@@ -57,7 +57,8 @@ The whole app is designed for people without medical training and for their fami
 - **Live Cypher.** Tracing a signal lights each clause of the live Cypher as the pulse moves from the rule, through the ontology and the history entry, to the relative.
 - **A 3D view.** It separates the same graph into its four stacked layers. Fly to one layer, zoom toward the cursor, and click any condition, rule or guideline for a cited explanation in plain words and for clinicians.
 - **Editing in place.** Right-click or long-press a person to add a parent, sibling or partner, connect two people, or record a condition through a typo-tolerant full-text search in Relate. Optional age, body-mass index and self-identified ancestry feed the criteria that cite them.
-- **Several families.** A caregiver keeps a tree for each family they look after; a family doctor keeps one per patient family. Each lives in its own store.
+- **Several families.** A caregiver keeps a tree for each family they look after; a family doctor keeps one per patient family. Each lives in its own store and opens from the graph’s title, so the graph keeps the full width of the screen.
+- **Readable relatives.** Someone with no simple word for their tie to the index person still reads through a nearer relative: “Luis’s mother · Rosa’s mother-in-law”, “Elena’s daughter”.
 - **Guided tours and a phone layout.** Short spotlight tours explain the graph, the layers and editing; on a phone, details slide up from a bottom sheet.
 - **A visit brief.** A patient-controlled brief prepares the conversation with a clinician, with relatives’ names hidden by default and optional encrypted, expiring links.
 

@@ -1,5 +1,5 @@
 import { escape as e, icon } from './icons.js';
-import { ancestryLabels, conditionsOf, renderCypher, renderSignals, renderStage, roleOf, statusOf } from './stage/graph-stage.js';
+import { ancestryLabels, conditionsOf, relationText, renderCypher, renderSignals, renderStage, statusOf } from './stage/graph-stage.js';
 import { conditionGlyph, glyph, STATUS_GLYPH } from './stage/glyphs.js';
 import { conditionLabel } from '../family/catalog.js';
 import { ageOf, bodyMassIndex } from '../family/editor.js';
@@ -70,10 +70,10 @@ function personTab(state, selected, route) {
   } else if (candidate) message = 'This path makes ' + person.name + ' eligible for an educational notice. ' + owner.name + ' decides whether to share it.';
   else message = excluded?.reason || 'The available history does not establish an eligible relationship for this family outreach.';
   const approved = (state.notices || []).filter(item => item.status === 'approved').length;
-  const relationText = index ? 'Index person' : relationship ? owner.name + '’s ' + relationship.relationship : roleOf(person, state);
+  const relationLine = index ? 'Index person' : relationship ? owner.name + '’s ' + relationship.relationship : relationText(person, state, true);
   return `<div class="inspector-main person-panel" aria-labelledby="person-heading">
       <div class="person-identity"><span class="avatar-orb status-${status.code}">${e([...person.name][0] || '?')}${STATUS_GLYPH[status.code] ? `<i>${glyph(STATUS_GLYPH[status.code], 'currentColor', 12)}</i>` : ''}</span>
-      <div><h2 id="person-heading">${e(person.name)}</h2><p>${e(relationText)}</p></div></div>
+      <div><h2 id="person-heading">${e(person.name)}</h2><p>${e(relationLine)}</p></div></div>
       <span class="badge status-${status.code}">${e(status.label)}${relationship ? ' · ' + e(degreeLabel(relationship.degree)) + ' relative' : ''}</span>
       ${facts(person)}
       <div class="person-edits"><button class="secondary-button" data-action="edit-person">${icon('edit',14)} Edit person</button>
@@ -115,31 +115,32 @@ function healthTab(state, selected) {
   </div>`;
 }
 
-function familiesRail(state, view) {
+// The family switcher and the people finder open from the stage toolbar, so the
+// graph keeps the whole width of the screen.
+function familiesMenu(state) {
   const groups = [['self', 'My family'], ['caregiver', 'Families I care for'], ['clinician', 'Patients']];
   const trees = state.trees || [];
-  const item = (id, title, subtitle, active, action) => `<li><button class="rail-item ${active ? 'active' : ''}" data-action="${action}" data-id="${e(id)}" aria-current="${active ? 'true' : 'false'}"><b>${e(title)}</b><small>${e(subtitle)}</small></button></li>`;
+  const item = (id, title, subtitle, active, action) => `<li><button class="menu-row ${active ? 'active' : ''}" data-action="${action}" data-id="${e(id)}" aria-current="${active ? 'true' : 'false'}">
+    <span><b>${e(title)}</b><small>${e(subtitle)}</small></span>${active ? icon('check', 15) : ''}</button></li>`;
+  return `<ul class="menu-list">${item('demo', 'Rosa’s family', 'Guided example', state.workspace !== 'personal', 'open-demo')}</ul>
+    ${groups.map(([role, title]) => {
+      const list = trees.filter(tree => tree.role === role);
+      return list.length ? `<h3 class="menu-group">${title}</h3><ul class="menu-list">${list.map(tree => item(tree.id, tree.title,
+        role === 'clinician' ? 'Patient family' : role === 'caregiver' ? 'In my care' : 'My tree', state.treeId === tree.id, 'open-tree-id')).join('')}</ul>` : '';
+    }).join('')}
+    <button class="menu-new" data-action="new-tree">${icon('users', 14)} New family tree</button>`;
+}
+
+function peopleMenu(state, view) {
   const query = (view.peopleFilter || '').toLowerCase();
   const people = state.people.filter(person => !query || person.name.toLowerCase().includes(query));
-  return `<aside class="family-rail" aria-label="Families and people">
-    <section><h2 class="rail-title">${icon('family', 14)} Families</h2>
-      <ul class="rail-list">${item('demo', 'Rosa’s family', 'Guided example', state.workspace !== 'personal', 'open-demo')}</ul>
-      ${groups.map(([role, title]) => {
-        const list = trees.filter(tree => tree.role === role);
-        return list.length ? `<h3 class="rail-group">${title}</h3><ul class="rail-list">${list.map(tree => item(tree.id, tree.title, role === 'clinician' ? 'Patient family' : role === 'caregiver' ? 'In my care' : 'My tree', state.treeId === tree.id, 'open-tree-id')).join('')}</ul>` : '';
-      }).join('')}
-      <button class="rail-new" data-action="new-tree">${icon('users', 14)} New family tree</button>
-    </section>
-    <section class="rail-people"><h2 class="rail-title">${icon('user', 14)} People <small>${state.people.length}</small></h2>
-      <label class="rail-search"><span class="sr-only">Find a person</span><input type="search" name="people-filter" value="${e(view.peopleFilter || '')}" placeholder="Find a person" autocomplete="off"></label>
-      <ul class="rail-list people">${people.map(person => {
-        const status = statusOf(person, state);
-        return `<li><button class="rail-person ${person.id === view.selected ? 'active' : ''}" data-action="person" data-id="${e(person.id)}" aria-pressed="${person.id === view.selected}">
-          <span class="mini-orb status-${status.code}">${e([...person.name][0] || '?')}</span><span><b>${e(person.name)}</b><small>${e(roleOf(person, state))}</small></span>
-          <span class="mini-icons">${conditionsOf(person.id, state).slice(0, 3).map(entry => conditionGlyph(entry.condition, 12)).join('')}</span></button></li>`;
-      }).join('')}</ul>
-    </section>
-  </aside>`;
+  return `<label class="menu-search"><span class="sr-only">Find a person</span><input type="search" name="people-filter" value="${e(view.peopleFilter || '')}" placeholder="Find a person" autocomplete="off"></label>
+    <ul class="menu-list people">${people.map(person => {
+      const status = statusOf(person, state);
+      return `<li><button class="menu-row person-row ${person.id === view.selected ? 'active' : ''}" data-action="person" data-id="${e(person.id)}" aria-pressed="${person.id === view.selected}">
+        <span class="mini-orb status-${status.code}">${e([...person.name][0] || '?')}</span><span><b>${e(person.name)}</b><small>${e(relationText(person, state))}</small></span>
+        <span class="mini-icons">${conditionsOf(person.id, state).slice(0, 3).map(entry => conditionGlyph(entry.condition, 12)).join('')}</span></button></li>`;
+    }).join('') || '<li class="menu-empty">No one matches.</li>'}</ul>`;
 }
 
 export function renderFamily(state, selected, routeIndex = null, view = {}) {
@@ -153,9 +154,8 @@ export function renderFamily(state, selected, routeIndex = null, view = {}) {
     : tab === 'health' ? healthTab(state, selected)
     : tab === 'signals' ? `<div class="stage-readout">${renderSignals(state, {...view, selected})}${renderCypher(queryKind, meta || {}, view.cypherOpen)}</div>`
     : personTab(state, selected, route);
-  return `<div class="family-shell ${view.railOpen ? 'rail-open' : ''} ${view.sheet ? 'sheet-' + view.sheet : ''}">
-    ${familiesRail(state, {...view, selected})}
-    ${renderStage(state, {...view, selected, path:route.path})}
+  return `<div class="family-shell ${view.detailsHidden ? 'details-hidden' : ''} ${view.sheet ? 'sheet-' + view.sheet : ''}">
+    ${renderStage(state, {...view, selected, path:route.path, familyMenu:familiesMenu(state), peopleMenu:peopleMenu(state, {...view, selected})})}
     <aside class="family-panel" aria-label="Details for ${e(state.people.find(item => item.id === selected)?.name ?? 'the selected person')}">
       <button class="sheet-handle" data-action="sheet" aria-label="Resize details panel"><i></i></button>
       <div class="panel-tabs" role="tablist" aria-label="Details">${tabs.map(([id, label, badge]) => `<button role="tab" id="tab-${id}" data-action="panel-tab" data-id="${id}" aria-selected="${tab === id}" aria-controls="panel-body">${label}${badge ? `<span class="tab-badge">${badge}</span>` : ''}</button>`).join('')}</div>
