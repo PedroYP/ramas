@@ -53,8 +53,11 @@ async function inviteForExistingEntry(page, mode) {
 test('unverified history stays out of the preview, print, download and local link until reconnection', async ({page,context,browser})=>{
   const url = await inviteForExistingEntry(page,'connected');
   await openSection(page, 'visit');
-  await page.getByLabel('Avery · Stroke').check();
-  await page.getByLabel('Morgan · Heart disease').check();
+  // The visit's rings: lighting Avery shares her entry; Morgan's own history is a chip.
+  await page.getByLabel('Avery · Stroke').click();
+  await expect(page.getByLabel('Avery · Stroke')).toHaveAttribute('aria-checked','true');
+  await page.getByLabel('Morgan · Heart disease').click();
+  await expect(page.getByLabel('Morgan · Heart disease')).toHaveAttribute('aria-checked','true');
   const paper = page.locator('.visit-paper');
   await expect(paper).toContainText('Stroke');
   await page.waitForFunction(()=>Boolean(navigator.serviceWorker.controller));
@@ -171,7 +174,7 @@ test('a patient selects a relative’s history, receives a separate clinician re
   await startTree(page);
   await openSection(page, 'visit');
   await addHistory(page, {person:'Avery', condition:'type2-diabetes', search:'T2D', age:42});
-  await page.locator('ramas-visit input[name=entry]').check();
+  await page.getByLabel('Avery · Type 2 diabetes').click();
   const preview=page.locator('[data-preview]');
   await expect(preview).toContainText('Type 2 diabetes');
   await expect(preview).toContainText('mother');
@@ -237,7 +240,7 @@ test('a relative can withdraw an existing entry from future briefs without retur
   await startTree(page);
   await openSection(page, 'visit');
   await addHistory(page, {person:'Avery', condition:'stroke'});
-  await page.locator('ramas-visit input[name=entry]').check();
+  await page.getByLabel('Avery · Stroke').click();
   await page.getByRole('button',{name:'Create visit link'}).click();
   const issued=page.locator('ramas-visit .access-row');
   await expect(issued.getByRole('button',{name:'Check response'})).toHaveCount(0);
@@ -261,8 +264,31 @@ test('a relative can withdraw an existing entry from future briefs without retur
   await relative.close();
   await openSection(page, 'visit');
   await expect(page.locator('ramas-visit .visit-paper')).toBeVisible();
-  await expect(page.locator('ramas-visit input[name=entry]')).toHaveCount(0);
+  await expect(page.locator('ramas-visit [data-entries]')).toHaveCount(0);
   await page.getByText('Record or correct family history',{exact:true}).click();
   await page.getByRole('button',{name:'Edit history entry'}).click();
   await expect(page.getByLabel('Private at the relative’s request')).toBeDisabled();
+});
+
+test('on a phone the visit stays within the screen and the rings change who the visit is for', async ({page})=>{
+  await page.setViewportSize({width:375, height:812});
+  await page.goto('/#visit');
+  const rings = page.locator('ramas-visit .kin-rings');
+  await expect(rings).toBeVisible();
+  await expect(page.locator('ramas-visit .genogram svg')).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  // Elena is Rosa's mother: first ring. Lighting her puts her colorectal cancer in the brief.
+  const elena = rings.getByRole('checkbox',{name:/^Elena · Colorectal cancer · Mother/});
+  await elena.click();
+  await expect(elena).toHaveAttribute('aria-checked','true');
+  await expect(page.locator('ramas-visit .paper-records')).toContainText('Colorectal cancer');
+  await page.getByRole('button',{name:/Leave Colorectal cancer of Elena out/}).click();
+  await expect(rings.getByRole('checkbox',{name:/^Elena · /})).toHaveAttribute('aria-checked','false');
+  // The centre opens a list of people; choosing Ana re-centres the rings on her.
+  await page.getByRole('button',{name:/The visit is for Rosa/}).click();
+  await page.locator('.kin-picker').getByRole('button',{name:'Ana'}).click();
+  await expect(page.getByRole('button',{name:/The visit is for Ana/})).toBeVisible();
+  await expect(page.locator('ramas-visit .visit-paper h2')).toHaveText('Ana');
+  await expect(rings.locator('.kin-tag')).toContainText(['First-degree','Second-degree','Further blood relatives']);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
 });

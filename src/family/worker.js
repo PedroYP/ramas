@@ -73,7 +73,7 @@ async function processRequest({method, args}) {
   if (method === 'renameTree') return workspaces.renameTree(args[0], args[1]);
   const action = method === 'getState' ? 'refresh' : method;
   if (stateActions.has(action)) return workspaces.state(await workspaces.repo[action](...args));
-  if (['getInbox','getInboxView','setInboxMuted','getRelationships','inspectTraversal',
+  if (['getInbox','getInboxView','setInboxMuted','getRelationships','getKinship','inspectTraversal',
     'getSignals','getLayers','searchConditions'].includes(action)) {
     return workspaces.repo[action](...args);
   }

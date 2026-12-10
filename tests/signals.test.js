@@ -7,6 +7,8 @@ import {FamilyWorkspaces} from '../src/family/workspaces.js';
 import {query} from '../src/family/queries.js';
 import {SEED_QUERY} from '../src/family/seed.js';
 import {buildVisit, visitSignals} from '../src/care/summary.js';
+import {kinRings} from '../src/care/kin-rings.js';
+import {observationsFor} from '../src/care/summary.js';
 
 await init({module_or_path:await readFile(new URL(import.meta.resolve('@relate/relate-wasm/relate_bg.wasm')))});
 
@@ -379,4 +381,19 @@ test('the visit brief shares signals and a pedigree without names, and leaves ou
   // Names appear only when the person chooses to include them; old briefs without signals still build.
   assert.ok(JSON.stringify(buildVisit({state, patientId:'rosa', relationships, selected:[], signals, includeNames:true})).includes('Irene'));
   assert.equal(buildVisit({state, patientId:'rosa', relationships, selected:[]}).signals, undefined);
+});
+
+test('the visit rings place relatives by degree, mark an uncertain sibling and keep non-blood family apart', async t => {
+  const {repo} = await demo(t);
+  const state = repo.getState();
+  const model = kinRings({state, patientId:'rosa', kinship:repo.getKinship('rosa'), entries:observationsFor(state)});
+  const ring = key => model.rings.find(item => item.key === key)?.people.map(item => item.person.id).sort();
+  assert.deepEqual(ring('first'), ['elena', 'mateo', 'mia', 'tomas']);
+  assert.deepEqual(ring('second'), ['ana', 'irene']);
+  assert.deepEqual(ring('other'), ['gloria', 'lucia', 'luis', 'ramon', 'sofia']);
+  assert.equal(model.rings.find(item => item.key === 'second').people.find(item => item.person.id === 'irene').uncertain, true);
+  assert.deepEqual(model.own.map(entry => entry.condition), ['fh']);
+  // Centred on Ana, her cousins' generation appears on a further ring.
+  const ana = kinRings({state, patientId:'ana', kinship:repo.getKinship('ana'), entries:observationsFor(state)});
+  assert.ok(ana.rings.some(item => item.key === 'further'));
 });

@@ -1,8 +1,9 @@
 import { escape as e, icon } from '../ui/icons.js';
 import { buildVisit, conditionLabel, observationsFor, SOURCE_LABELS, summaryText, visitSignals } from './summary.js';
-import { deliveryFields, handleManagement, linkManager, options, summaryPanel } from './panels.js';
+import { deliveryFields, handleManagement, linkManager, summaryPanel } from './panels.js';
 import { confirmClosedInvitations, downloadText, issue, privacyInvitations } from './exchange.js';
 import { collectPrivacyRequests } from './privacy.js';
+import { kinRings, renderKinRings } from './kin-rings.js';
 
 class VisitWorkspace extends HTMLElement {
   constructor() {
@@ -23,6 +24,9 @@ class VisitWorkspace extends HTMLElement {
     });
     // 'toggle' does not bubble: listen while capturing to remember the open history list.
     this.addEventListener('toggle', event => { if (event.target.matches?.('[data-history]')) this.historyOpen = event.target.open; }, true);
+    this.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && this.pickerOpen) { event.stopPropagation(); this.pickerOpen = false; this.renderRings('[data-center-toggle]'); }
+    });
   }
   recheck = () => { if (this.state) this.run(() => this.loadPatient()); };
   beforePrint = () => {
@@ -49,7 +53,7 @@ class VisitWorkspace extends HTMLElement {
   }
   set context({family,state}) {
     if (state.workspace !== this.state?.workspace) {
-      this.patientId=state.profile; this.selected.clear(); this.includeNames=false; this.includeSignals=true; this.includeGenogram=true; this.question=''; this.historyOpen=false; this.privacyNotice='';
+      this.patientId=state.profile; this.selected.clear(); this.includeNames=false; this.includeSignals=true; this.includeGenogram=true; this.question=''; this.historyOpen=false; this.privacyNotice=''; this.pickerOpen=false;
     }
     this.family=family; this.state=state;
     this.run(() => this.loadPatient());
@@ -65,10 +69,10 @@ class VisitWorkspace extends HTMLElement {
     if (await this.refreshPrivacy()) return;
     if (version!==this.revision) return;
     // Signals are read from the same graph as the family screen; a brief still works without them.
-    const [relationships,signals]=await Promise.all([this.family.getRelationships(this.patientId),
+    const [kinship,signals]=await Promise.all([this.family.getKinship(this.patientId),
       this.family.getSignals(this.patientId).catch(()=>null)]);
     if (version!==this.revision) return;
-    this.relationships=relationships; this.signals=signals?.signals ?? null; this.ready=true; this.render();
+    this.kinship=kinship; this.relationships=kinship.candidates; this.signals=signals?.signals ?? null; this.ready=true; this.render();
   }
   async refreshPrivacy() {
     const before=this.state;
@@ -101,10 +105,22 @@ class VisitWorkspace extends HTMLElement {
     if (this.ready) this.querySelector('[data-preview]').innerHTML=summaryPanel(this.report());
   }
   personName(id) { return this.state.people.find(p=>p.id===id)?.name || 'Family member'; }
+  rings() {
+    if (!this.ready) return '<p role="status">Reading family relationships…</p>';
+    const model=kinRings({state:this.state,patientId:this.patientId,kinship:this.kinship,entries:observationsFor(this.state,this.pending)});
+    return renderKinRings(model,{selected:this.selected,pickerOpen:this.pickerOpen,people:this.state.people});
+  }
+  // Redraws only the rings, keeping focus on the person who was pressed, then the preview.
+  renderRings(focus) {
+    const host=this.querySelector('[data-rings]');
+    if (!host) return;
+    host.innerHTML=this.rings();
+    if (focus) host.querySelector(focus)?.focus();
+    this.preview();
+  }
   render() {
     const state=this.state;
     if (!state) return;
-    const people=state.people.map(p=>[p.id,p.name]);
     const entries=observationsFor(state,this.pending);
     const withheld = state.observations.filter(o=>o.visible && this.pending.has(o.id)).map(o=>{
       const review = this.pending.get(o.id).length ? '<details><summary>Review expired or closed invitation</summary>'+
@@ -118,9 +134,8 @@ class VisitWorkspace extends HTMLElement {
       '<button type="button" class="text-button" data-remove="'+e(o.id)+'" aria-label="Remove '+e(conditionLabel(o.condition))+' from '+e(this.personName(o.personId))+'’s history">Remove</button></span></li>').join('');
     const left=this.ready && this.includeSignals ? visitSignals(this.signals,{state,pending:this.pending,patientId:this.patientId}).withheld : 0;
     this.innerHTML='<div class="visit-layout"><div class="care-controls"><section class="care-panel"><span class="section-label">'+icon('user',15)+' Appointment</span><h2>Prepare a visit</h2>'+
-      '<label>Patient<select name="patient">'+options(people,this.patientId)+'</select></label><h3>History to share</h3>'+
-      (entries.length ? entries.map(o=>'<label class="care-check"><input type="checkbox" name="entry" value="'+e(o.id)+'" '+(this.selected.has(o.id)?'checked':'')+'><span>'+e(this.personName(o.personId))+' · '+e(conditionLabel(o.condition))+'</span></label>').join('') :
-       (withheld?'':'<p>Add a history entry below to include it in the brief.</p>'))+
+      '<h3>Whose history to share</h3><div data-rings>'+this.rings()+'</div>'+
+      (entries.length || withheld ? '' : '<p>Add a history entry below to include it in the brief.</p>')+
       (withheld?'<p role="status">These entries are excluded from new briefs until permission is verified.</p><ul>'+
         withheld+'</ul><button type="button" class="text-button" data-care="retry-privacy">Check permissions again</button>':'')+
       '<label class="care-check"><input type="checkbox" name="names" '+(this.includeNames?'checked':'')+'>Include names of selected relatives</label>'+
@@ -139,8 +154,6 @@ class VisitWorkspace extends HTMLElement {
       linkManager(state.workspace,'visit')+'</div></div><p data-error role="alert" class="care-feedback"></p>';
   }
   async change(input) {
-    if (input.name==='patient') { this.patientId=input.value; this.selected.clear(); this.question=''; this.includeNames=false; this.privacyNotice=''; await this.loadPatient(); }
-    if (input.name==='entry') { if(input.checked)this.selected.add(input.value);else this.selected.delete(input.value);this.preview(); }
     if (input.name==='names') { this.includeNames=input.checked;this.preview(); }
     if (input.name==='signals') { this.includeSignals=input.checked;this.render(); }
     if (input.name==='genogram') { this.includeGenogram=input.checked;this.preview(); }
@@ -148,6 +161,24 @@ class VisitWorkspace extends HTMLElement {
   async clickAction(event) {
     const button=event.target.closest('button');
     if (!button) return;
+    if (button.dataset.entries) {
+      const ids=button.dataset.entries.split(' ');
+      const all=ids.every(id=>this.selected.has(id));
+      for (const id of ids) all ? this.selected.delete(id) : this.selected.add(id);
+      this.renderRings(button.dataset.person ? `[data-person="${CSS.escape(button.dataset.person)}"]` : `[data-entries="${CSS.escape(button.dataset.entries)}"]`);
+      return;
+    }
+    if (button.dataset.unselect) { this.selected.delete(button.dataset.unselect); this.renderRings('.kin-center'); return; }
+    if ('centerToggle' in button.dataset) { this.pickerOpen=!this.pickerOpen; this.renderRings(this.pickerOpen ? '[data-center][aria-current]' : '[data-center-toggle]'); return; }
+    if (button.dataset.center) {
+      this.pickerOpen=false;
+      if (button.dataset.center!==this.patientId) {
+        this.patientId=button.dataset.center; this.selected.clear(); this.question=''; this.includeNames=false; this.privacyNotice='';
+        await this.loadPatient();
+      } else this.renderRings('[data-center-toggle]');
+      this.querySelector('[data-center-toggle]')?.focus();
+      return;
+    }
     if (button.dataset.care === 'retry-privacy') {
       await this.loadPatient();
       return;

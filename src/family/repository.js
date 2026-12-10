@@ -167,11 +167,16 @@ export class FamilyRepository {
   }
 
   getRelationships(subject) {
+    return this.getKinship(subject).candidates;
+  }
+
+  // Both sides of the kinship rule for one person: who is in scope, and why the rest is not.
+  getKinship(subject) {
     const people = query(this.db, PEOPLE);
     if (!people.some(person => person.id === subject)) throw new Error('Choose someone in this tree.');
     return evaluateKinship({
       subject, people, edges:query(this.db, EDGES), paths:query(this.db, KINSHIP_PATHS, {subject})
-    }).candidates;
+    });
   }
 
   inspectTraversal(mode) {

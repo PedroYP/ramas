@@ -214,6 +214,7 @@ export function genogramSvg(data) {
   return `<figure class="genogram"><div class="genogram-scroll"><svg viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="Family tree drawing in standard pedigree notation">
     <defs><marker id="genogram-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8Z" fill="currentColor" stroke="none"/></marker></defs>
     <g class="genogram-lines">${lines}</g><g class="genogram-people">${data.symbols.map(symbolSvg).join('')}</g></svg></div>
+    <p class="genogram-hint">Swipe sideways to see the whole tree.</p>
     <figcaption><span><i class="key-male"></i>Male</span><span><i class="key-female"></i>Female</span><span><i class="key-unknown"></i>Sex not recorded</span>
     <span><i class="key-affected"></i>Condition shared in this brief</span><span><i class="key-deceased"></i>Deceased</span><span>↗ Patient</span><span>[ ] Adopted</span></figcaption></figure>`;
 }
