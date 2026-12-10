@@ -164,8 +164,8 @@ export function renderCareCarousel(care, index = 0) {
       <p>${e(card.text)}</p>
       ${card.cadence ? `<small class="care-cadence">${icon('clock', 12)} ${e(card.cadence.charAt(0).toUpperCase() + card.cadence.slice(1))}</small>` : ''}
       <ul class="care-why">${card.why.slice(0, 2).map(why => `<li>${e(why)}</li>`).join('')}</ul>
-      ${card.source?.url ? `<a class="source-link" href="${e(card.source.url)}" target="_blank" rel="noopener noreferrer">${e(card.source.short || card.source.title)} ${icon('external', 12)}</a>` : ''}
     </article>
+    ${card.source?.url ? `<a class="source-link care-source" href="${e(card.source.url)}" target="_blank" rel="noopener noreferrer">${e(card.source.short || card.source.title)} ${icon('external', 12)}</a>` : ''}
     <div class="care-nav"><button type="button" data-action="care-step" data-id="-1" aria-label="Previous advice">‹</button>
       <span>${i + 1} / ${cards.length}</span><button type="button" data-action="care-step" data-id="1" aria-label="Next advice">›</button></div>
     <p class="care-note">General advice from official sources, not a personal medical recommendation. Talk with a clinician.</p>

@@ -182,3 +182,26 @@ test('the expanded details show care advice from official sources, one card at a
   await expect(counter).toHaveText(`${total} / ${total}`);
   await expect(page.getByRole('button', { name: 'Previous advice' })).toBeFocused();
 });
+
+test('3D labels stay under the People list and the expanded details', async ({ page }) => {
+  await page.goto('/#family');
+  await page.getByRole('button', { name: 'Layers 3D' }).click();
+  await page.waitForFunction(() => [...document.querySelectorAll('.strata-host > div')].some(div => div.children.length > 5), null, { timeout:20000 });
+  const labelsOnTop = selector => page.evaluate(selector => {
+    const box = document.querySelector(selector).getBoundingClientRect();
+    const layer = [...document.querySelectorAll('.strata-host > div')].find(div => div.children.length > 5);
+    return [...layer.children].filter(el => {
+      const r = el.getBoundingClientRect();
+      const x = r.left + r.width / 2, y = r.top + r.height / 2;
+      if (!r.width || x < box.left || x > box.right || y < box.top || y > box.bottom) return false;
+      const top = document.elementFromPoint(x, y);
+      return top && (el === top || el.contains(top));
+    }).map(el => el.textContent.trim());
+  }, selector);
+  await page.locator('summary', { hasText:'People' }).click();
+  expect(await labelsOnTop('[data-popover][open] > :not(summary)')).toEqual([]);
+  await page.keyboard.press('Escape');
+  await page.locator('.panel-expand').click();
+  await expect(page.locator('[data-care-carousel]')).toBeVisible();
+  expect(await labelsOnTop('.family-panel')).toEqual([]);
+});

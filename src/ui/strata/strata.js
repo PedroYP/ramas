@@ -88,7 +88,9 @@ export function mountStrata(host, initial) {
   host.append(renderer.domElement);
   renderer.domElement.setAttribute('aria-hidden', 'true');
   const labels = new CSS2DRenderer();
-  Object.assign(labels.domElement.style, {position:'absolute', inset:'0', pointerEvents:'none'});
+  // CSS2DRenderer gives each label a z-index by depth; a z-index on the layer itself keeps
+  // those values inside it, so menus, popovers and the expanded panel stay on top.
+  Object.assign(labels.domElement.style, {position:'absolute', inset:'0', pointerEvents:'none', zIndex:'0'});
   host.append(labels.domElement);
   const tools = document.createElement('div');
   tools.className = 'strata-tools';
