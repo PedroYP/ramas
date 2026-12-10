@@ -31,11 +31,11 @@ Run the benchmark with installed Chrome on Windows or Playwright Chromium elsewh
 node scripts/evaluate-family-performance.js
 ```
 
-The fresh-profile measurement times navigation to eight rendered Rosa nodes, the available consent control and two animation frames. The personal workspace has 200 people, 198 biological parent edges and 100 partner edges. Worker measurements include request and response transport, Cypher execution and policy evaluation. The state refresh also reads consent and reconciles an unchanged outbox. Ten warm-up iterations precede 40 measured rounds. Queries cycle through ten people. These figures describe one topology, one machine and a loopback connection. [Hardware, browser and timing samples](family-performance.json)
+The fresh-profile measurement times navigation to the twelve rendered nodes of Rosa’s family, the available consent control and two animation frames. The personal workspace has 200 people, 198 biological parent edges and 100 partner edges. Worker measurements include request and response transport, Cypher execution and policy evaluation. The state refresh also reads consent and reconciles an unchanged outbox. Ten warm-up iterations precede 40 measured rounds. Queries cycle through ten people. These figures describe one topology, one machine and a loopback connection. [Hardware, browser and timing samples](family-performance.json)
 
-| Operation on an AMD Ryzen 3 5300U, Chrome 158 | Runs | Median | 95th percentile |
+| Operation on an AMD Ryzen 3 5300U, Chrome 158, Relate WASM 1.6.0 | Runs | Median | 95th percentile |
 | --- | ---: | ---: | ---: |
-| Open Rosa’s eight-person tree in a fresh browser profile | 20 | 708 ms | 1,402 ms |
-| Reopen all 200 nodes from OPFS in a new tab with the origin cache available | 20 | 735 ms | 1,355 ms |
-| Read relationships for one person in the 200-person tree | 40 | 10.9 ms | 18.5 ms |
-| Refresh the index person’s eligibility, consent and notice state | 40 | 16.75 ms | 25.2 ms |
+| Open Rosa’s twelve-person tree in a fresh browser profile | 20 | 1,458 ms | 1,920 ms |
+| Reopen all 200 nodes from OPFS in a new tab with the origin cache available | 20 | 1,842 ms | 2,328 ms |
+| Read relationships for one person in the 200-person tree | 40 | 17.2 ms | 24.7 ms |
+| Refresh the index person’s eligibility, consent and notice state | 40 | 25.2 ms | 32.1 ms |

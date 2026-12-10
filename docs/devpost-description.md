@@ -70,7 +70,7 @@ The whole app is designed for people without medical training and for their fami
 - 1,000 synthetic pedigrees: Ramas and an independent NetworkX implementation agree on all 456,130 kinship classifications. An undirected three-hop walk adds 95,354 out-of-scope pairs (+77.2%).
 - Signal vignettes check every clinical rule, including threshold edges, unknown ages, second-degree exclusions and one change per layer.
 - The native file and WASM return identical paths, signal rows and own risk factor rows.
-- 18.5 ms at the 95th percentile for the relationship query on a 200-person tree.
+- 24.7 ms at the 95th percentile for the relationship query on a 200-person tree (Relate 1.6, this laptop).
 
 ## Built with
 

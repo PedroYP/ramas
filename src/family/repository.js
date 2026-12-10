@@ -123,7 +123,8 @@ export class FamilyRepository {
   // Tier 2: family history signals for one person. One Cypher statement crosses
   // the rule, ontology, history and kinship layers; signals.js applies thresholds
   // read from the rule nodes.
-  getSignals(subject = this.subject) {
+  // year: compute ages for a fixed year (the stored demo answers); defaults to the current one.
+  getSignals(subject = this.subject, {year} = {}) {
     const people = read(this.db, PEOPLE);
     if (!people.some(person => person.id === subject)) throw new Error('Choose someone in this tree.');
     const edges = read(this.db, EDGES);
@@ -135,7 +136,7 @@ export class FamilyRepository {
     const row = people.find(person => person.id === subject);
     const parents = edges.filter(edge => edge.child === subject);
     const context = {
-      age:ageOf(row), bmi:bodyMassIndex(row), ancestry:row.ancestry ?? [],
+      age:ageOf(row, year), bmi:bodyMassIndex(row), ancestry:row.ancestry ?? [],
       // Only adoptive parents recorded: no biological route can carry family history.
       adoptiveOnly:parents.length > 0 && parents.every(edge => edge.kind === 'adoptive'),
     };

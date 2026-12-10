@@ -196,7 +196,7 @@ try {
   for (let i = 0; i < coldRuns; i++) {
     const context = await browser.newContext({viewport:{width:1440,height:960}});
     try {
-      cold.push(await measureFamilyScreen(context, base, 8));
+      cold.push(await measureFamilyScreen(context, base, 12));
     } finally { await context.close(); }
   }
   const context = await browser.newContext({viewport:{width:1440,height:960}});

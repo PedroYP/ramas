@@ -128,7 +128,7 @@ The servers expose only `get_schema` and `read_cypher`; answers come from the gr
   - privacy requests and an upgrade from the previous store version.
 
   Each vignette changes one layer at a time (an adoptive link, an age at onset, an ontology link, a rule threshold) and checks that the answer changes. [Signal tests](tests/signals.test.js) · [Rules, thresholds and sources](docs/clinical-rules.md)
-- **Speed.** On a 200-person tree, the relationship query took 18.5 ms at the 95th percentile, including worker transport. [Method](eval/family-validation.md#browser-timings)
+- **Speed.** On a 200-person tree, the relationship query took 24.7 ms at the 95th percentile on Relate 1.6, including worker transport. [Method](eval/family-validation.md#browser-timings)
 - **Public health view (secondary demo, at [`/#territory`](#setup-and-run)).** The public graph receives only sector counts with at least five cases and five households. The shared-place query named the injected place in 132 of 288 simulated event weeks. Removing the place link removes the explanation while the counts stay fixed. [Territorial evaluation](eval/territory/README.md)
 
 ```sh
