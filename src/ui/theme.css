@@ -611,3 +611,5 @@ abbr.term:hover, abbr.term:focus-visible {background:#2ef2d01f; outline:none; te
   .family-shell.panel-expanded .care-carousel .care-mascot {width:84px; height:84px}
   .family-shell.panel-expanded .care-card {grid-template-columns:none; text-align:center; justify-items:center}
 }
+.care-card .care-3d {font-size:12px; display:inline-flex; gap:5px; align-items:center; margin-top:2px}
+.strata-node.care {border-color:#b6ff3b66; color:#efffd6}

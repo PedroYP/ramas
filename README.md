@@ -1,10 +1,10 @@
 # Ramas
 
-Your family history is a graph. Ramas keeps it on your device, finds which relatives share your biology, reads their history against published screening criteria and lets you decide who hears about a hereditary condition. Four relationship layers, one Cypher statement, running in your browser on Relate.
+Your family history is a graph. Ramas keeps it on your device, finds which relatives share your biology, reads their history against published screening criteria and lets you decide who hears about a hereditary condition. Four relationship layers crossed by one Cypher statement, and a fifth that turns those paths into cited care advice, running in your browser on Relate.
 
 [For judges](#for-judges) · [Run the family demo locally](#setup-and-run) · [Clinical rules and sources](docs/clinical-rules.md) · [Judge walkthrough](docs/judge-walkthrough.md) · [For agents](AGENTS.md)
 
-![The same family graph separated into four layers: family, recorded history, disease ontology, and rules with guidelines. Gold traces run from the Amsterdam II rule through the ontology and history to Ana’s relatives.](docs/ramas-layers.png)
+![The same family graph separated into five layers: family, recorded history, disease ontology, rules with guidelines, and care advice. A green trace runs from the care card “When to check the colon for cancer with a colonoscopy” up through the colorectal rule, the ontology and Tomás’s history at 47 to Ana, and the card’s explanation is open with its US Multi-Society Task Force source.](docs/ramas-layers.png)
 
 ## Use case
 
@@ -38,7 +38,7 @@ npm run judge
 | Criterion | What to look at | How it is checked |
 | --- | --- | --- |
 | **Relate and connected context** (30) | One Cypher statement crosses four layers (family, history, ontology, cited rules). Relate’s own MCP server answers from the packaged store, which also holds each person’s verdicts and kinship. Relate 1.6 transactions preview a what-if and roll it back | Native/WASM parity of paths, signals and stored answers; the thirteen [AGENTS.md](AGENTS.md) recipes through the MCP server; [LLM alone versus LLM + Relate MCP](eval/agent/README.md): DeepSeek answers 11 of 16 cross-layer questions alone and 15 of 16 through Relate’s MCP server |
-| **Functionality** (25) | An editable family graph, five published screening criteria, consent-controlled notices, a clinical visit brief with a printable pedigree, offline reload | 53 unit and scenario tests, 33 browser tests, backend tests |
+| **Functionality** (25) | An editable family graph, five published screening criteria, consent-controlled notices, a clinical visit brief with a printable pedigree, offline reload | 53 unit and scenario tests, 35 browser tests, backend tests |
 | **Usefulness** (20) | A CDC Tier 1 problem: who to tell about an inherited condition, and what a family history suggests discussing with a clinician, in plain words | 1,000 synthetic pedigrees agree with an independent NetworkX implementation on all 456,130 classifications |
 | **Documentation** (15) | This README, the [judge walkthrough](docs/judge-walkthrough.md), [clinical rules and sources](docs/clinical-rules.md), [AGENTS.md](AGENTS.md) | `npm run judge` reproduces every number |
 | **Creativity** (10) | A layered 3D view of the same graph, concentric kinship rings to choose what to share, a clay mascot that explains each panel | [Screenshots](#use-case) and the walkthrough |
@@ -60,7 +60,7 @@ Relate primitives used, and where:
 
 - **Mode:** single file. Each family workspace and each simulated recipient inbox is its own Relate WASM database in the browser’s origin-private file system (OPFS). The inspectable example is the single file `stores/family-demo.rl`. A sealed public health release is a directory with Relate’s JSON codec. Tests, evaluations and live weekly scenarios use in-memory or temporary stores.
 - **Why this mode:** a family tree is health information about other people. It stays in one file on its owner’s device and never reaches a server. Separate files for each recipient’s inbox make consent tangible: a notice exists only where it was authorized. The weekly public release is a directory so that each sealed week is a readable, diffable artifact an auditor can open read-only. In-memory stores keep 1,000-pedigree evaluations isolated and disposable.
-- **What the graph models:** four layers in the same store.
+- **What the graph models:** five layers in the same store.
 
 | Layer | Graph pattern | What it holds |
 | --- | --- | --- |
@@ -107,7 +107,7 @@ Open http://127.0.0.1:4173/#family in Chrome or Edge. A fresh profile opens Rosa
 - **Explore people:** select a person to send a pulse along the directed route and read their family history signals. Hover or focus a person for details; on a phone, tap them.
 - **Naive walk:** switch to **Naive walk** to see the partner and the incomplete history an undirected search would reach.
 - **Trace a signal:** choose **Trace through the layers** on a signal to follow it from the rule through the ontology and the history entry to the relative, with the Cypher clause lit as it runs.
-- **Layers 3D:** open **Layers 3D** to separate the same graph into its four stacked layers.
+- **Layers 3D:** open **Layers 3D** to separate the same graph into its five stacked layers; a care card’s **See why in 3D** traces the path that brought it.
 - **Offline:** once **Ready to open offline** appears, the app keeps working without a network.
 - **Public health view (secondary demo):** http://127.0.0.1:4173/#territory opens a separate, person-free weekly graph of sectors and shared places. It is kept outside the main menu because it is not part of the family use case; it shows Relate's directory store mode.
 
@@ -146,7 +146,7 @@ The servers expose only `get_schema` and `read_cypher` and refuse writes. [MCP w
 
 | Path | Contents |
 | --- | --- |
-| `stores/family-demo.rl` | Rosa’s fictional family with all four layers. Inspect with `relate query --read-only --database stores/family-demo.rl "MATCH (r:Rule) RETURN r.id, r.review"` |
+| `stores/family-demo.rl` | Rosa’s fictional family with all five layers. Inspect with `relate query --read-only --database stores/family-demo.rl "MATCH (r:Rule) RETURN r.id, r.review"` |
 | `stores/family-paths.cypher`, `stores/family-signals.cypher`, `stores/family-risk-factors.cypher` | The kinship query, the four-layer signal query and the own risk factor query, ready for the CLI or MCP |
 | `backend/stores/2026-W46_febrile` | A sealed public weekly release: sectors, shared places and suppressed counts, never people |
 | Browser OPFS | One database per family workspace and per simulated recipient inbox, never uploaded |

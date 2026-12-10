@@ -1,8 +1,9 @@
 // Plain-language and professional explanations for every node a reader can click:
-// conditions, rules, guidelines and the four layers. Each card says what the thing
+// conditions, rules, guidelines, care advice and the five layers. Each card says what the thing
 // is, why family matters, how Ramas uses it and where it comes from. None of this
 // is medical advice, and the rules have not been clinically reviewed.
 import { CONDITION_CATALOG, GUIDELINES, ONTOLOGY, RULES } from './catalog.js';
+import { ADVICE, CARE_SOURCES } from './care-catalog.js';
 
 const MEDLINE_FAMILY = 'https://medlineplus.gov/genetics/understanding/inheritance/familyhistory/';
 
@@ -107,11 +108,25 @@ const LAYER_TEXT = [
     plain:'The published criteria Ramas checks, each linked to the guideline it comes from. They are data you can read, not hidden code.',
     pro:'Thresholds live as rule properties (degree, onset ages, BMI). Every rule is marked not clinically reviewed and only ever suggests a conversation with a clinician.',
     cypher:'MATCH (r:Rule)-[:CITES]->(g:Guideline) RETURN r.id, r.review, collect(g.title)'},
+  {title:'Layer 5 · Care', nodes:'Advice, Guideline', links:'HELPS_WITH {when}, FOLLOWS, FROM',
+    plain:'General advice from official health sources: activity, food, checks and screening reminders. Each card links to the conditions it helps with and to the rules whose signals call for it, so a person sees the cards their own graph leads to, and why.',
+    pro:'35 cards, each with a quotation from its source. A person’s cards are ranked by the distinct paths that reach them: own diagnosis (IS_A), a family signal, a risk factor (RISK_FACTOR_FOR), a first-degree relative, or general advice. The view shows the top cards of the selected person.',
+    cypher:'MATCH (:Person {id:$subject})-[:REPORTED_HISTORY]->(:HealthObservation)-[:OF]->(:Condition)-[:IS_A*0..2]->(t:Condition)<-[:HELPS_WITH]-(a:Advice)-[:FROM]->(g:Guideline) RETURN a.title, g.short'},
 ];
+const AUDIENCE_TEXT = {
+  diagnosed:'Shown to people whose own recorded history includes a condition it helps with, counted through the ontology.',
+  'at-risk':'Shown when a path in the graph leads to it: a family history signal, a risk factor of the person’s own, or a diagnosis.',
+  family:'Shown to people whose parent, full sibling or child had the condition, so the family knows the warning signs.',
+  everyone:'Shown to everyone it suits by age and sex, ranked below the advice that a path in the graph leads to.',
+};
 
 const conditionById = new Map(CONDITION_CATALOG.map(item => [item.id, item]));
 const guidelineById = new Map(GUIDELINES.map(item => [item.id, item]));
 const ruleById = new Map(RULES.map(item => [item.id, item]));
+const adviceById = new Map(ADVICE.map(item => [item.id, item]));
+// Lowercase inside a sentence, except names (Lynch syndrome).
+const softLabel = text => /^Lynch/.test(text) ? text : text.charAt(0).toLowerCase() + text.slice(1);
+const sourceById = new Map([...GUIDELINES, ...CARE_SOURCES].map(item => [item.id, item]));
 
 function source(title, url) { return {title, url}; }
 // One line per relationship type: "Predisposes to colorectal, endometrial and ovarian cancer."
@@ -166,12 +181,26 @@ export function explain(key) {
       ramas:rules.length ? `Cited by: ${rules.map(rule => rule.label).join('; ')}.` : 'Grounds relationships in the disease ontology.',
       sources:[source(item.title, item.url)]};
   }
+  if (kind === 'advice' && adviceById.has(id)) {
+    const item = adviceById.get(id);
+    const from = sourceById.get(item.source);
+    const helps = item.conditions.map(link => `${conditionById.get(link.id)?.label ?? link.id} (${link.when === 'both' ? 'diagnosed or at risk' : link.when})`);
+    const follows = item.followsRules.map(rule => ruleById.get(rule)?.label ?? rule);
+    const limits = [item.sex === 'f' ? 'to people assigned female at birth' : '', item.minAge != null ? `from age ${item.minAge}` : '',
+      item.maxAge != null ? `to age ${item.maxAge}` : '',
+      item.unless?.length ? `not after a diagnosis of ${item.unless.map(condition => softLabel(conditionById.get(condition)?.label ?? condition)).join(' or ')}` : ''].filter(Boolean);
+    return {kind:'advice', id, title:item.title, what:item.text,
+      pro:[`From the source: “${item.quote}”`, helps.length ? `Helps with: ${helps.join('; ')}.` : 'General advice, linked to no single condition.',
+        follows.length ? `Follows the signal of: ${follows.join('; ')}.` : '', limits.length ? `Applies ${limits.join(', ')}.` : '',
+        `Checked against the source on ${item.accessed}. General advice, not a personal recommendation.`].filter(Boolean),
+      ramas:AUDIENCE_TEXT[item.audience] ?? '', sources:from ? [source(from.title, from.url)] : []};
+  }
   if (kind === 'layer') {
     const layer = LAYER_TEXT[Number(id) - 1];
     if (!layer) return null;
     return {kind:'layer', id, title:layer.title, figure:'layer-' + id, what:layer.plain,
       pro:[layer.pro, `Nodes: ${layer.nodes}. Relationships: ${layer.links}.`], cypher:layer.cypher,
-      ramas:'All four layers live in one Relate graph on this device, so a single Cypher query can cross them.', sources:[]};
+      ramas:'All five layers live in one Relate graph on this device, so a single Cypher query can cross them.', sources:[]};
   }
   return null;
 }

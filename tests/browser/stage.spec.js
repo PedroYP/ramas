@@ -205,3 +205,24 @@ test('3D labels stay under the People list and the expanded details', async ({ p
   await expect(page.locator('[data-care-carousel]')).toBeVisible();
   expect(await labelsOnTop('.family-panel')).toEqual([]);
 });
+
+test('the fifth 3D layer shows the selected person’s care cards and traces why one is there', async ({ page }) => {
+  await page.goto('/#family');
+  await page.getByRole('button', { name: 'Layers 3D' }).click();
+  const cards = page.locator('.strata-node.care');
+  await expect(cards).toHaveCount(6, { timeout:20000 });
+  await expect(page.locator('[data-strata-view="4"]')).toHaveText('5 Care');
+  await cards.filter({ hasText:'colon' }).first().click();
+  await expect(page.locator('.learn-card header')).toContainText('Care advice');
+  await expect(page.locator('.learn-card')).toContainText('US Multi-Society Task Force');
+  // From the carousel: the window closes, the 3D view opens and the card's explanation shows.
+  await page.getByRole('button', { name: 'Directed rule' }).click();
+  await page.locator('.panel-expand').click();
+  const carousel = page.locator('[data-care-carousel]');
+  await expect(carousel).toBeVisible();
+  const title = await carousel.locator('.care-card b').textContent();
+  await carousel.getByRole('button', { name: /See why in 3D/ }).click();
+  await expect(page.locator('.panel-expanded')).toHaveCount(0);
+  await expect(page.locator('.strata-node.care').first()).toBeVisible({ timeout:20000 });
+  await expect(page.locator('.learn-card h3')).toHaveText(title);
+});

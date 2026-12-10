@@ -1,4 +1,4 @@
-// Four stacked layers of the same Relate graph, in 3D. The view opens from
+// Five stacked layers of the same Relate graph, in 3D. The view opens from
 // directly above, where it matches the 2D family graph, then the layers separate
 // to reveal the history, the disease ontology and the rules underneath.
 import * as THREE from 'three';
@@ -11,6 +11,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { gsap } from 'gsap';
 import { categoryOf, stageLayout } from '../stage/graph-stage.js';
 import { RULES as RULE_CATALOG } from '../../family/catalog.js';
+import { ADVICE } from '../../family/care-catalog.js';
 
 const COLORS = {
   bio:0x2ef2d0, adoptive:0x7f9bb4, partner:0xc4b5ff, cardio:0xff3dcb, onco:0xff8a5c, metabolic:0x8b6cff,
@@ -21,12 +22,13 @@ const LAYERS = [
   {title:'2 · Recorded history', detail:'REPORTED_HISTORY · OF', color:COLORS.cardio},
   {title:'3 · Disease ontology', detail:'IS_A · PREDISPOSES_TO · RISK_FACTOR_FOR', color:COLORS.onto},
   {title:'4 · Rules and guidelines', detail:'COUNTS · TRIGGERED_BY · CITES', color:COLORS.rule},
+  {title:'5 · Care', detail:'HELPS_WITH · FOLLOWS · FROM', color:COLORS.signal},
 ];
-const SPREAD = [0, -5.6, -11.2, -16.8];
+const SPREAD = [0, -5.6, -11.2, -16.8, -22.4];
 // Lower layers are wider: they hold more nodes and sit farther from the camera.
-const SIZES = [[16, 11], [18, 12.2], [20, 13.4], [22, 15]];
-const VIEW_DISTANCE = [15, 16.5, 18.5, 20.5];
-const OVERVIEW = {position:[20.5, 4.5, 28], target:[2.4, -9, 0]};
+const SIZES = [[16, 11], [18, 12.2], [20, 13.4], [22, 15], [24, 9]];
+const VIEW_DISTANCE = [15, 16.5, 18.5, 20.5, 22.5];
+const OVERVIEW = {position:[22.5, 3, 31], target:[2.4, -11.4, 0]};
 const SHORT_GUIDE = {
   'fh-contact-v1':'CDC cascade', 'cdc-tier1':'CDC Tier 1', 'nice-cg71':'NICE CG71', 'acc-aha-2019':'ACC/AHA 2019',
   'usmstf-2017':'USMSTF 2017', 'uspstf-brca-2019':'USPSTF 2019', 'fhs7-2009':'FHS-7', 'amsterdam-ii-1999':'Vasen 1999',
@@ -38,6 +40,10 @@ const SHORT_RULE = {
   'cascade-hboc':'Tell relatives: HBOC', 'cascade-lynch':'Tell relatives: Lynch',
 };
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+// The care layer shows the selected person's top cards, not all 35, so it stays readable.
+const CARE_SHOWN = 6;
+const adviceById = new Map(ADVICE.map(item => [item.id, item]));
+const shortTitle = text => text.length > 30 ? text.slice(0, 29).replace(/\s+\S*$/, '') + '…' : text;
 
 function label(text, className = 'strata-node') {
   const element = document.createElement('div');
@@ -135,6 +141,8 @@ export function mountStrata(host, initial) {
     const grid = new THREE.GridHelper(w, w, layer.color, layer.color);
     grid.material.transparent = true;
     grid.material.opacity = 0.07;
+    // GridHelper is square; squash it to the plane's depth so it never spills past the rim.
+    grid.scale.z = h / w;
     group.add(grid);
     const glass = new THREE.Mesh(new THREE.PlaneGeometry(w, h),
       new THREE.MeshBasicMaterial({color:layer.color, transparent:true, opacity:0.035, side:THREE.DoubleSide, depthWrite:false}));
@@ -229,6 +237,10 @@ export function mountStrata(host, initial) {
     rules.forEach((item, i) => place('r:' + item.rule.id, 3, -8.4 + i * (16.8 / Math.max(1, rules.length - 1)), -3.4));
     const guidelines = [...new Map(rules.flatMap(item => item.guidelines).map(g => [g.id, g])).values()];
     guidelines.forEach((item, i) => place('g:' + item.id, 3, -9.6 + i * (19.2 / Math.max(1, guidelines.length - 1)), 2 + (i % 2) * 2.4));
+    // Layer 5: the selected person's top care cards, in rank order.
+    const cards = careCards();
+    // Two staggered rows, so neighbouring titles do not run into each other.
+    cards.forEach((item, i) => place('a:' + item.id, 4, cards.length === 1 ? 0 : -9 + i * (18 / (cards.length - 1)), i % 2 ? -1.9 : 1.5));
 
     // ids: the nodes an object belongs to, for dimming; pick: what a click on it opens.
     // Pickable meshes get a larger invisible sphere, so small nodes are easy to hit;
@@ -340,7 +352,76 @@ export function mountStrata(host, initial) {
         add(3, tag, ['g:' + item.id], {kind:'guideline', id:item.id});
       }
     }
+    const tracedCare = data.activeCare;
+    for (const item of cards) {
+      const {local} = positions.get('a:' + item.id);
+      const color = item.id === tracedCare ? COLORS.white : COLORS.signal;
+      const node = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.07, 0.62), new THREE.MeshBasicMaterial({color}));
+      node.position.copy(local);
+      add(4, node, ['a:' + item.id], {kind:'advice', id:item.id});
+      const glow = glowSprite(color, 0.9);
+      glow.position.copy(local);
+      add(4, glow, ['a:' + item.id]);
+      const tag = label(shortTitle(item.title), 'strata-node small care' + (tracedCare && item.id !== tracedCare ? ' dim' : ''));
+      tag.element.title = item.title + ' · ' + item.basisLabel;
+      tag.position.copy(local).add(new THREE.Vector3(0, 0.05, 0.55));
+      add(4, tag, ['a:' + item.id], {kind:'advice', id:item.id});
+    }
     rebuildBeams();
+  }
+  function careCards() {
+    const care = data.care?.subject === data.selected ? data.care.cards : [];
+    const shown = care.slice(0, CARE_SHOWN);
+    const active = care.find(item => item.id === data.activeCare);
+    if (active && !shown.includes(active)) shown[shown.length - 1] = active;
+    return shown;
+  }
+  // The path that brought a card to the selected person, top to bottom of the graph:
+  // the card, then the rule or condition that leads to it, down to the person.
+  function careChain() {
+    const card = careCards().find(item => item.id === data.activeCare);
+    const advice = card && adviceById.get(card.id);
+    if (!advice) return null;
+    const chain = ['a:' + card.id];
+    const conditions = new Map((data.layers?.conditions || []).map(item => [item.id, item]));
+    const up = id => { const seen = new Set([id]); let level = [id];
+      for (let i = 0; i < 2; i++) level = level.flatMap(c => (conditions.get(c)?.links || []).filter(l => l.type === 'IS_A').map(l => l.to)).filter(c => !seen.has(c) && seen.add(c));
+      return seen; };
+    const helps = advice.conditions.map(item => item.id);
+    const reaches = condition => helps.find(target => up(condition).has(target));
+    const history = (data.state.observations || []).filter(item => !item.privateRequest);
+    const selected = data.selected;
+    const signals = data.signals?.subject === selected ? data.signals.signals.filter(item => item.verdict === 'signal') : [];
+    const signal = signals.find(item => advice.followsRules.includes(item.id))
+      || signals.find(item => ruleCounts(item.id).some(condition => reaches(condition)));
+    if (card.basis === 'diagnosis') {
+      const own = history.find(item => item.personId === selected && reaches(item.condition));
+      if (own) return [...chain, 'c:' + reaches(own.condition), ...(reaches(own.condition) !== own.condition ? ['c:' + own.condition] : []), 'o:' + own.id, 'p:' + selected];
+      const index = data.state.evidence;
+      if (selected === data.state.profile && index?.confirmed && helps.includes(index.conditionId)) return [...chain, 'c:' + index.conditionId, 'p:' + selected];
+    }
+    if (signal && (card.basis === 'family' || card.basis === 'risk')) {
+      const item = (signal.evidence || []).find(entry => !entry.self);
+      if (item) return [...chain, 'r:' + signal.id, ...[...item.ontology].reverse().map(id => 'c:' + id), 'o:' + item.observation,
+        'p:' + item.relative, ...[...item.path].reverse().slice(1).map(id => 'p:' + id)];
+      return [...chain, 'r:' + signal.id, 'p:' + selected];
+    }
+    const cascade = advice.followsRules.find(rule => rule.startsWith('cascade-'));
+    if (cascade && data.state.evidence?.confirmed) return [...chain, 'r:' + cascade, 'c:' + data.state.evidence.conditionId, 'p:' + data.state.profile, ...(selected !== data.state.profile ? ['p:' + selected] : [])];
+    if (card.basis === 'risk') {
+      for (const own of history.filter(item => item.personId === selected)) {
+        for (const factor of up(own.condition)) {
+          const link = (conditions.get(factor)?.links || []).find(l => l.type === 'RISK_FACTOR_FOR' && helps.includes(l.to));
+          if (link) return [...chain, 'c:' + link.to, 'c:' + factor, ...(factor !== own.condition ? ['c:' + own.condition] : []), 'o:' + own.id, 'p:' + selected];
+        }
+      }
+    }
+    if (card.basis === 'relative') {
+      const near = new Set((data.state.edges || []).flatMap(edge => edge.kind !== 'biological' ? [] : edge.child === selected ? [edge.parent] : edge.parent === selected ? [edge.child] : []));
+      const theirs = history.find(item => near.has(item.personId) && reaches(item.condition));
+      if (theirs) return [...chain, 'c:' + reaches(theirs.condition), 'o:' + theirs.id, 'p:' + theirs.personId, 'p:' + selected];
+    }
+    return chain;
   }
 
   // Links between layers are rebuilt as the planes move.
@@ -367,6 +448,12 @@ export function mountStrata(host, initial) {
         segment('r:' + item.rule.id, 'c:' + condition.id, COLORS.rule, 0.18);
       }
     }
+    // HELPS_WITH to the ontology and FOLLOWS to the rules, for the cards on show.
+    for (const item of careCards()) {
+      const advice = adviceById.get(item.id);
+      for (const link of advice?.conditions || []) segment('a:' + item.id, 'c:' + link.id, COLORS.signal, 0.2);
+      for (const rule of advice?.followsRules || []) segment('a:' + item.id, 'r:' + rule, COLORS.signal, 0.28);
+    }
   }
   // COUNTS and TRIGGERED_BY come from the same catalog that seeds the store.
   const ruleCounts = id => {
@@ -386,6 +473,8 @@ export function mountStrata(host, initial) {
   function protagonists() {
     const signal = data.signal;
     const focus = new Set();
+    const care = careChain();
+    if (care) { for (const id of care) focus.add(id); return focus; }
     if (!signal?.evidence?.length) return focus;
     focus.add('r:' + signal.id);
     for (const item of signal.evidence) {
@@ -476,9 +565,10 @@ export function mountStrata(host, initial) {
   function runTrace() {
     clearTrace();
     const signal = data.signal;
-    if (!signal?.evidence?.length || spread < 0.5) return;
+    const care = careChain();
+    if ((!signal?.evidence?.length && !care) || spread < 0.5) return;
     // evidence.ontology runs from the recorded condition to the counted one; the pulse runs the other way.
-    const chains = signal.evidence.filter(item => !item.self).map(item => [
+    const chains = care ? [care] : signal.evidence.filter(item => !item.self).map(item => [
       'r:' + signal.id, ...[...item.ontology].reverse().map(id => 'c:' + id),
       'o:' + item.observation, 'p:' + item.relative, ...[...item.path].reverse().slice(1).map(id => 'p:' + id),
     ]);
@@ -486,11 +576,12 @@ export function mountStrata(host, initial) {
     for (const chain of chains) {
       const points = chain.map(worldOf).filter(Boolean);
       if (points.length < 2) continue;
-      const spark = glowSprite(COLORS.rule, 1.1);
+      const color = care ? COLORS.signal : COLORS.rule;
+      const spark = glowSprite(color, 1.1);
       scene.add(spark);
       disposables.push(spark);
       const path = new THREE.CatmullRomCurve3(points, false, 'catmullrom', 0.05);
-      const trail = tube(points, COLORS.rule, 0.04, 0);
+      const trail = tube(points, color, 0.04, 0);
       scene.add(trail);
       // Trails cross every layer, so a single-layer view keeps them hidden.
       trail.visible = spark.visible = view === 'all';
@@ -576,6 +667,7 @@ export function mountStrata(host, initial) {
   setTimeout(() => explode(true), reduced() ? 0 : 450);
 
   let lastSignal = initial.signal?.id ?? null;
+  let lastCare = initial.activeCare ?? null;
   return {
     update(next) {
       data = next;
@@ -583,9 +675,11 @@ export function mountStrata(host, initial) {
       applySpread();
       applyFade();
       const id = next.signal?.id ?? null;
-      // A new signal starts its pulse; stopping a trace removes its trails at once.
-      if (id !== lastSignal) runTrace();
+      const care = next.activeCare ?? null;
+      // A new signal or care card starts its pulse; stopping a trace removes its trails at once.
+      if (id !== lastSignal || care !== lastCare) runTrace();
       lastSignal = id;
+      lastCare = care;
     },
     dispose() {
       trace?.kill();

@@ -1,6 +1,6 @@
 # Ramas
 
-Your family history is a graph. Ramas keeps it on your device, finds which relatives share your biology, reads their history against published screening criteria and lets you decide who hears about a hereditary condition. Four relationship layers, one Cypher statement, running in your browser on Relate.
+Your family history is a graph. Ramas keeps it on your device, finds which relatives share your biology, reads their history against published screening criteria and lets you decide who hears about a hereditary condition. Four relationship layers crossed by one Cypher statement, and a fifth that turns those paths into cited care advice, running in your browser on Relate.
 
 ## The problem
 
@@ -57,7 +57,7 @@ The whole app is designed for people without medical training and for their fami
 - **The family graph as a living stage.** People are orbs ringed by their recorded conditions, and biological parentage flows visibly from parent to child. Selecting someone sends a pulse up to the common ancestor and down again.
 - **A naive mode.** It shows the partner and the incomplete history an undirected search would reach.
 - **Live Cypher.** Tracing a signal lights each clause of the live Cypher as the pulse moves from the rule, through the ontology and the history entry, to the relative.
-- **A 3D view.** It separates the same graph into its four stacked layers. Fly to one layer, zoom toward the cursor, and click any condition, rule or guideline for a cited explanation in plain words and for clinicians.
+- **A 3D view.** It separates the same graph into its five stacked layers. **See why in 3D** on a care card sends a pulse from the advice through the rule, the ontology and a relative’s history to the person it is for. Fly to one layer, zoom toward the cursor, and click any condition, rule or guideline for a cited explanation in plain words and for clinicians.
 - **Editing in place.** Right-click or long-press a person to add a parent, sibling or partner, connect two people, or record a condition through a typo-tolerant full-text search in Relate. Optional age, body-mass index and self-identified ancestry feed the criteria that cite them.
 - **Several families.** A caregiver keeps a tree for each family they look after; a family doctor keeps one per patient family. Each lives in its own store and opens from the graph’s title, so the graph keeps the full width of the screen.
 - **Readable relatives.** Someone with no simple word for their tie to the index person still reads through a nearer relative: “Luis’s mother · Rosa’s mother-in-law”, “Elena’s daughter”.

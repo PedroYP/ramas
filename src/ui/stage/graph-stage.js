@@ -452,7 +452,7 @@ export function renderStage(state, view) {
     ? `${icon('edit', 12)} Guided example · <button class="link-button" data-action="reset-case">Reset case</button>`
     : `${icon('lock', 12)} Your tree`}${view.storage ? ` · <span class="storage-status">${e(view.storage)}</span>` : ''}${view.offline ? ` · <span class="offline-note">${e(view.offline)}</span>` : ''}</span>`;
   const canvas = mode === 'strata'
-    ? `<div class="strata-host" data-strata aria-label="Four stacked graph layers rendered in 3D"></div>`
+    ? `<div class="strata-host" data-strata aria-label="Five stacked graph layers rendered in 3D"></div>`
     : `${chips}${renderGraph(state, view)}`;
   const open = name => view.popover === name ? 'open' : '';
   return `<section class="stage" aria-labelledby="family-graph-title" data-mode="${mode}">

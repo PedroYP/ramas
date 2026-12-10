@@ -1,4 +1,4 @@
-# A two-minute tour of Ramas
+# A tour of Ramas in two and a quarter minutes
 
 Start the browser demo with the [setup instructions](../README.md#setup-and-run) and open the family workspace in a fresh profile. Every step can be repeated with **Reset case**.
 
@@ -9,8 +9,9 @@ Start the browser demo with the [setup instructions](../README.md#setup-and-run)
 | 35–60 s | Back in **Directed rule**, open the **Signals** tab. Open “3 relatives match the Lynch syndrome pattern” and choose **Trace through the layers**. | One Cypher statement crosses rule, ontology, history and kinship. The card stays in view, marked **Tracing**, while the pulse follows Ana → Tomás → Elena → Irene |
 | 60–75 s | In the **Person** tab, under **Ana’s parent link**, choose **Adoptive**, then look at **Signals**. | The filament breaks; Ana’s colorectal and Lynch signals disappear because no biological route reaches that history. Restore **Biological** |
 | 75–90 s | Select Luis, then Mía, then Sofía. | Luis sees his father Ramón’s heart attack at 50 and his mother Gloria’s breast cancer at 44. Mía, their daughter, sees cancers on both sides. Sofía is adopted: Ramas explains that adoptive links carry no inherited history |
-| 90–105 s | Open **Layers 3D**, choose **3 Disease ontology** and click **Lynch syndrome**. | The same graph as four layers. A single layer is seen from straight above with the others hidden; zoom toward the cursor, and every node opens a cited card in plain words and for clinicians |
-| 105–120 s | Right-click Mía and choose **Brother or sister**, or open **Review recipients**, authorize Ana and open her inbox. | The example is editable (Reset case restores it), and the index person decides who receives a notice |
+| 90–105 s | Open the details as a floating window (the button beside the tabs). Rami shows Ana’s care advice; on “When to check the colon for cancer with a colonoscopy” choose **See why in 3D**. | The fifth layer: the pulse runs from the advice card through the colorectal rule, the ontology and Tomás’s history at 47 to Ana, and the card opens with its USMSTF source. Cards are ranked by the paths that reach them |
+| 105–120 s | Choose **3 Disease ontology** and click **Lynch syndrome**. | The same graph as four layers. A single layer is seen from straight above with the others hidden; zoom toward the cursor, and every node opens a cited card in plain words and for clinicians |
+| 120–135 s | Right-click Mía and choose **Brother or sister**, or open **Review recipients**, authorize Ana and open her inbox. | The example is editable (Reset case restores it), and the index person decides who receives a notice |
 
 The **?** button starts a guided tour, and the button beside the tabs opens the details as a floating window with Rami, the clay mascot. The **Clinical visit** workspace prepares a brief with the family relationship, source and age at onset, what the family history suggests discussing with its guideline links, and a printable pedigree in standard NSGC symbols (try **Print brief**). Relatives’ names are hidden by default.
 

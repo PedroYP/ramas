@@ -302,7 +302,8 @@ test('every condition, rule, guideline and layer has a cited explanation', async
   const {explain} = await import('../src/family/explanations.js');
   const {CONDITION_CATALOG, GUIDELINES, RULES} = await import('../src/family/catalog.js');
   const keys = [...CONDITION_CATALOG.map(item => 'condition:' + item.id), ...RULES.map(item => 'rule:' + item.id),
-    ...GUIDELINES.map(item => 'guideline:' + item.id), 'layer:1', 'layer:2', 'layer:3', 'layer:4'];
+    ...GUIDELINES.map(item => 'guideline:' + item.id), 'layer:1', 'layer:2', 'layer:3', 'layer:4', 'layer:5',
+    ...(await import('../src/family/care-catalog.js')).ADVICE.map(item => 'advice:' + item.id)];
   for (const key of keys) {
     const card = explain(key);
     assert.ok(card, key);

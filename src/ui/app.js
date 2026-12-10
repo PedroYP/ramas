@@ -20,7 +20,7 @@ import { attachTerms } from './terms.js';
 // Also the list of routes. Community network stays reachable at #territory but is not in the menu.
 const screenTitles = {home:'Home', family:'Family network', visit:'Clinical visit', territory:'Community network'};
 const treeForms = ['create-tree','add-relative','link-people','edit-history','edit-person','edit-parent'];
-const VIEW_ACTIONS = new Set(['panel-tab','expand-panel','care-step','signal-open','learn','learn-back','menu','menu-close','tour','stage-backdrop','sheet','toggle-details','connect-cancel']);
+const VIEW_ACTIONS = new Set(['panel-tab','expand-panel','care-step','care-3d','signal-open','learn','learn-back','menu','menu-close','tour','stage-backdrop','sheet','toggle-details','connect-cancel']);
 
 export function mountApp({ family, territory }) {
   const app = document.querySelector('#app');
@@ -41,6 +41,8 @@ export function mountApp({ family, territory }) {
   let inbox = {muted:false,notices:[]}, inboxOwner = '', wording = 'condition';
   // The graph stage: view mode, the selected person's signals, the naive comparison and the 3D layers.
   let stageMode = 'ramas', signalView = null, activeSignal = null, naiveView = null, kinshipMeta = null;
+  // The care card whose path is traced in the 3D view; a traced signal and a traced card exclude each other.
+  let activeCare = null;
   let introPlayed = false, strata = null, strataHost = null;
   // Panel and disclosure state that survives repaints.
   let panelTab = 'person', openSignals = new Set(), quietOpen = false, cypherOpen = false, clinicianOpen = new Set();
@@ -260,7 +262,8 @@ export function mountApp({ family, territory }) {
   }
   function strataData() {
     const signal = signalView?.signals.find(item => item.id === activeSignal) ?? null;
-    return {state:familyData, selected:selectedPerson, signals:signalView, signal, layers:layersCache};
+    const care = careView?.subject === selectedPerson ? careView : null;
+    return {state:familyData, selected:selectedPerson, signals:signalView, signal, layers:layersCache, care, activeCare:care ? activeCare : null};
   }
   let layersCache = null;
   async function loadStage({traversals = false} = {}) {
@@ -281,12 +284,12 @@ export function mountApp({ family, territory }) {
         }
       }
       if (stageMode === 'strata' && !layersCache) layersCache = await family.getLayers();
-      if (panelExpanded) await loadCare();
+      if (panelExpanded || stageMode === 'strata') await loadCare();
     } catch (error) { alertText = error.message || 'The family signals could not be read.'; }
   }
   // Care advice is read when the panel opens and again when the person or the family changes.
   async function loadCare() {
-    if (!panelExpanded || !familyData) return;
+    if (!familyData) return;
     if (careView?.subject === selectedPerson && careView.state === familyData) return;
     try {
       const cards = await family.getCare(selectedPerson);
@@ -380,6 +383,7 @@ export function mountApp({ family, territory }) {
   // A click on a node in the 3D layers opens its explanation in the panel.
   work.addEventListener('strata-pick', event => {
     const {kind, id} = event.detail;
+    if (kind === 'advice') { activeCare = id; activeSignal = null; }
     showLearn(kind + ':' + id);
   });
   work.addEventListener('pointermove', event => {
@@ -746,6 +750,13 @@ export function mountApp({ family, territory }) {
     if(action==='stage-backdrop'){focusMode=!focusMode;paint();return;}
     if(action==='toggle-details'){detailsHidden=!detailsHidden;paint();return;}
     if(action==='expand-panel'){panelExpanded=!panelExpanded;if(panelExpanded) await loadCare();paint();work.querySelector('[data-action=expand-panel].panel-expand')?.focus();return;}
+    if(action==='care-3d'){
+      // From the carousel to the 3D layers, with the card's path traced and its explanation open.
+      panelExpanded=false; activeCare=id; activeSignal=null;
+      if(stageMode!=='strata'){stageMode='strata';}
+      await loadStage({traversals:true}); showLearn('advice:'+id);
+      return;
+    }
     if(action==='care-step'){stepCare(Number(id));work.querySelector(`[data-action="care-step"][data-id="${id}"]`)?.focus();return;}
     if(action==='sheet'){sheet={half:'full',full:'min',min:'half'}[sheet];paint();return;}
     if(action==='new-tree'){popover=null;showModal('create-tree','new-tree');return;}
@@ -786,14 +797,14 @@ export function mountApp({ family, territory }) {
       return;
     }
     if(action==='person'){
-      if(selectedPerson !== id) { routeIndex=null; activeSignal=null; }
+      if(selectedPerson !== id) { routeIndex=null; activeSignal=null; activeCare=null; }
       focusMode=true; if(popover==='people') popover=null;
       selectedPerson=id;paint();
       await loadStage();paint();selectionPulse();return;
     }
     if(action==='route'){routeIndex=Number(id);paint();selectionPulse();return;}
     if(action==='signal'){
-      activeSignal = activeSignal===id ? null : id;
+      activeSignal = activeSignal===id ? null : id; activeCare = null;
       if(activeSignal){openSignals.add(id);panelTab='signals';}
       paint();
       work.querySelector('.signal-item.tracing')?.scrollIntoView({block:'nearest'});

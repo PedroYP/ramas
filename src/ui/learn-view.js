@@ -59,9 +59,9 @@ export function renderLearn(key) {
   const card = explain(key);
   const seen = new Set();
   if (!card) return `<p class="readout-note">No explanation is available for this item yet.</p>`;
-  const kindLabel = {condition:'Condition', rule:'Rule', guideline:'Guideline', layer:'Graph layer'}[card.kind];
+  const kindLabel = {condition:'Condition', rule:'Rule', guideline:'Guideline', layer:'Graph layer', advice:'Care advice'}[card.kind];
   const head = card.glyph ? conditionGlyph(card.glyph, 34) : card.kind === 'rule' ? glyph('helix', RULE, 30)
-    : card.kind === 'guideline' ? icon('book', 26) : icon('layers', 26);
+    : card.kind === 'guideline' ? icon('book', 26) : card.kind === 'advice' ? icon('leaf', 26) : icon('layers', 26);
   const figure = card.figure && FIGURES[card.figure] ? `<figure class="learn-figure">${FIGURES[card.figure]()}</figure>` : '';
   return `<article class="learn-card" aria-labelledby="learn-title">
     <button class="link-button learn-back" data-action="learn-back">${icon('arrow', 13)} Back</button>
