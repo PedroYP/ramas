@@ -17,12 +17,14 @@ jobs:
           cache: pip
       - run: npm ci
       - run: python -m pip install -r backend/requirements.txt
-      - run: npm test
-      - run: python -m unittest discover -s backend/tests -v
-      - name: Reproduce the territorial evaluation
-        run: python eval/territory/run.py --check
-      - run: npm run build
-      - name: Verify the judge kit and its native Relate stores
-        run: python -m unittest discover -s tests -p test_judge_kit.py -v
+      - name: Install the Relate 1.6.0 CLI (pinned, checksum from the signed SHA256SUMS)
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          curl -fsSL -o "$HOME/.local/bin/relate" https://github.com/relatedb/relate/releases/download/v1.6.0/relate-linux-amd64
+          echo "b4c5e0884d93d4ecc4af15e4e618dc3750814c7861f021aa60dcf13b7ff90c93  $HOME/.local/bin/relate" | sha256sum -c -
+          chmod +x "$HOME/.local/bin/relate"
+          echo "RAMAS_RELATE_CLI=$HOME/.local/bin/relate" >> "$GITHUB_ENV"
+      - name: Judge checks (tests, native/WASM parity, MCP recipes, evaluations, judge kit)
+        run: npm run judge
       - run: npx playwright install --with-deps chromium
       - run: npm run test:browser

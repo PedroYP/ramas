@@ -18,7 +18,8 @@
     "store:family": "node scripts/export-family.js",
     "inspect:family": "node scripts/export-family.js --inspect",
     "check:links": "node scripts/check-links.mjs",
-    "eval:agent": "node eval/agent/run.mjs"
+    "eval:agent": "node eval/agent/run.mjs",
+    "judge": "node scripts/judge.mjs"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "5.3.0",

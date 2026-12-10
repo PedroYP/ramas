@@ -2,4 +2,4 @@ fastapi==0.165.0
 pydantic==2.14.4
 relate-db==1.6.0
 uvicorn==0.55.0
-
+networkx==3.4.2

@@ -2,7 +2,7 @@
 
 Your family history is a graph. Ramas keeps it on your device, finds which relatives share your biology, reads their history against published screening criteria and lets you decide who hears about a hereditary condition. Four relationship layers, one Cypher statement, running in your browser on Relate.
 
-[Run the family demo locally](#setup-and-run) · [Clinical rules and sources](docs/clinical-rules.md) · [Judge walkthrough](docs/judge-walkthrough.md)
+[For judges](#for-judges) · [Run the family demo locally](#setup-and-run) · [Clinical rules and sources](docs/clinical-rules.md) · [Judge walkthrough](docs/judge-walkthrough.md) · [For agents](AGENTS.md)
 
 ![The same family graph separated into four layers: family, recorded history, disease ontology, and rules with guidelines. Gold traces run from the Amsterdam II rule through the ontology and history to Ana’s relatives.](docs/ramas-layers.png)
 
@@ -26,6 +26,35 @@ The relationships decide everything. Direction matters: inheritance only flows f
 | Visit brief: a pedigree in standard symbols | Details as a floating window, with Rami |
 | --- | --- |
 | ![Rosa’s pedigree in the visit brief: squares and circles, filled for shared conditions, a slash for her father who died, an arrow at Rosa and brackets for her adopted daughter, with relatives named only by relationship](docs/ramas-pedigree.png) | ![The Signals tab opened as a floating window, with the clay sprout mascot holding a magnifier beside Ana’s three signals](docs/ramas-expanded.png) |
+
+## For judges
+
+One command checks every claim below from a fresh clone (Node 22+, the Python 3.12 environment from [Setup](#setup-and-run) and the Relate 1.6 CLI). It ends with `judge: PASS` in about two minutes; `--browser` adds the Playwright suites and `--links` every cited source.
+
+```sh
+npm run judge
+```
+
+| Criterion | What to look at | How it is checked |
+| --- | --- | --- |
+| **Relate and connected context** (30) | One Cypher statement crosses four layers (family, history, ontology, cited rules). Relate’s own MCP server answers from the packaged store, which also holds each person’s verdicts and kinship. Relate 1.6 transactions preview a what-if and roll it back | Native/WASM parity of paths, signals and stored answers; the twelve [AGENTS.md](AGENTS.md) recipes through the MCP server; [LLM alone versus LLM + Relate MCP](eval/agent/README.md) |
+| **Functionality** (25) | An editable family graph, five published screening criteria, consent-controlled notices, a clinical visit brief with a printable pedigree, offline reload | 47 unit and scenario tests, 32 browser tests, backend tests |
+| **Usefulness** (20) | A CDC Tier 1 problem: who to tell about an inherited condition, and what a family history suggests discussing with a clinician, in plain words | 1,000 synthetic pedigrees agree with an independent NetworkX implementation on all 456,130 classifications |
+| **Documentation** (15) | This README, the [judge walkthrough](docs/judge-walkthrough.md), [clinical rules and sources](docs/clinical-rules.md), [AGENTS.md](AGENTS.md) | `npm run judge` reproduces every number |
+| **Creativity** (10) | A layered 3D view of the same graph, concentric kinship rings to choose what to share, a clay mascot that explains each panel | [Screenshots](#use-case) and the walkthrough |
+
+Relate primitives used, and where:
+
+| Primitive | Where |
+| --- | --- |
+| WASM in a worker, OPFS persistence | `src/family/worker.js`, `src/family/workspaces.js` |
+| `execute(..., {readOnly:true})`, `begin`/`commit`/`rollback`, `setStatementTimeout`, `classify` (1.6) | `src/family/queries.js`, `src/family/repository.js` (`previewFiliation`, `setEvidence`, `removePerson`) |
+| Parameterized variable-length paths and path functions | `src/family/queries.js` (`KINSHIP_PATHS`, `SIGNAL_EVIDENCE`) |
+| An `EXISTS {}` subquery in an idempotent migration | `CATALOG_STATEMENTS` in `src/family/catalog.js` |
+| Full-text index with fuzzy search | `CONDITION_SEARCH` in `src/family/queries.js` |
+| Native CLI, `.rl` single-file store, `--load` | `scripts/export-family.js`, `stores/family-demo.rl` |
+| MCP server (`serve --mcp stdio`) | `.mcp.json`, `scripts/relate-mcp.mjs`, `AGENTS.md` |
+| Python binding, directory store with the JSON codec | `backend/publication.py`, `backend/stores/2026-W46_febrile` |
 
 ## How it uses Relate
 
@@ -54,7 +83,7 @@ WHERE all(edge IN relationships(up) + relationships(down) WHERE edge.kind = 'bio
 Relate capabilities in use:
 
 - Relate WASM 1.6.0 in a dedicated worker with OPFS persistence and offline reload. Reads run with `{readOnly:true}`, multi-step edits run in explicit transactions, every statement has a time limit, and "Explore a change" previews a what-if inside a transaction that is rolled back.
-- Parameterized Cypher with variable-length paths, path functions, `COUNT {}` and `EXISTS {}`.
+- Parameterized Cypher with variable-length paths and path functions, and an `EXISTS {}` subquery in the catalog migration.
 - A full-text index with fuzzy search over condition names (`SEARCH ... FULLTEXT INDEX`), used by the condition picker so that “colon cansr” still finds colorectal cancer.
 - The native CLI and the Python binding.
 - A read-only MCP server.
