@@ -19,7 +19,9 @@ Rosa has familial hypercholesterolemia (FH). Most people with FH are undiagnosed
 - Colorectal screening age (US Multi-Society Task Force 2017).
 - The validated FHS-7 questionnaire (USPSTF 2019).
 - The Amsterdam II pattern for Lynch syndrome.
-- ADA 2026 diabetes screening.
+- ADA 2026 diabetes screening, which also reads the person’s own risk factors (high blood pressure, heart disease, polycystic ovary syndrome) through a `RISK_FACTOR_FOR` relationship in the ontology.
+
+Every result reads in plain words first. Acronyms such as FHS-7 or USMSTF open a one-line explanation on hover or tap, and a folded **For clinicians** block keeps the exact criterion, the questionnaire answers and the full sources.
 
 In Rosa’s family:
 
@@ -36,7 +38,7 @@ Every answer is a path through four layers of the same Relate store:
 | --- | --- |
 | Family | Who is whose biological or adoptive parent |
 | History | Who had which condition, and at what age |
-| Ontology | That a heart attack is atherosclerotic cardiovascular disease, and which cancers Lynch syndrome raises (Mondo identifiers, GeneReviews sources) |
+| Ontology | That a heart attack is atherosclerotic cardiovascular disease, which cancers Lynch syndrome raises, and which conditions guidelines list as risk factors for others (Mondo identifiers, GeneReviews, ACC/AHA and ADA sources) |
 | Rules | Each criterion as a node with its thresholds and citations |
 
 One parameterized Cypher statement crosses all four. Change one edge in any layer and the answer changes, with the path that explains why:
@@ -60,13 +62,14 @@ The whole app is designed for people without medical training and for their fami
 - **Several families.** A caregiver keeps a tree for each family they look after; a family doctor keeps one per patient family. Each lives in its own store and opens from the graph’s title, so the graph keeps the full width of the screen.
 - **Readable relatives.** Someone with no simple word for their tie to the index person still reads through a nearer relative: “Luis’s mother · Rosa’s mother-in-law”, “Elena’s daughter”.
 - **Guided tours and a phone layout.** Short spotlight tours explain the graph, the layers and editing; on a phone, details slide up from a bottom sheet.
-- **A visit brief.** A patient-controlled brief prepares the conversation with a clinician, with relatives’ names hidden by default and optional encrypted, expiring links.
+- **A visit brief.** A patient-controlled brief prepares the conversation with a clinician: the chosen history, what the family history suggests discussing with its sources, and a printable pedigree in the standard symbols genetic counselors use. Relatives’ names are hidden by default, a signal that rests on a hidden entry stays out, and links are optional, encrypted and expiring.
+- **A small clay brand.** An original logo, twelve portraits by sex and age in the graph, and Rami, a sprout mascot who appears beside the details when the panel opens as a floating window. All made for Ramas in Blender from scripts in the repository.
 
 ## What we measured
 
 - 1,000 synthetic pedigrees: Ramas and an independent NetworkX implementation agree on all 456,130 kinship classifications. An undirected three-hop walk adds 95,354 out-of-scope pairs (+77.2%).
 - Signal vignettes check every clinical rule, including threshold edges, unknown ages, second-degree exclusions and one change per layer.
-- The native file and WASM return identical paths and signal rows.
+- The native file and WASM return identical paths, signal rows and own risk factor rows.
 - 18.5 ms at the 95th percentile for the relationship query on a 200-person tree.
 
 ## Built with

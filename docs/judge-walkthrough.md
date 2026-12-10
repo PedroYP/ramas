@@ -12,11 +12,13 @@ Start the browser demo with the [setup instructions](../README.md#setup-and-run)
 | 90–105 s | Open **Layers 3D**, choose **3 Disease ontology** and click **Lynch syndrome**. | The same graph as four layers. A single layer is seen from straight above with the others hidden; zoom toward the cursor, and every node opens a cited card in plain words and for clinicians |
 | 105–120 s | Right-click Mía and choose **Brother or sister**, or open **Review recipients**, authorize Ana and open her inbox. | The example is editable (Reset case restores it), and the index person decides who receives a notice |
 
-The **?** button starts a guided tour. The **Clinical visit** workspace prepares a brief with the family relationship, source and age at onset, with relatives’ names hidden by default. A secondary demo at `/#territory`, outside the menu, shows the public health counterpart: a sealed weekly graph of sectors and shared places that never contains a person.
+The **?** button starts a guided tour, and the button beside the tabs opens the details as a floating window with Rami, the clay mascot. The **Clinical visit** workspace prepares a brief with the family relationship, source and age at onset, what the family history suggests discussing with its guideline links, and a printable pedigree in standard NSGC symbols (try **Print brief**). Relatives’ names are hidden by default.
+
+![The visit brief lists what Rosa’s family history suggests discussing, each with its plain summary, evidence by relationship, suggested question, criterion for clinicians and guideline link](ramas-visit.png) A secondary demo at `/#territory`, outside the menu, shows the public health counterpart: a sealed weekly graph of sectors and shared places that never contains a person.
 
 ## Inspect the evidence independently
 
-Run the following from the repository root with the backend virtual environment activated. The family command runs the same statements on the packaged native file and a freshly seeded WASM database. It checks the eight kinship paths and every four-layer signal row for Rosa and Ana.
+Run the following from the repository root with the backend virtual environment activated. The family command runs the same statements on the packaged native file and a freshly seeded WASM database. It checks the eight kinship paths, every four-layer signal row for Rosa and Ana, and Ramón’s own risk factor row (his heart disease counts toward the diabetes test through `RISK_FACTOR_FOR`).
 
 ```sh
 npm run inspect:family
@@ -44,6 +46,7 @@ relate query --read-only --database backend/stores/2026-W46_febrile "MATCH (s:Se
 | Which relatives have a cancer that the Amsterdam II rule counts? | Irene, endometrial cancer at 45; Tomás, colorectal cancer at 47; Elena, colorectal cancer at 58 |
 | Which rule cites the ACC/AHA 2019 guideline, and what are its thresholds? | `ascvd-premature-fdr`: first-degree relatives, before 55 for men and 65 for women |
 | Which syndromes predispose to ovarian cancer, and on what source? | HBOC (GeneReviews NBK1247) and Lynch syndrome (GeneReviews NBK1211) |
+| Which conditions does the ontology list as risk factors for type 2 diabetes, and on what source? | High blood pressure, atherosclerotic cardiovascular disease and polycystic ovary syndrome (ADA Standards of Care 2026, Section 2) |
 | Which place connects the alerting sectors this week? | Central Market, used by Lookout and Riverside |
 
 A sample statement for the first question:

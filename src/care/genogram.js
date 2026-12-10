@@ -99,28 +99,6 @@ export function buildGenogram({state, patientId, relationships = [], affected = 
     return [person.id, {lines:text, conditions:(affected.get(person.id) || []).flatMap(line => wrap(line))}];
   }));
 
-  // Rows follow the family graph's generations; the order inside a row follows the
-  // family graph too, packed at a fixed spacing with children under their parents.
-  const stageRows = [...new Set(people.map(person => layout.centers[person.id][1]))].sort((a, b) => a - b);
-  const at = new Map();
-  let y = 30 + SIZE / 2;
-  for (const stageY of stageRows) {
-    const row = people.filter(person => layout.centers[person.id][1] === stageY)
-      .sort((a, b) => layout.centers[a.id][0] - layout.centers[b.id][0]);
-    let previous = -Infinity;
-    for (const person of row) {
-      const parents = edges.filter(edge => edge.child === person.id && at.has(edge.parent)).map(edge => at.get(edge.parent)[0]);
-      const wanted = parents.length ? parents.reduce((sum, x) => sum + x, 0) / parents.length : 0;
-      const x = Math.max(wanted, previous + SPACING, 70);
-      at.set(person.id, [Math.round(x), Math.round(y)]);
-      previous = x;
-    }
-    const tallest = Math.max(...row.map(person => labels.get(person.id).lines.length + labels.get(person.id).conditions.length));
-    y += SIZE + tallest * LINE + 50;
-  }
-
-  const segments = [];
-  const half = SIZE / 2;
   // Couples: two included parents of the same child, or a recorded partnership.
   const couples = new Map();
   const pairKey = (a, b) => [a, b].sort().join('|');
@@ -137,6 +115,44 @@ export function buildGenogram({state, patientId, relationships = [], affected = 
     if (!families.has(key)) families.set(key, {parents, children:[]});
     families.get(key).children.push({id:child.id, adoptive:parentEdges.every(edge => edge.kind === 'adoptive')});
   }
+
+  // Rows follow the family graph's generations; the order inside a row follows the
+  // family graph too, packed at a fixed spacing with children under their parents.
+  const stageRows = [...new Set(people.map(person => layout.centers[person.id][1]))].sort((a, b) => a - b);
+  const at = new Map();
+  const rows = [];
+  let y = 30 + SIZE / 2;
+  for (const stageY of stageRows) {
+    const row = people.filter(person => layout.centers[person.id][1] === stageY)
+      .sort((a, b) => layout.centers[a.id][0] - layout.centers[b.id][0]);
+    let previous = -Infinity;
+    for (const person of row) {
+      const parents = edges.filter(edge => edge.child === person.id && at.has(edge.parent)).map(edge => at.get(edge.parent)[0]);
+      const wanted = parents.length ? parents.reduce((sum, x) => sum + x, 0) / parents.length : 0;
+      const x = Math.max(wanted, previous + SPACING, SPACING / 2 + 20);
+      at.set(person.id, [Math.round(x), Math.round(y)]);
+      previous = x;
+    }
+    rows.push(row.map(person => person.id));
+    const tallest = Math.max(...row.map(person => labels.get(person.id).lines.length + labels.get(person.id).conditions.length));
+    y += SIZE + tallest * LINE + 50;
+  }
+  // Then, from the bottom up, centre each couple over its children. People only move
+  // right, together with everyone after them in the row, so the spacing holds.
+  for (let index = rows.length - 2; index >= 0; index--) {
+    const row = rows[index];
+    const pairs = [...families.values()].filter(family => family.parents.length === 2 && family.parents.every(id => row.includes(id)))
+      .sort((a, b) => Math.min(...a.parents.map(id => row.indexOf(id))) - Math.min(...b.parents.map(id => row.indexOf(id))));
+    for (const {parents, children} of pairs) {
+      const kids = children.map(child => at.get(child.id)[0]);
+      const delta = Math.round((Math.min(...kids) + Math.max(...kids)) / 2 - (at.get(parents[0])[0] + at.get(parents[1])[0]) / 2);
+      if (delta <= 0) continue;
+      for (const id of row.slice(Math.min(...parents.map(id => row.indexOf(id))))) at.set(id, [at.get(id)[0] + delta, at.get(id)[1]]);
+    }
+  }
+
+  const segments = [];
+  const half = SIZE / 2;
   for (const [a, b] of couples.values()) {
     const [p, q] = [at.get(a), at.get(b)].sort((m, n) => m[0] - n[0]);
     segments.push([p[0] + half, p[1], q[0] - half, q[1], 0]);
