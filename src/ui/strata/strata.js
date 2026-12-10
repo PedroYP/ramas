@@ -33,9 +33,9 @@ const SHORT_GUIDE = {
   'ada-2026-s2':'ADA 2026', 'genereviews-hboc':'GeneReviews HBOC', 'genereviews-lynch':'GeneReviews Lynch',
 };
 const SHORT_RULE = {
-  'ascvd-premature-fdr':'Premature ASCVD', 'crc-fdr':'Colorectal FDR', 'hboc-fhs7':'FHS-7 screen',
-  'lynch-amsterdam-ii':'Amsterdam II', 't2d-fdr':'Diabetes FDR', 'cascade-fh':'FH cascade',
-  'cascade-hboc':'HBOC cascade', 'cascade-lynch':'Lynch cascade',
+  'ascvd-premature-fdr':'Early heart disease', 'crc-fdr':'Colorectal cancer in family', 'hboc-fhs7':'Breast cancer check (FHS-7)',
+  'lynch-amsterdam-ii':'Lynch pattern (Amsterdam II)', 't2d-fdr':'Diabetes test', 'cascade-fh':'Tell relatives: FH',
+  'cascade-hboc':'Tell relatives: HBOC', 'cascade-lynch':'Tell relatives: Lynch',
 };
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 

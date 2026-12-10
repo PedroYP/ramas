@@ -76,16 +76,16 @@ function ascvd(rule, items) {
   const unknown = fdr.filter(item => limitFor(item.sex) === null || item.onsetAge === null);
   if (qualifying.length) {
     return {verdict:'signal', evidence:qualifying, missing:[], summary:qualifying.map(item =>
-      `${named(item)} had ${item.conditionLabel.toLowerCase()} at ${item.onsetAge}, before ${limitFor(item.sex)} for a ${item.sex === 'm' ? 'man' : 'woman'}.`).join(' ')};
+      `${named(item)} had ${item.conditionLabel.toLowerCase()} at ${item.onsetAge}. That counts as early, because it was before ${limitFor(item.sex)} for a ${item.sex === 'm' ? 'man' : 'woman'}.`).join(' ')};
   }
   if (unknown.length) {
-    return {verdict:'incomplete', evidence:unknown, summary:`Cardiovascular history is recorded for ${unknown.map(named).join(', ')}.`,
+    return {verdict:'incomplete', evidence:unknown, summary:`Heart disease or stroke is recorded for ${unknown.map(named).join(', ')}, but the age or sex needed to tell whether it came early is missing.`,
       missing:unknown.map(item => item.onsetAge === null ? `Age at onset for ${item.name}` : `Sex of ${item.name}`)};
   }
   const distant = items.filter(item => item.degree !== 1 && !item.self);
   return {verdict:'no_signal', evidence:distant, missing:[], summary:distant.length
-    ? `Cardiovascular history is recorded for ${distant.map(named).join(', ')}. This criterion counts parents, siblings and children only.`
-    : 'No premature cardiovascular disease is recorded for a parent, sibling or child.'};
+    ? `Heart disease or stroke is recorded for ${distant.map(named).join(', ')}. This check only counts parents, brothers, sisters and children.`
+    : 'No early heart disease or stroke is recorded for a parent, brother, sister or child.'};
 }
 
 function colorectal(rule, items) {
@@ -98,20 +98,20 @@ function colorectal(rule, items) {
     const start = Math.min(rule.startAge, youngest === null ? rule.startAge : youngest - rule.yearsBeforeYoungest);
     return {verdict:'signal', evidence:fdr, missing:fdr.filter(item => item.onsetAge === null).map(item => `Age at diagnosis for ${item.name}`),
       detail:{startAge:start, intervalYears:rule.intervalYears},
-      summary:`${fdr.map(item => `${named(item)} at ${item.onsetAge ?? 'an unknown age'}`).join(', ')}. The task force suggests colonoscopy every ${rule.intervalYears} years from age ${start}, ${rule.yearsBeforeYoungest} years before the youngest diagnosis or ${rule.startAge}, whichever is earlier.`};
+      summary:`${fdr.map(item => `${named(item)} at ${item.onsetAge ?? 'an unknown age'}`).join(', ')}. Bowel specialists (the USMSTF) suggest a colonoscopy every ${rule.intervalYears} years from age ${start}: ${rule.yearsBeforeYoungest} years before the youngest diagnosis in the family, or at ${rule.startAge}, whichever comes first.`};
   }
   if (known.length) {
     return {verdict:'signal', evidence:fdr, missing:[], detail:{startAge:rule.startAge},
-      summary:`${named(known[0])} was diagnosed at ${known[0].onsetAge}. The task force suggests average-risk screening options from age ${rule.startAge}.`};
+      summary:`${named(known[0])} was diagnosed at ${known[0].onsetAge}. Bowel specialists (the USMSTF) suggest starting the usual screening options a little early, at ${rule.startAge}.`};
   }
   if (fdr.length) {
-    return {verdict:'incomplete', evidence:fdr, summary:`Colorectal cancer is recorded for ${fdr.map(named).join(', ')}.`,
+    return {verdict:'incomplete', evidence:fdr, summary:`Colorectal cancer is recorded for ${fdr.map(named).join(', ')}, but the age at diagnosis is missing.`,
       missing:fdr.map(item => `Age at diagnosis for ${item.name}`)};
   }
   const distant = items.filter(item => !item.self);
   return {verdict:'no_signal', evidence:distant, missing:[], summary:distant.length
-    ? `Colorectal cancer is recorded for ${distant.map(named).join(', ')}. This criterion counts parents, siblings and children.`
-    : 'No colorectal cancer is recorded for a parent, sibling or child.'};
+    ? `Colorectal cancer is recorded for ${distant.map(named).join(', ')}. This check only counts parents, brothers, sisters and children.`
+    : 'No colorectal cancer is recorded for a parent, brother, sister or child.'};
 }
 
 // FHS-7 asks seven questions; one positive answer suggests referral.
@@ -143,22 +143,22 @@ function fhs7(rule, items, subjectSex, ancestry = []) {
       evidence:relatives.filter(item => has(item, 'breast-cancer', 'colorectal-cancer')), minPeople:2},
   ].map(answer => ({...answer, positive:distinct(answer.evidence).length >= (answer.minPeople ?? 1)}));
   const positive = answers.filter(answer => answer.positive);
-  const notes = subjectSex === 'f' ? [] : ['FHS-7 was validated with women in primary care.'];
+  const notes = subjectSex === 'f' ? [] : ['This 7-question check was tested in women seeing a family doctor.'];
   // USPSTF 2019 also refers women whose ancestry is associated with BRCA1/2 founder variants.
   const founder = ancestry.some(id => BRCA_FOUNDER_ANCESTRY.has(id));
   if (positive.length >= rule.positiveAnswers || founder) {
-    const parts = positive.length ? [`${positive.length} of 7 FHS-7 answers are positive: ${positive.map(answer => answer.question.toLowerCase()).join('; ')}.`] : [];
-    if (founder) parts.push('USPSTF also lists an ancestry associated with BRCA1/2 founder variants, such as Ashkenazi Jewish ancestry.');
+    const parts = positive.length ? [`${positive.length} of the 7 questions of a short family history check (FHS-7) are answered yes: ${positive.map(answer => answer.question.toLowerCase()).join('; ')}.`] : [];
+    if (founder) parts.push('US prevention guidelines (USPSTF) also suggest a referral for an ancestry where certain BRCA1/2 gene changes are common (founder variants), such as Ashkenazi Jewish ancestry.');
     return {verdict:'signal', answers, notes, missing:[], founder, evidence:[...new Set(positive.flatMap(answer => answer.evidence))],
       summary:parts.join(' ')};
   }
   const unknown = answers.filter(answer => answer.unknown);
   if (unknown.length) {
     return {verdict:'incomplete', answers, notes, evidence:breast, missing:unknown.map(answer => answer.missing),
-      summary:'No FHS-7 answer is positive with the recorded details, but some answers cannot be checked.'};
+      summary:'None of the 7 questions (FHS-7) is answered yes with what is recorded, but some cannot be checked yet.'};
   }
   return {verdict:'no_signal', answers, notes, evidence:[], missing:[],
-    summary:'No FHS-7 answer is positive in the recorded family history.'};
+    summary:'None of the 7 questions of the family history check (FHS-7) is answered yes.'};
 }
 
 // Amsterdam II: three or more relatives with a Lynch-associated cancer, one of
@@ -181,22 +181,22 @@ function amsterdam(rule, items, edges) {
   const unknownAge = people.some(id => ages.get(id) === null);
   const criteria = [
     {criterion:`At least ${rule.minAffected} relatives with a Lynch-associated cancer`, met:people.length >= rule.minAffected},
-    {criterion:'One is a first-degree relative of the other two', met:hub !== null},
+    {criterion:'One is a parent, brother, sister or child (first-degree relative) of the other two', met:hub !== null},
     {criterion:'At least two successive generations', met:generations},
     {criterion:`At least one diagnosis before ${rule.youngOnsetBefore}`, met:young, unknown:!young && unknownAge},
   ];
-  const confirm = ['Pathology confirmation of each tumor', 'Exclusion of familial adenomatous polyposis'];
+  const confirm = ['A pathology report confirming each tumor', 'A doctor ruling out a different polyp condition (FAP)'];
   const pattern = {affected:people, hub, links};
   if (criteria.every(item => item.met)) {
     return {verdict:'signal', criteria, pattern, evidence:items, missing:confirm,
-      summary:`${people.length} relatives have a Lynch-associated cancer. ${items.find(item => item.relative === hub)?.name ?? hub} is a first-degree relative of the others, across two generations, with a diagnosis before ${rule.youngOnsetBefore}.`};
+      summary:`${people.length} relatives had cancers linked to Lynch syndrome. ${items.find(item => item.relative === hub)?.name ?? hub} is a parent, brother, sister or child of the others, the cancers span two generations, and one was found before ${rule.youngOnsetBefore}. This is the classic pattern doctors call Amsterdam II.`};
   }
   if (criteria.every(item => item.met || item.unknown)) {
     return {verdict:'incomplete', criteria, pattern, evidence:items, missing:['Age at diagnosis', ...confirm],
-      summary:'The family pattern matches Amsterdam II except for ages at diagnosis that are not recorded.'};
+      summary:'The family matches the classic Lynch syndrome pattern (Amsterdam II), except for ages at diagnosis that are not recorded.'};
   }
   return {verdict:'no_signal', criteria, pattern, evidence:items, missing:[],
-    summary:people.length ? `${people.length} of ${rule.minAffected} required relatives have a recorded Lynch-associated cancer, or the family links do not meet Amsterdam II.`
+    summary:people.length ? `${people.length} of the ${rule.minAffected} relatives the Lynch syndrome pattern needs have a recorded cancer linked to it, or their family links do not form the pattern.`
       : 'No Lynch-associated cancer is recorded in the family.'};
 }
 
@@ -209,27 +209,27 @@ function diabetes(rule, items, person) {
   const asian = ancestry.includes('asian');
   const threshold = asian ? rule.bmiAtLeastAsianAncestry : rule.bmiAtLeast;
   const highRisk = ancestry.some(id => HIGH_RISK_ANCESTRY.has(id));
-  const factors = [...(fdr.length ? ['a first-degree relative with type 2 diabetes'] : []), ...(highRisk ? ['an ancestry ADA lists as higher risk'] : [])];
+  const factors = [...(fdr.length ? ['a parent, brother, sister or child with type 2 diabetes'] : []), ...(highRisk ? ['an ancestry the American Diabetes Association (ADA) lists as higher risk'] : [])];
   if (!fdr.length && !highRisk) {
-    return {verdict:'no_signal', evidence:[], missing:[], summary:`No type 2 diabetes is recorded for a parent, sibling or child. ADA suggests testing every adult from age ${rule.everyoneFromAge}.`};
+    return {verdict:'no_signal', evidence:[], missing:[], summary:`No type 2 diabetes is recorded for a parent, brother, sister or child. The American Diabetes Association (ADA) suggests a test for every adult from age ${rule.everyoneFromAge}.`};
   }
   if (age !== null && age < 18) {
-    return {verdict:'incomplete', evidence:fdr, missing:['ADA uses separate criteria for children and adolescents'],
-      summary:`${factors.join(' and ')} recorded. ADA screening for young people follows other criteria.`};
+    return {verdict:'incomplete', evidence:fdr, missing:['Age-appropriate criteria (under 18)'],
+      summary:`${sentenceCase(factors.join(' and '))} recorded. For people under 18, the American Diabetes Association (ADA) uses different criteria, so ask a pediatrician.`};
   }
   if (age !== null && age >= rule.everyoneFromAge) {
     return {verdict:'signal', evidence:fdr, missing:bmi === null ? ['Height and weight'] : [], detail:{reason:'age', threshold},
-      summary:`At ${age}, ADA suggests diabetes testing for everyone from ${rule.everyoneFromAge}; ${factors.join(' and ')} adds to the reason.`};
+      summary:`At ${age}, the American Diabetes Association (ADA) suggests a diabetes test for everyone from ${rule.everyoneFromAge}; ${factors.join(' and ')} adds to the reason.`};
   }
   if (bmi !== null && bmi >= threshold) {
     return {verdict:'signal', evidence:fdr, missing:[], detail:{reason:'bmi', threshold},
-      summary:`A body-mass index of ${bmi} meets ADA's ${threshold}+ threshold${asian ? ' for Asian ancestry' : ''}, with ${factors.join(' and ')}.`};
+      summary:`A body-mass index (BMI) of ${bmi} is at or above the ${threshold} that the American Diabetes Association (ADA) uses${asian ? ' for Asian ancestry' : ''}, and there is ${factors.join(' and ')}.`};
   }
   if (bmi !== null && age !== null) {
     return {verdict:'no_signal', evidence:fdr, missing:[], detail:{reason:'below', threshold},
-      summary:`${sentenceCase(factors.join(' and '))} recorded, but the body-mass index (${bmi}) is below ADA's ${threshold} threshold. Testing is suggested from age ${rule.everyoneFromAge}.`};
+      summary:`${sentenceCase(factors.join(' and '))} recorded, but the body-mass index (BMI, ${bmi}) is below the ${threshold} that the American Diabetes Association (ADA) uses. A test is suggested from age ${rule.everyoneFromAge}.`};
   }
-  return {verdict:'incomplete', evidence:fdr, summary:`${factors.join(' and ')} recorded. ADA's advice depends on age and weight.`,
+  return {verdict:'incomplete', evidence:fdr, summary:`${sentenceCase(factors.join(' and '))} recorded. The American Diabetes Association (ADA) advice depends on age and weight.`,
     missing:[...(age === null ? ['Year of birth'] : []), ...(bmi === null ? ['Height and weight'] : [])]};
 }
 
@@ -249,7 +249,7 @@ export function evaluateSignals({subject, people, edges, relationships, rows, ow
       : id === 'hboc-fhs7' ? fhs7(rule, familyOnly, subjectSex, person.ancestry)
       : id === 'lynch-amsterdam-ii' ? amsterdam(rule, mine, edges)
       : diabetes(rule, familyOnly, {age:person.age ?? null, bmi:person.bmi ?? null, ancestry:person.ancestry ?? []});
-    return {id, tier:'signal', label:rule.label, action:rule.action, review:rule.review, version:rule.version,
+    return {id, tier:'signal', label:rule.label, technical:rule.technical ?? null, action:rule.action, review:rule.review, version:rule.version,
       guidelines, notes:[], ...result, ...plain(id, result)};
   });
 }

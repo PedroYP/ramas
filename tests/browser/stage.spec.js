@@ -54,7 +54,7 @@ test('tracing a signal keeps its card in view, marks it and shows the Cypher tha
   await expect(query).toContainText('$subject = "ana"');
   // The explanation of the rule opens in the panel and returns to the signals.
   await lynch.getByRole('button', { name: 'How this rule works' }).click();
-  await expect(page.getByRole('heading', { name: 'Amsterdam II family pattern for Lynch syndrome' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Family pattern of Lynch syndrome cancers (Amsterdam II)' })).toBeVisible();
   await expect(page.locator('.learn-card')).toContainText('Vasen');
   await page.getByRole('button', { name: 'Back' }).click();
   await expect(signalItem(page, 'lynch-amsterdam-ii')).toHaveClass(/tracing/);

@@ -1,5 +1,6 @@
 import { escape as e, icon } from './icons.js';
 import { explain } from '../family/explanations.js';
+import { termText } from './terms.js';
 import { conditionGlyph, glyph } from './stage/glyphs.js';
 
 const BIO = '#2ef2d0', RULE = '#ffc447', SIGNAL = '#b6ff3b', DIM = '#9fb8ad', ONTO = '#8b6cff';
@@ -56,6 +57,7 @@ const FIGURES = {
 
 export function renderLearn(key) {
   const card = explain(key);
+  const seen = new Set();
   if (!card) return `<p class="readout-note">No explanation is available for this item yet.</p>`;
   const kindLabel = {condition:'Condition', rule:'Rule', guideline:'Guideline', layer:'Graph layer'}[card.kind];
   const head = card.glyph ? conditionGlyph(card.glyph, 34) : card.kind === 'rule' ? glyph('helix', RULE, 30)
@@ -65,10 +67,11 @@ export function renderLearn(key) {
     <button class="link-button learn-back" data-action="learn-back">${icon('arrow', 13)} Back</button>
     <header class="learn-head"><span class="learn-icon">${head}</span><span><small>${kindLabel}</small><h3 id="learn-title">${e(card.title)}</h3></span></header>
     ${figure}
-    <section><h4>In plain words</h4><p>${e(card.what)}</p>${card.family ? `<p>${e(card.family)}</p>` : ''}</section>
-    <section><h4>For clinicians</h4><ul class="learn-pro">${card.pro.map(item => `<li>${e(item)}</li>`).join('')}</ul>
-      ${card.cypher ? `<pre class="learn-cypher"><code>${e(card.cypher)}</code></pre>` : ''}</section>
-    <section><h4>How Ramas uses it</h4><p>${e(card.ramas)}</p></section>
+    <section><h4>In plain words</h4><p>${termText(card.what, seen)}</p>${card.family ? `<p>${termText(card.family, seen)}</p>` : ''}</section>
+    <section><h4>How Ramas uses it</h4><p>${termText(card.ramas, seen)}</p></section>
+    <details class="clinician-notes learn-clinicians"><summary>${icon('book', 12)} For clinicians</summary>
+      <ul class="learn-pro">${card.pro.map(item => `<li>${e(item)}</li>`).join('')}</ul>
+      ${card.cypher ? `<pre class="learn-cypher"><code>${e(card.cypher)}</code></pre>` : ''}</details>
     ${card.sources.length ? `<section><h4>Sources</h4><ul class="learn-sources">${card.sources.map(item =>
       `<li><a href="${e(item.url)}" target="_blank" rel="noopener noreferrer">${e(item.title)} ${icon('external', 11)}</a></li>`).join('')}</ul></section>` : ''}
     <p class="learn-note">${icon('info', 12)} Educational information, not medical advice. Ramas rules transcribe published criteria and have not been clinically reviewed.</p>

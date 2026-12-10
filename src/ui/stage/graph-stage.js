@@ -2,6 +2,7 @@ import { escape as e, icon } from '../icons.js';
 import { KINSHIP_PATHS, SIGNAL_EVIDENCE, UNDIRECTED_PATHS } from '../../family/queries.js';
 import { ANCESTRY, conditionLabel } from '../../family/catalog.js';
 import { conditionGlyph, conditionLook, glyph, placeGlyph, SIGNAL_GLYPH, STATUS_GLYPH } from './glyphs.js';
+import { termText } from '../terms.js';
 
 // Rosa's example keeps hand-placed positions; anyone added later joins their
 // generation's row. Personal trees use generation rows.
@@ -304,18 +305,19 @@ export function renderGraph(state, view) {
 }
 
 export function renderLegend(open) {
-  const row = (art, title, text) => `<li><span class="legend-art">${art}</span><span><b>${title}</b>${text}</span></li>`;
+  const seen = new Set();
+  const row = (art, title, text) => `<li><span class="legend-art">${art}</span><span><b>${title}</b>${termText(text, seen)}</span></li>`;
   return `<details class="stage-legend-box popover" ${open ? 'open' : ''} data-legend data-popover="legend"><summary>${icon('info', 14)} What you see</summary>
     <ul>
       ${row('<i class="thread bio"></i>', 'Glowing thread', 'A biological parent and child. Inherited history travels only along these.')}
       ${row('<i class="thread adoptive"></i>' + glyph('adoptive', '#9fc3e0', 14), 'Dashed thread with a heart', 'An adoptive parent. Family, but no inherited history.')}
       ${row('<i class="thread partner"></i>' + glyph('rings', '#c4b5ff', 14), 'Dotted arc with rings', 'Partners. Not blood relatives.')}
-      ${row(glyph('flag', '#2ef2d0', 16), 'Flag', 'The person who shares a hereditary diagnosis (the index person).')}
-      ${row(glyph('envelope', '#b6ff3b', 16), 'Envelope', 'A blood relative who may receive the index person’s notice.')}
+      ${row(glyph('flag', '#2ef2d0', 16), 'Flag', 'The person with the confirmed inherited diagnosis, who decides whether to tell relatives (the index person).')}
+      ${row(glyph('envelope', '#b6ff3b', 16), 'Envelope', 'A blood relative who may receive that person’s notice.')}
       ${row(glyph('question', '#ffc447', 16), 'Question mark', 'A parent is missing, so the relationship cannot be confirmed yet.')}
       ${row(glyph('outside', '#7d8f97', 16), 'Dash', 'Not a blood relative for this notice.')}
       ${row(['colorectal-cancer', 'breast-cancer', 'ovarian-cancer', 'endometrial-cancer'].map(id => conditionGlyph(id, 15)).join(''), 'Ribbons and ring colors', 'Recorded cancers, in the awareness-ribbon colors patient groups use: blue colorectal, pink breast, teal ovarian, peach uterine.')}
-      ${row(conditionGlyph('heart-disease', 15) + conditionGlyph('stroke', 15) + conditionGlyph('type2-diabetes', 15) + conditionGlyph('fh', 15), 'Heart, brain, circle, drop', 'Heart disease, stroke, diabetes (the IDF blue circle) and cholesterol.')}
+      ${row(conditionGlyph('heart-disease', 15) + conditionGlyph('stroke', 15) + conditionGlyph('type2-diabetes', 15) + conditionGlyph('fh', 15), 'Heart, brain, circle, drop', 'Heart disease, stroke, diabetes (the blue circle of the International Diabetes Federation) and cholesterol.')}
     </ul></details>`;
 }
 
@@ -350,6 +352,27 @@ export function renderCypher(kind, meta = {}, open = false) {
 
 const TAGS = {signal:['talk', 'Talk to a clinician'], incomplete:['needs', 'Needs information']};
 
+// The technical side of a signal, folded by default: the criterion as clinicians name
+// it, how each part was answered, and the full citations.
+function clinicianNotes(signal, open) {
+  const mark = state => state === true ? '✓' : state === 'unknown' ? '?' : '✗';
+  const rows = [];
+  if (signal.answers?.length) {
+    rows.push(`<p class="clinician-label">FHS-7 answers</p><ul class="check-list">${signal.answers.map(answer =>
+      `<li class="${answer.positive ? 'met' : answer.unknown ? 'unknown' : ''}"><b>${mark(answer.positive || (answer.unknown ? 'unknown' : false))}</b>${e(answer.question)}</li>`).join('')}</ul>`);
+  }
+  if (signal.criteria?.length) {
+    rows.push(`<p class="clinician-label">Amsterdam II checklist</p><ul class="check-list">${signal.criteria.map(item =>
+      `<li class="${item.met ? 'met' : item.unknown ? 'unknown' : ''}"><b>${mark(item.met || (item.unknown ? 'unknown' : false))}</b>${e(item.criterion)}</li>`).join('')}</ul>`);
+  }
+  const sources = (signal.guidelines || []).filter(item => item.url?.startsWith('https://'));
+  return `<details class="clinician-notes" data-clinician="${e(signal.id)}" ${open ? 'open' : ''}><summary>${icon('book', 12)} For clinicians</summary>
+    ${signal.technical ? `<p><b>Criterion:</b> ${e(signal.technical)}</p>` : ''}
+    ${rows.join('')}
+    ${sources.length ? `<p class="clinician-label">Sources</p><ul class="clinician-sources">${sources.map(item => `<li><a href="${e(item.url)}" target="_blank" rel="noopener noreferrer">${e(item.title)}</a></li>`).join('')}</ul>` : ''}
+    <p class="readout-note">Rule version ${e(signal.version ?? 1)} · transcribed from the published criterion, not clinically reviewed for Ramas.</p></details>`;
+}
+
 function evidenceChips(signal, state) {
   const names = new Map(state.people.map(person => [person.id, person.name]));
   const items = (signal.evidence || []).filter(item => !item.self);
@@ -371,6 +394,7 @@ export function renderSignals(state, view) {
   const notes = [
     context.adoptiveOnly ? `${person.name}’s recorded parents are adoptive. Adoptive links carry no inherited history; if biological relatives are known, add them as separate people.` : '',
   ].filter(Boolean);
+  const seen = new Set();
   const items = raised.map(signal => {
     const [tagClass, tagText] = TAGS[signal.verdict];
     const [shape, color] = SIGNAL_GLYPH[signal.id] ?? ['ribbon', '#ffc447'];
@@ -386,25 +410,26 @@ export function renderSignals(state, view) {
         <span class="chevron" aria-hidden="true">${icon('chevron', 16)}</span>
       </button>
       ${expanded ? `<div class="signal-body">
-        <p class="signal-rule">${e(signal.label)}</p>
-        <p>${e(signal.summary)}</p>
+        <p class="signal-rule">${termText(signal.label, seen)}</p>
+        <p>${termText(signal.summary, seen)}</p>
         ${evidenceChips(signal, state)}
-        ${signal.missing?.length ? `<p class="missing">${icon('info', 13)} Missing: ${e(signal.missing.join(' · '))}</p>` : ''}
-        ${signal.notes?.length ? `<p class="readout-note">${e(signal.notes.join(' '))}</p>` : ''}
-        ${signal.verdict === 'signal' && signal.action ? `<p class="signal-next">${e(signal.action)}</p>` : ''}
+        ${signal.missing?.length ? `<p class="missing">${icon('info', 13)} Missing: ${termText(signal.missing.join(' · '), seen)}</p>` : ''}
+        ${signal.notes?.length ? `<p class="readout-note">${termText(signal.notes.join(' '), seen)}</p>` : ''}
+        ${signal.verdict === 'signal' && signal.action ? `<p class="signal-next">${termText(signal.action, seen)}</p>` : ''}
+        ${clinicianNotes(signal, view.clinicianOpen?.has(signal.id))}
         <div class="signal-actions">
           ${signal.evidence?.some(item => !item.self) ? `<button data-action="signal" data-id="${e(signal.id)}" aria-pressed="${tracing}">${icon('route', 12)} ${tracing ? 'Stop tracing' : 'Trace through the layers'}</button>` : ''}
           <button class="link-button" data-action="learn" data-id="rule:${e(signal.id)}">${icon('book', 12)} How this rule works</button>
-          ${sources.map(item => `<a href="${e(item.url)}" target="_blank" rel="noopener noreferrer">${e(item.title.split(' · ')[0].split(' (')[0])} ${icon('external', 11)}</a>`).join('')}
+          ${sources.map(item => `<a href="${e(item.url)}" target="_blank" rel="noopener noreferrer">${e(item.short ?? item.title)} ${icon('external', 11)}</a>`).join('')}
         </div></div>` : ''}
     </li>`;
   }).join('');
   return `<div class="readout-head"><h3>${e(person.name)}’s family history</h3><small>${raised.length ? raised.length + ' to discuss' : 'Nothing to discuss yet'}</small></div>
-    ${notes.map(note => `<p class="readout-callout">${icon('info', 14)} ${e(note)}</p>`).join('')}
+    ${notes.map(note => `<p class="readout-callout">${icon('info', 14)} ${termText(note, seen)}</p>`).join('')}
     ${raised.length ? `<p class="readout-legend"><span class="tag talk">Talk to a clinician</span> a published criterion is met · <span class="tag needs">Needs information</span> a missing detail could change it</p>
       <ul class="signal-list">${items}</ul>` : `<p class="readout-note">No published criterion is met by the recorded history. That is not the same as low risk: history may be missing.</p>`}
     ${quiet.length ? `<details class="quiet-checks" data-quiet ${view.quietOpen ? 'open' : ''}><summary>Checked, nothing found (${quiet.length})</summary>
-      <ul>${quiet.map(signal => `<li><span class="signal-icon">${glyph(...(SIGNAL_GLYPH[signal.id] ?? ['ribbon', '#9fb8ad']), 16)}</span><span><b>${e(signal.label)}</b>${e(signal.summary)}</span></li>`).join('')}</ul></details>` : ''}
+      <ul>${quiet.map(signal => `<li><span class="signal-icon">${glyph(...(SIGNAL_GLYPH[signal.id] ?? ['ribbon', '#9fb8ad']), 16)}</span><span><b>${termText(signal.label, seen)}</b>${termText(signal.summary, seen)}</span></li>`).join('')}</ul></details>` : ''}
     <p class="readout-note">Each rule transcribes a published criterion and has not been clinically reviewed. A signal suggests a conversation with a clinician, never a diagnosis.</p>`;
 }
 

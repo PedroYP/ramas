@@ -68,31 +68,31 @@ export const ANCESTRY = [
 export const RECORDABLE_CONDITIONS = CONDITION_CATALOG.filter(item => item.recordable);
 
 export const GUIDELINES = [
-  {id:'fh-contact-v1', title:'Sharing a family health condition · CDC', publisher:'CDC', year:null,
+  {id:'fh-contact-v1', short:'CDC: sharing a family health condition', title:'Sharing a family health condition · CDC', publisher:'CDC', year:null,
     url:'https://www.cdc.gov/cascade-testing/about/index.html'},
-  {id:'cdc-tier1', title:'Tier 1 genomic applications: HBOC, Lynch syndrome and familial hypercholesterolemia · CDC',
+  {id:'cdc-tier1', short:'CDC Tier 1 list', title:'Tier 1 genomic applications: HBOC, Lynch syndrome and familial hypercholesterolemia · CDC',
     publisher:'CDC Office of Public Health Genomics', year:null,
     url:'https://archive.cdc.gov/www_cdc_gov/genomics/implementation/toolkit/tier1.htm'},
-  {id:'nice-cg71', title:'Familial hypercholesterolaemia: identification and management (CG71) · NICE',
+  {id:'nice-cg71', short:'NICE guideline CG71', title:'Familial hypercholesterolaemia: identification and management (CG71) · NICE',
     publisher:'NICE', year:2008, url:'https://www.nice.org.uk/guidance/cg71'},
-  {id:'acc-aha-2019', title:'2019 ACC/AHA Guideline on the Primary Prevention of Cardiovascular Disease (Arnett et al., Circulation 2019)',
+  {id:'acc-aha-2019', short:'ACC/AHA 2019 heart guideline', title:'2019 ACC/AHA Guideline on the Primary Prevention of Cardiovascular Disease (Arnett et al., Circulation 2019)',
     publisher:'ACC/AHA', year:2019,
     url:'https://pubmed.ncbi.nlm.nih.gov/30879355/'},
-  {id:'usmstf-2017', title:'Colorectal cancer screening: US Multi-Society Task Force recommendations (Rex et al., 2017)',
+  {id:'usmstf-2017', short:'USMSTF 2017 colorectal screening', title:'Colorectal cancer screening: US Multi-Society Task Force recommendations (Rex et al., 2017)',
     publisher:'US Multi-Society Task Force on Colorectal Cancer', year:2017,
     url:'https://pubmed.ncbi.nlm.nih.gov/28600072/'},
-  {id:'uspstf-brca-2019', title:'BRCA-related cancer: risk assessment, genetic counseling and genetic testing · USPSTF',
+  {id:'uspstf-brca-2019', short:'USPSTF 2019 BRCA guidance', title:'BRCA-related cancer: risk assessment, genetic counseling and genetic testing · USPSTF',
     publisher:'USPSTF', year:2019,
     url:'https://www.uspreventiveservicestaskforce.org/uspstf/recommendation/brca-related-cancer-risk-assessment-genetic-counseling-and-genetic-testing'},
-  {id:'fhs7-2009', title:'FHS-7 family history screening questionnaire (Ashton-Prolla et al., BMC Cancer 2009)',
+  {id:'fhs7-2009', short:'FHS-7 validation study (2009)', title:'FHS-7 family history screening questionnaire (Ashton-Prolla et al., BMC Cancer 2009)',
     publisher:'BMC Cancer', year:2009, url:'https://pmc.ncbi.nlm.nih.gov/articles/PMC2739222/'},
-  {id:'amsterdam-ii-1999', title:'Amsterdam II criteria for Lynch syndrome (Vasen et al., Gastroenterology 1999)',
+  {id:'amsterdam-ii-1999', short:'Amsterdam II criteria (1999)', title:'Amsterdam II criteria for Lynch syndrome (Vasen et al., Gastroenterology 1999)',
     publisher:'Gastroenterology', year:1999, url:'https://pubmed.ncbi.nlm.nih.gov/10348829/'},
-  {id:'ada-2026-s2', title:'Diagnosis and Classification of Diabetes: Standards of Care in Diabetes—2026, Section 2 · ADA',
+  {id:'ada-2026-s2', short:'ADA 2026 Standards of Care', title:'Diagnosis and Classification of Diabetes: Standards of Care in Diabetes—2026, Section 2 · ADA',
     publisher:'American Diabetes Association', year:2026, url:'https://pmc.ncbi.nlm.nih.gov/articles/PMC12690183/'},
-  {id:'genereviews-hboc', title:'BRCA1- and BRCA2-Associated Hereditary Breast and Ovarian Cancer · GeneReviews',
+  {id:'genereviews-hboc', short:'GeneReviews: HBOC', title:'BRCA1- and BRCA2-Associated Hereditary Breast and Ovarian Cancer · GeneReviews',
     publisher:'GeneReviews', year:null, url:'https://www.ncbi.nlm.nih.gov/books/NBK1247/'},
-  {id:'genereviews-lynch', title:'Lynch Syndrome · GeneReviews', publisher:'GeneReviews', year:null,
+  {id:'genereviews-lynch', short:'GeneReviews: Lynch syndrome', title:'Lynch Syndrome · GeneReviews', publisher:'GeneReviews', year:null,
     url:'https://www.ncbi.nlm.nih.gov/books/NBK1211/'},
 ];
 
@@ -114,35 +114,43 @@ export const ONTOLOGY = [
 // named biological relatives. Tier 2 rules read a person's recorded family
 // history and only ever address that person.
 export const RULES = [
-  {id:'cascade-fh', tier:'cascade', label:'Familial hypercholesterolemia cascade', triggeredBy:'fh',
+  {id:'cascade-fh', tier:'cascade', label:'Telling relatives about familial hypercholesterolemia', triggeredBy:'fh',
+    technical:'Cascade testing of first- and second-degree biological relatives (CDC Tier 1; NICE CG71)',
     cites:['fh-contact-v1', 'nice-cg71', 'cdc-tier1'], params:{maxDegree:2},
     notice:'A family member has shared a history of familial hypercholesterolemia. You can ask a healthcare professional what this family history means for you.'},
-  {id:'cascade-hboc', tier:'cascade', label:'Hereditary breast and ovarian cancer cascade', triggeredBy:'hboc',
+  {id:'cascade-hboc', tier:'cascade', label:'Telling relatives about hereditary breast and ovarian cancer', triggeredBy:'hboc',
+    technical:'Cascade testing for BRCA-related HBOC (CDC Tier 1; USPSTF 2019)',
     cites:['fh-contact-v1', 'cdc-tier1', 'uspstf-brca-2019'], params:{maxDegree:2},
     notice:'A family member has shared a history of hereditary breast and ovarian cancer syndrome. You can ask a healthcare professional or a genetic counselor what this family history means for you.'},
-  {id:'cascade-lynch', tier:'cascade', label:'Lynch syndrome cascade', triggeredBy:'lynch',
+  {id:'cascade-lynch', tier:'cascade', label:'Telling relatives about Lynch syndrome', triggeredBy:'lynch',
+    technical:'Cascade testing for Lynch syndrome (CDC Tier 1; GeneReviews)',
     cites:['fh-contact-v1', 'cdc-tier1', 'genereviews-lynch'], params:{maxDegree:2},
     notice:'A family member has shared a history of Lynch syndrome. You can ask a healthcare professional or a genetic counselor what this family history means for you.'},
-  {id:'ascvd-premature-fdr', tier:'signal', label:'Premature cardiovascular disease in a parent, sibling or child',
+  {id:'ascvd-premature-fdr', tier:'signal', label:'Early heart disease or stroke in a parent, brother, sister or child',
+    technical:'Premature ASCVD in a first-degree relative (men <55, women <65): a risk-enhancing factor in the 2019 ACC/AHA primary prevention guideline',
     counts:['ascvd'], cites:['acc-aha-2019'],
     params:{degree:1, maleOnsetBefore:55, femaleOnsetBefore:65},
-    action:'Ask a clinician whether this family history should be part of your cardiovascular risk assessment.'},
-  {id:'crc-fdr', tier:'signal', label:'Colorectal cancer in a parent, sibling or child',
+    action:'Ask a clinician whether this family history should be part of your heart check-up.'},
+  {id:'crc-fdr', tier:'signal', label:'Colorectal cancer in a parent, brother, sister or child',
+    technical:'Colorectal cancer in first-degree relatives: colonoscopy every 5 years from 40, or 10 years before the youngest diagnosis (USMSTF 2017)',
     counts:['colorectal-cancer'], cites:['usmstf-2017'],
     params:{degree:1, youngOnsetBefore:60, minRelativesAnyAge:2, startAge:40, yearsBeforeYoungest:10, intervalYears:5},
-    action:'Ask a clinician when colorectal screening should start for you.'},
-  {id:'hboc-fhs7', tier:'signal', label:'FHS-7 family history screen for hereditary breast cancer',
+    action:'Ask a clinician when you should start bowel (colorectal) cancer screening.'},
+  {id:'hboc-fhs7', tier:'signal', label:'Family history check for hereditary breast and ovarian cancer',
+    technical:'FHS-7 family history screening questionnaire (Ashton-Prolla 2009; one positive answer → referral), plus USPSTF 2019 referral for ancestry with BRCA1/2 founder variants',
     counts:['breast-cancer', 'ovarian-cancer', 'colorectal-cancer'], cites:['fhs7-2009', 'uspstf-brca-2019'],
     params:{positiveAnswers:1, youngOnsetBefore:50, validatedIn:'women'},
-    action:'Ask a clinician whether a referral for genetic counseling is appropriate.'},
-  {id:'lynch-amsterdam-ii', tier:'signal', label:'Amsterdam II family pattern for Lynch syndrome',
+    action:'Ask a clinician whether you should see a genetic counselor, a specialist in inherited conditions.'},
+  {id:'lynch-amsterdam-ii', tier:'signal', label:'Family pattern of Lynch syndrome cancers (Amsterdam II)',
+    technical:'Amsterdam II criteria (Vasen 1999): ≥3 relatives with HNPCC-associated cancer, one a first-degree relative of the other two, ≥2 successive generations, ≥1 diagnosed <50; pathology confirmation and FAP exclusion required',
     counts:['colorectal-cancer', 'endometrial-cancer', 'small-bowel-cancer', 'urothelial-cancer'],
     cites:['amsterdam-ii-1999', 'genereviews-lynch'], params:{minAffected:3, youngOnsetBefore:50},
-    action:'Ask a clinician about genetic counseling for Lynch syndrome. Amsterdam II also requires pathology confirmation and the exclusion of familial adenomatous polyposis.'},
-  {id:'t2d-fdr', tier:'signal', label:'Type 2 diabetes in a parent, sibling or child',
+    action:'Ask a clinician about seeing a genetic counselor for Lynch syndrome. Doctors confirm this pattern with the pathology report of each tumor and by ruling out a different polyp condition (FAP).'},
+  {id:'t2d-fdr', tier:'signal', label:'Diabetes test: family history and other risk factors',
+    technical:'ADA Standards of Care 2026, Section 2: test adults with BMI ≥25 (≥23 Asian ancestry) and ≥1 risk factor, and everyone from 35',
     counts:['type2-diabetes'], cites:['ada-2026-s2'],
     params:{degree:1, bmiAtLeast:25, bmiAtLeastAsianAncestry:23, everyoneFromAge:35},
-    action:'ADA suggests diabetes testing for adults with overweight or obesity who have a first-degree relative with diabetes, and for everyone from age 35.'},
+    action:'Ask a clinician about a diabetes blood test. The American Diabetes Association suggests one for adults with overweight and a risk factor, and for everyone from age 35.'},
 ].map(rule => ({version:1, review:REVIEW_STATUS, counts:[], ...rule}));
 
 export function conditionLabel(id) {
@@ -181,16 +189,16 @@ SET n.label = c.label, n.kind = c.kind, n.mondo = c.mondo, n.aliasText = c.alias
     n.plainUrl = c.plainUrl, n.icon = c.icon, n.color = c.color`,
   `UNWIND ${list(GUIDELINES)} AS g
 MERGE (n:Guideline {id:g.id})
-SET n.title = g.title, n.publisher = g.publisher, n.year = g.year, n.url = g.url`,
+SET n.title = g.title, n.short = g.short, n.publisher = g.publisher, n.year = g.year, n.url = g.url`,
   ...['IS_A', 'PREDISPOSES_TO'].map(type => `UNWIND ${list(ONTOLOGY.filter(edge => edge.type === type)
     .map(({from, to, source}) => ({from, to, source})))} AS e
 MATCH (a:Condition {id:e.from}), (b:Condition {id:e.to})
 MERGE (a)-[r:${type}]->(b)
 SET r.source = e.source`),
-  `UNWIND ${list(RULES.map(({id, tier, label, version, review, notice = null, action = null, params}) =>
-    ({id, tier, label, version, review, notice, action, params})))} AS r
+  `UNWIND ${list(RULES.map(({id, tier, label, technical = null, version, review, notice = null, action = null, params}) =>
+    ({id, tier, label, technical, version, review, notice, action, params})))} AS r
 MERGE (n:Rule {id:r.id})
-SET n.tier = r.tier, n.label = r.label, n.version = r.version, n.review = r.review,
+SET n.tier = r.tier, n.label = r.label, n.technical = r.technical, n.version = r.version, n.review = r.review,
     n.notice = r.notice, n.action = r.action
 SET n += r.params`,
   `UNWIND ${list(RULES.flatMap(rule => rule.cites.map(guideline => ({rule:rule.id, guideline}))))} AS e

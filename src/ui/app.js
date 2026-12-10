@@ -14,6 +14,7 @@ import { renderHome, renderTreeEditor } from './tree-editor.js';
 import { conditionValues, filterConditions, localMatches, renderConditionEditor } from './condition-editor.js';
 import { renderLearn } from './learn-view.js';
 import { createTour } from './tour.js';
+import { attachTerms } from './terms.js';
 
 // Also the list of routes. Community network stays reachable at #territory but is not in the menu.
 const screenTitles = {home:'Home', family:'Family network', visit:'Clinical visit', territory:'Community network'};
@@ -41,7 +42,7 @@ export function mountApp({ family, territory }) {
   let stageMode = 'ramas', signalView = null, activeSignal = null, naiveView = null, kinshipMeta = null;
   let introPlayed = false, strata = null, strataHost = null;
   // Panel and disclosure state that survives repaints.
-  let panelTab = 'person', openSignals = new Set(), quietOpen = false, cypherOpen = false;
+  let panelTab = 'person', openSignals = new Set(), quietOpen = false, cypherOpen = false, clinicianOpen = new Set();
   // popover: the one open drop-down (families, people or legend); it closes on any click outside it.
   let peopleFilter = '', focusMode = true, popover = null, detailsHidden = false, sheet = 'half', menuOpen = false;
   let extensionEl = null;
@@ -176,7 +177,7 @@ export function mountApp({ family, territory }) {
         content = renderFamily(familyData,selectedPerson,routeIndex,{
           mode:stageMode, signals:signalView, activeSignal:signal?.id ?? null,
           evidence:signal && signal.verdict !== 'no_signal' ? signal.evidence : [], naive:naiveView, kinshipMeta,
-          tab:panelTab, learn:panelTab==='learn' && learnKey ? renderLearn(learnKey) : null, openSignals, quietOpen, cypherOpen, peopleFilter, focus:focusMode, popover, detailsHidden, sheet,
+          tab:panelTab, learn:panelTab==='learn' && learnKey ? renderLearn(learnKey) : null, openSignals, quietOpen, cypherOpen, clinicianOpen, peopleFilter, focus:focusMode, popover, detailsHidden, sheet,
           storage:familyData.persistence === 'opfs' ? 'Saved on this device' : familyData.persistence === 'memory' ? 'Temporary session. Reloading clears changes' : '',
           offline:offlineReady ? 'Ready to open offline.' : offlineFailed ? 'Offline reload unavailable' : '',
         });
@@ -297,10 +298,11 @@ export function mountApp({ family, territory }) {
     return `<h4>${e(person.name)}</h4><p class="card-role">${e(relationText(person, familyData, true))}</p>
       <span class="card-status ${status.code}">${e(status.label)}</span>
       ${history.length ? `<ul>${history.map(item=>`<li><i class="${['fh','high-cholesterol','heart-disease','stroke','type2-diabetes'].includes(item.condition)?'':'onco'}"></i>${e(conditionLabel(item.condition))}${item.onsetAge!=null?' · onset '+e(item.onsetAge):item.index?' · index condition':' · onset unknown'}</li>`).join('')}</ul>` : '<p class="card-why">No history recorded.</p>'}
-      ${counted.length ? `<p class="card-why">Counted in ${e(signalView.subject===id?'':((familyData.people.find(p=>p.id===signalView.subject)?.name||'')+'’s '))}${counted.map(signal=>e(signal.label.toLowerCase())).join('; ')}.</p>` : ''}
+      ${counted.length ? `<p class="card-why">Part of ${e(signalView.subject===id?'their own':((familyData.people.find(p=>p.id===signalView.subject)?.name||'')+'’s'))} family history: ${counted.map(signal=>e(signal.headline || signal.label)).join('; ')}.</p>` : ''}
       ${excluded?.reason && id!==familyData.profile ? `<p class="card-why">${e(excluded.reason)}</p>` : ''}`;
   }
   const nodeCards = attachNodeCards(work, describePerson);
+  attachTerms(app);
   // Node menu and connect mode.
   const nodeMenu = document.createElement('div');
   nodeMenu.className = 'node-menu'; nodeMenu.setAttribute('role','menu'); nodeMenu.hidden = true;
@@ -507,6 +509,7 @@ export function mountApp({ family, territory }) {
       } else if(popover===name) popover=null;
     }
     if(target.matches?.('[data-quiet]')) quietOpen=target.open;
+    if(target.matches?.('[data-clinician]')) { if(target.open) clinicianOpen.add(target.dataset.clinician); else clinicianOpen.delete(target.dataset.clinician); }
     if(target.matches?.('[data-cypher-panel]')) cypherOpen=target.open;
   },true);
   document.addEventListener('pointerdown',event=>{

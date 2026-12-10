@@ -82,7 +82,7 @@ export const RULES = `
 MATCH (rule:Rule)
 OPTIONAL MATCH (rule)-[:CITES]->(g:Guideline)
 WITH rule, g ORDER BY g.id
-RETURN properties(rule) AS rule, collect(g {.id, .title, .url, .year}) AS guidelines
+RETURN properties(rule) AS rule, collect(g {.id, .title, .short, .url, .year}) AS guidelines
 ORDER BY rule.id`;
 
 export const CONDITIONS = `

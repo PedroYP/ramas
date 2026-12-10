@@ -225,7 +225,7 @@ test('type 2 diabetes testing follows ADA age, weight and ancestry criteria', as
   await repo.updatePerson({id:'index', name:'Index', sex:'f', birthYear:year - 30, heightCm:165, weightKg:60});
   const lean = signal(repo.getSignals('index'), 't2d-fdr');
   assert.equal(lean.verdict, 'no_signal');
-  assert.match(lean.summary, /below ADA's 25 threshold/);
+  assert.match(lean.summary, /below the 25 that the American Diabetes Association \(ADA\) uses/);
   // With Asian ancestry ADA lowers the threshold to 23: 64 kg at 165 cm is a body-mass index of 23.5.
   await repo.updatePerson({id:'index', name:'Index', sex:'f', weightKg:64, ancestry:['asian']});
   const asian = signal(repo.getSignals('index'), 't2d-fdr');

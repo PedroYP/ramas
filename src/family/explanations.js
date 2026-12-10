@@ -115,7 +115,8 @@ function sentence(prefix, edges, lower = false) {
   if (!edges.length) return '';
   const names = edges.map(edge => lower ? edge.other.toLowerCase() : edge.other);
   const list = names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names.at(-1) : names[0];
-  return `${prefix} ${list} (${[...new Set(edges.map(edge => edge.source))].join(', ')}).`;
+  const sources = [...new Set(edges.map(edge => guidelineById.get(edge.source)?.short ?? edge.source))];
+  return `${prefix} ${list} (source: ${sources.join(', ')}).`;
 }
 
 export function explain(key) {
@@ -130,7 +131,7 @@ export function explain(key) {
       || ONTOLOGY.some(edge => edge.type === 'IS_A' && edge.from === id && rule.counts.includes(edge.to)));
     const cited = [...new Set([...parents, ...children].map(edge => edge.source))].map(ref => guidelineById.get(ref)).filter(Boolean);
     return {kind:'condition', id, title:item.label, glyph:id, what, family,
-      pro:[item.mondo ? `Ontology: ${item.mondo}.` : 'Grouping node: not recorded directly.',
+      pro:[item.mondo ? `Disease ontology ID (MONDO): ${item.mondo}.` : 'A group of conditions: it is not recorded directly.',
         item.aliases?.length ? `Also called: ${item.aliases.join(', ')}.` : '',
         sentence('Raised by', parents.filter(edge => edge.type === 'PREDISPOSES_TO')),
         sentence('Includes', parents.filter(edge => edge.type === 'IS_A')),
@@ -144,7 +145,7 @@ export function explain(key) {
     const rule = ruleById.get(id);
     const text = RULE_TEXT[id];
     return {kind:'rule', id, title:rule.label, figure:text.figure, what:text.plain, pro:[text.pro, 'Status: not clinically reviewed for Ramas.'],
-      ramas:rule.tier === 'cascade' ? 'Tier 1: starts an index person’s consent-based notices to relatives.' : 'Tier 2: reads one person’s recorded family history and only ever addresses that person.',
+      ramas:rule.tier === 'cascade' ? 'Telling relatives (CDC Tier 1): starts the consent-based notices that the person with the diagnosis may send to blood relatives.' : 'A family history check: it reads one person’s recorded family history and only ever speaks to that person.',
       sources:rule.cites.map(ref => guidelineById.get(ref)).filter(Boolean).map(g => source(g.title, g.url))};
   }
   if (kind === 'guideline' && guidelineById.has(id)) {

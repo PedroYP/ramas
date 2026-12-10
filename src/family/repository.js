@@ -1,4 +1,4 @@
-import {CATALOG_STATEMENTS, RECORDABLE_CONDITIONS, RULES as RULE_CATALOG} from './catalog.js';
+import {CATALOG_STATEMENTS, RECORDABLE_CONDITIONS, RULES as RULE_CATALOG, conditionLabel} from './catalog.js';
 import {ageOf, bodyMassIndex, identityFields, prepareLink, observationFields, profileFields} from './editor.js';
 import {evaluateKinship} from './policy.js';
 import {
@@ -10,7 +10,7 @@ import {evaluateSignals} from './signals.js';
 
 const MARKER = "MATCH (c:DemoCase {id:'ramas-family'}) RETURN c.version AS version, c.catalogVersion AS catalogVersion";
 // Bump when catalog.js changes so existing devices refresh their clinical layers.
-const CATALOG_VERSION = 2;
+const CATALOG_VERSION = 3;
 const CASCADE_CONDITIONS = new Map(RULE_CATALOG.filter(rule => rule.tier === 'cascade').map(rule => [rule.triggeredBy, rule]));
 const OBSERVATIONS = `MATCH (p:Person)-[:REPORTED_HISTORY]->(o:HealthObservation)
 RETURN o.id AS id, p.id AS personId, o.condition AS condition, o.source AS source,
@@ -399,7 +399,7 @@ export class FamilyRepository {
       observations:query(this.db, OBSERVATIONS), partners:query(this.db, PARTNERS), candidates, excluded,
       notices:query(this.db, NOTICES, params), noticePreview:noticeOptions(evidence)[0].notice,
       noticeOptions:noticeOptions(evidence), persistence:this.persistence,
-      cascadeConditions:[...CASCADE_CONDITIONS.values()].map(rule => ({id:rule.triggeredBy, rule:rule.id, label:rule.label})),
+      cascadeConditions:[...CASCADE_CONDITIONS.values()].map(rule => ({id:rule.triggeredBy, rule:rule.id, label:conditionLabel(rule.triggeredBy)})),
       filiation:edges.find(edge => edge.parent === 'tomas' && edge.child === 'ana')?.kind,
       guideline:evidence ? {title:evidence.title, url:evidence.url} : null, evidence:evidence ?? null,
     };
