@@ -1,4 +1,5 @@
 import { RECORDABLE_CONDITIONS } from '../family/catalog.js';
+import { buildGenogram, relationshipToPatient } from './genogram.js';
 
 // The catalog lives in the family graph; this list mirrors it for forms.
 export const CONDITIONS = RECORDABLE_CONDITIONS.map(({id, label, aliases}) => ({id, label, aliases}));
@@ -17,11 +18,55 @@ export function observationsFor(state, pending = new Set()) {
   });
   return entries;
 }
-export function buildVisit({state,patientId,relationships,selected,includeNames=false,question='',pending}) {
+// The signals a brief can carry: only 'signal' and 'incomplete', and only when every
+// entry behind them may be shared. Without names, each relative is named by their
+// relationship to the patient. withheld counts the signals left out for privacy.
+export function visitSignals(signals, {state, pending, includeNames=false, patientId=state.profile}) {
+  const shareable = new Set(observationsFor(state, pending).map(entry => entry.id));
+  const byId = new Map(state.people.map(person => [person.id, person]));
+  // Relatives the kinship rule leaves unnamed (an uncertain sibling, an in-law) get the pedigree's words.
+  const relation = item => item.relationship !== 'blood relative' ? item.relationship
+    : byId.has(item.relative) ? relationshipToPatient(byId.get(item.relative), {state, patientId}) : 'relative';
+  const items = [];
+  let withheld = 0;
+  for (const signal of signals || []) {
+    if (!['signal','incomplete'].includes(signal.verdict)) continue;
+    const evidence = signal.evidence || [];
+    const own = signal.ownFactors || [];
+    if ([...evidence, ...own].some(item => !shareable.has(item.observation))) { withheld++; continue; }
+    const relatives = evidence.filter(item => !item.self);
+    const anonymous = text => {
+      if (includeNames || !text) return text;
+      let out = String(text);
+      for (const item of relatives) {
+        const words = relation(item);
+        out = out.split(`${item.name} (${item.relationship})`).join(`the ${words}`)
+          .split(`${item.relationship === 'blood relative' ? 'relative' : item.relationship} ${item.name}`).join(words)
+          .split(item.name).join(`the ${words}`);
+      }
+      return out.charAt(0).toUpperCase() + out.slice(1);
+    };
+    items.push({
+      label:signal.label, verdict:signal.verdict, action:signal.action || '', summary:anonymous(signal.summary || ''),
+      technical:signal.technical || '',
+      evidence:[...evidence.map(item => ({
+        relative:item.self ? 'Patient' : relation(item).charAt(0).toUpperCase() + relation(item).slice(1),
+        name:includeNames && !item.self ? item.name : '', condition:item.conditionLabel, onsetAge:item.onsetAge ?? null,
+      })), ...own.map(item => ({relative:'Patient', name:'', condition:item.conditionLabel, onsetAge:item.onsetAge ?? null}))],
+      missing:(signal.missing || []).map(anonymous),
+      sources:(signal.guidelines || []).filter(item => item?.url).map(item => ({title:item.short || item.title, url:item.url})),
+    });
+  }
+  return {items, withheld};
+}
+
+export function buildVisit({state,patientId,relationships,selected,includeNames=false,question='',pending,signals=null,includeSignals=true,includeGenogram=true}) {
   const byId=new Map(state.people.map(person=>[person.id,person]));
   if (!byId.has(patientId)) throw new Error('Choose a person from the current family tree.');
   const relationById=new Map(relationships.map(row=>[row.id,row]));
-  const records=observationsFor(state,pending).filter(entry=>selected.includes(entry.id)).map(entry=>{
+  const chosen=observationsFor(state,pending).filter(entry=>selected.includes(entry.id));
+  const shared=includeSignals && signals ? visitSignals(signals,{state,pending,includeNames,patientId}).items : null;
+  const records=chosen.map(entry=>{
     const relation = relationById.get(entry.personId);
     const self = patientId === entry.personId;
     let role = relation?.relationship;
@@ -41,8 +86,26 @@ export function buildVisit({state,patientId,relationships,selected,includeNames=
       onsetAge:Number.isInteger(entry.onsetAge)?entry.onsetAge:null
     };
   });
-  return {type:'visit',patient:byId.get(patientId).name,records,question:String(question).trim().slice(0,600),
+  const report={type:'visit',patient:byId.get(patientId).name,records,question:String(question).trim().slice(0,600),
     created:new Date().toISOString(),synthetic:true};
+  if (shared) report.signals=shared;
+  if (includeGenogram) {
+    // Filled symbols: the history entries chosen for this brief and the evidence of the signals it carries.
+    const affected=new Map();
+    const add=(personId,condition,onsetAge)=>{
+      const line=condition+(Number.isInteger(onsetAge)?', '+onsetAge:'');
+      if (!affected.has(personId)) affected.set(personId,[]);
+      if (!affected.get(personId).includes(line)) affected.get(personId).push(line);
+    };
+    for (const entry of chosen) add(entry.personId,conditionLabel(entry.condition),entry.onsetAge);
+    if (shared) for (const signal of signals.filter(item=>shared.some(row=>row.label===item.label))) {
+      for (const item of signal.evidence || []) add(item.relative,item.conditionLabel,item.onsetAge);
+      for (const item of signal.ownFactors || []) add(patientId,item.conditionLabel,item.onsetAge);
+    }
+    const genogram=buildGenogram({state,patientId,relationships,affected,includeNames});
+    if (genogram) report.genogram=genogram;
+  }
+  return report;
 }
 export function visitQuestions(report) {
   const questions=[];
@@ -56,5 +119,11 @@ export function visitQuestions(report) {
 export function summaryText(report) {
   return ['Ramas | Visit summary', 'Patient: '+report.patient, 'Synthetic case · '+report.created.slice(0,10),'',
     'Shared history',...report.records.map(row=>[row.relative,row.name,row.condition,'Onset: '+(row.onsetAge??'unknown'),row.source].filter(Boolean).join(' · ')),
+    ...(report.signals?.length ? ['', 'What the family history suggests discussing', ...report.signals.flatMap(signal=>[
+      (signal.verdict==='signal'?'• ':'• Needs more information: ')+signal.label,
+      ...(signal.summary?['  '+signal.summary]:[]),
+      ...(signal.verdict==='signal' && signal.action?['  Suggested: '+signal.action]:[]),
+      ...(signal.missing.length?['  Missing: '+signal.missing.join('; ')]:[]),
+      ...signal.sources.map(source=>'  Source: '+source.title+' '+source.url)])] : []),
     '', 'Questions for the visit', ...visitQuestions(report).map(q=>'• '+q), '', 'Family history guidance · CDC', CDC_HISTORY].join('\n');
 }

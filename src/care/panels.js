@@ -1,8 +1,26 @@
 import { escape as e, icon } from '../ui/icons.js';
 import { CDC_HISTORY, visitQuestions } from './summary.js';
+import { genogramSvg } from './genogram.js';
+import { termText } from '../ui/terms.js';
 import { accessUrl, connectedLinksAvailable, listLinks, readReply, revoke } from './exchange.js';
 
 export const options=(rows,selected) => rows.map(([value,label])=>'<option value="'+e(value)+'" '+(selected===value?'selected':'')+'>'+e(label)+'</option>').join('');
+// Briefs saved before signals existed have no signals field and still render.
+function signalsSection(signals) {
+  if (!Array.isArray(signals)) return '';
+  if (!signals.length) return '<h3>What the family history suggests discussing</h3><p>No family history signal from the recorded entries.</p>';
+  const seen = new Set();
+  return '<h3>What the family history suggests discussing</h3><ul class="paper-signals">'+signals.map(signal=>
+    '<li class="'+(signal.verdict==='signal'?'is-signal':'is-incomplete')+'"><span class="paper-verdict">'+(signal.verdict==='signal'?'Worth discussing':'Needs more information')+'</span>'+
+    '<strong>'+termText(signal.label,seen)+'</strong>'+
+    (signal.summary?'<p>'+termText(signal.summary,seen)+'</p>':'')+
+    ((signal.evidence||[]).length?'<small>Based on: '+signal.evidence.map(item=>e([item.relative,item.name,item.condition+(item.onsetAge===null?'':' at '+item.onsetAge)].filter(Boolean).join(' · '))).join('; ')+'</small>':'')+
+    (signal.verdict==='signal' && signal.action?'<p class="paper-action">Suggested: '+termText(signal.action,seen)+'</p>':'')+
+    ((signal.missing||[]).length?'<small>Missing: '+e(signal.missing.join('; '))+'</small>':'')+
+    (signal.technical?'<small class="paper-technical">For clinicians: '+e(signal.technical)+'</small>':'')+
+    ((signal.sources||[]).length?'<small>'+signal.sources.map(source=>'<a href="'+e(/^https:\/\//.test(source.url)?source.url:'#')+'" target="_blank" rel="noopener noreferrer">'+e(source.title)+'</a>').join(' · ')+'</small>':'')+
+    '</li>').join('')+'</ul><p class="paper-meta">Signals come from fixed, published rules applied to the history recorded in Ramas. They are not a diagnosis and have not been clinically reviewed.</p>';
+}
 export function summaryPanel(report) {
   return '<article class="visit-paper"><div class="paper-top"><span class="section-label">'+icon('book',16)+' Consultation brief</span><span>Synthetic case</span></div>'+
     '<h2>'+e(report.patient)+'</h2><p class="paper-meta">Family history for this appointment · '+e(report.created.slice(0,10))+'</p>'+
@@ -10,6 +28,8 @@ export function summaryPanel(report) {
       '<li><strong>'+e(row.condition)+'</strong><span>'+e([row.relative,row.name,row.degree?('Degree '+row.degree):''].filter(Boolean).join(' · '))+'</span>'+
       '<small>'+e(row.source)+' · '+(row.onsetAge===null?'Age at onset unknown':'Age at onset '+e(row.onsetAge))+'</small></li>').join('')+'</ul>':
       '<p>No history entries selected.</p>')+
+    signalsSection(report.signals)+
+    (report.genogram?'<h3>Family tree</h3>'+genogramSvg(report.genogram):'')+
     '<h3>Questions for the visit</h3><ul>'+visitQuestions(report).map(q=>'<li>'+e(q)+'</li>').join('')+'</ul>'+
     '<p class="paper-meta">Prepared by the person sharing this history. The clinician can clarify the details during the appointment.</p>'+
     '<a class="source-link" href="'+CDC_HISTORY+'" target="_blank" rel="noopener noreferrer">Family health history · CDC '+icon('external',13)+'</a></article>';

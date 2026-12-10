@@ -47,7 +47,7 @@ export function mountApp({ family, territory }) {
   let peopleFilter = '', focusMode = true, popover = null, detailsHidden = false, sheet = 'half', menuOpen = false;
   let extensionEl = null;
   // The condition form and the generic confirmation share the dialog.
-  let conditionTarget = {person:null, observation:null}, pending = null, searchTimer = 0;
+  let conditionTarget = {person:null, observation:null, choosePerson:false}, pending = null, searchTimer = 0;
   let learnKey = null, learnReturn = 'person';
   app.innerHTML = `<header class="masthead"><div class="mast-inner">
     <button class="menu-button" type="button" data-action="menu" aria-expanded="false" aria-controls="app-drawer" aria-label="Open menu">${icon('bars',20)}</button>
@@ -438,7 +438,7 @@ export function mountApp({ family, territory }) {
     if(type==='consent') body.innerHTML=renderConsent(familyData,wording);
     if(type==='publication') body.innerHTML=renderPublication(publication);
     if(treeForms.includes(type)) body.innerHTML=renderTreeEditor(type,familyData,selectedPerson);
-    if(type==='condition') body.innerHTML=renderConditionEditor(familyData,conditionTarget.person,conditionTarget.observation);
+    if(type==='condition') body.innerHTML=renderConditionEditor(familyData,conditionTarget.person,conditionTarget.observation,{choosePerson:conditionTarget.choosePerson});
     if(type==='confirm') body.innerHTML=`<span class="section-label">${icon('info',15)} Please confirm</span><h2 id="dialog-title">${e(pending.title)}</h2><p>${e(pending.text)}</p>
       <div class="dialog-actions"><button class="secondary-button" data-action="close-dialog">Cancel</button><button class="primary-button danger" data-action="confirm-ok">${e(pending.label)}</button></div>`;
     if(type==='reset') body.innerHTML=`<span class="section-label">${icon('refresh',15)} Family case</span><h2 id="dialog-title">Reset this case?</h2><p>This restores Ana’s biological link and withdraws notices from this synthetic family case.</p><div class="dialog-actions"><button class="secondary-button" data-action="close-dialog">Cancel</button><button class="primary-button" data-action="confirm-reset">Reset case</button></div>`;
@@ -578,6 +578,35 @@ export function mountApp({ family, territory }) {
       busy=false;region.removeAttribute('aria-busy');
     }
   }
+  // A history edit from the family screen lands on the Health tab; from the clinical
+  // visit it stays on the visit, which re-reads the family state.
+  function updateHistory(state, personId) {
+    if (screen !== 'family') {
+      familyData=state; signalView=null; layersCache=null;
+      if (dialog.open) dialog.close();
+      paint();
+      return;
+    }
+    showTree(state, personId);
+    panelTab='health';
+  }
+  // The clinical visit asks the app to open the shared condition dialog.
+  app.addEventListener('ramas:edit-condition', event => {
+    const {person = selectedPerson, observation = null, choosePerson = false} = event.detail || {};
+    const entry = observation ? familyData?.observations.find(item => item.id === observation) : null;
+    conditionTarget = {person:entry?.personId ?? person, observation, choosePerson};
+    showModal('condition', observation ? 'edit-condition' : 'add-condition');
+  });
+  app.addEventListener('ramas:remove-condition', event => askRemoveCondition(event.detail.observation));
+  function askRemoveCondition(id) {
+    const entry=familyData?.observations.find(item=>item.id===id);
+    if(!entry) return;
+    const name=familyData.people.find(item=>item.id===entry.personId)?.name;
+    pending={title:`Remove ${conditionLabel(entry.condition).toLowerCase()} from ${name}’s history?`,
+      text:'Signals that relied on it are recalculated. You can add it again at any time.', label:'Remove condition',
+      run:async()=>{updateHistory(await family.removeObservation(id),entry.personId);announce('Condition removed.');}};
+    showModal('confirm','remove-condition');
+  }
   function showTree(state, personId) {
     if (state.workspace !== familyData?.workspace) wording='condition';
     familyData=state;
@@ -596,8 +625,7 @@ export function mountApp({ family, territory }) {
       const values=conditionValues(form);
       if(!values.condition){announceError('Choose a condition from the list.');return;}
       void perform(async()=>{
-        showTree(await family.saveObservation(values), values.personId);
-        panelTab='health';
+        updateHistory(await family.saveObservation(values), values.personId);
         announce('Health history updated.');
       });
       return;
@@ -693,15 +721,7 @@ export function mountApp({ family, territory }) {
       if(entry){conditionTarget={person:entry.personId,observation:id};showModal('condition','edit-condition');}
       return;
     }
-    if(action==='remove-condition'){
-      const entry=familyData.observations.find(item=>item.id===id);
-      const name=familyData.people.find(item=>item.id===entry?.personId)?.name;
-      if(!entry) return;
-      pending={title:`Remove ${conditionLabel(entry.condition).toLowerCase()} from ${name}’s history?`,
-        text:'Signals that relied on it are recalculated. You can add it again at any time.', label:'Remove condition',
-        run:async()=>{showTree(await family.removeObservation(id),entry.personId);panelTab='health';announce('Condition removed.');}};
-      showModal('confirm','remove-condition');return;
-    }
+    if(action==='remove-condition'){askRemoveCondition(id);return;}
     if(action==='remove-person'){
       const person=familyData.people.find(item=>item.id===(id||selectedPerson));
       if(!person) return;

@@ -18,19 +18,29 @@ async function startTree(page) {
   await expect(dialog).not.toBeVisible();
 }
 
+// The visit opens the same condition dialog as the family screen.
+async function addHistory(page, {person, condition, search, age}) {
+  const history = page.locator('ramas-visit [data-history]');
+  if (await history.getAttribute('open') === null) await page.getByText('Record or correct family history',{exact:true}).click();
+  await page.getByRole('button',{name:'Add a history entry'}).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.locator('[name=personId]').selectOption({label:person});
+  if (search) {
+    await dialog.getByRole('searchbox').fill(search);
+    await expect(dialog.locator('.condition-chip.best')).toHaveAttribute('data-condition-chip', condition);
+    await dialog.getByRole('searchbox').press('Enter');
+  } else await dialog.locator(`[data-condition-chip="${condition}"]`).click();
+  if (age !== undefined) await dialog.locator('[name=onsetAge]').fill(String(age));
+  await dialog.getByRole('button',{name:'Save condition'}).click();
+  await expect(dialog).not.toBeVisible();
+}
+
 async function inviteForExistingEntry(page, mode) {
   await startTree(page);
   await openSection(page, 'visit');
-  await page.getByText('Record or correct family history',{exact:true}).click();
-  const history = page.locator('[data-visit=observation]');
-  await history.locator('[name=personId]').selectOption({label:'Avery'});
-  await history.locator('[name=condition]').selectOption('stroke');
-  await history.getByRole('button',{name:'Save history entry'}).click();
+  await addHistory(page, {person:'Avery', condition:'stroke'});
   await page.getByLabel('Avery · Stroke').waitFor();
-  await page.getByText('Record or correct family history',{exact:true}).click();
-  await history.locator('[name=personId]').selectOption({label:'Morgan'});
-  await history.locator('[name=condition]').selectOption('heart-disease');
-  await history.getByRole('button',{name:'Save history entry'}).click();
+  await addHistory(page, {person:'Morgan', condition:'heart-disease'});
   await page.getByLabel('Morgan · Heart disease').waitFor();
   await openSection(page, 'family');
   await page.getByText('Invitations and letters',{exact:true}).click();
@@ -160,17 +170,17 @@ test('a connected invitation opens in another browser profile with the default U
 test('a patient selects a relative’s history, receives a separate clinician review and revokes the connected brief',async({page,browser})=>{
   await startTree(page);
   await openSection(page, 'visit');
-  await page.getByText('Record or correct family history',{exact:true}).click();
-  const history=page.locator('[data-visit=observation]');
-  await history.locator('[name=personId]').selectOption({label:'Avery'});
-  await history.getByRole('searchbox').fill('T2D');
-  await history.locator('[name=onsetAge]').fill('42');
-  await history.getByRole('button',{name:'Save history entry'}).click();
+  await addHistory(page, {person:'Avery', condition:'type2-diabetes', search:'T2D', age:42});
   await page.locator('ramas-visit input[name=entry]').check();
   const preview=page.locator('[data-preview]');
   await expect(preview).toContainText('Type 2 diabetes');
   await expect(preview).toContainText('mother');
   await expect(preview).not.toContainText('Avery');
+  // The brief carries the family history signals and a pedigree, still without the relative's name.
+  await expect(preview.locator('.paper-signals')).toContainText('Diabetes test: family history and other risk factors');
+  await expect(preview.locator('.paper-signals')).toContainText('Mother · Type 2 diabetes at 42');
+  await expect(preview.locator('.genogram svg')).toBeVisible();
+  await expect(preview.locator('.genogram')).toContainText('Type 2 diabetes, 42');
   const share=page.locator('[data-visit=share]');
   await share.locator('[name=mode]').selectOption('connected');
   await share.locator('[name=review]').check();
@@ -183,6 +193,8 @@ test('a patient selects a relative’s history, receives a separate clinician re
     await clinician.goto(recipientURL);
     await expect(clinician.locator('.visit-paper')).toContainText('Age at onset 42');
     await expect(clinician.locator('.visit-paper')).not.toContainText('Avery');
+    await expect(clinician.locator('.visit-paper .genogram svg')).toBeVisible();
+    await expect(clinician.locator('.visit-paper .paper-signals')).toContainText('Diabetes test');
     await expect(clinician.locator('.main-nav')).toHaveCount(0);
     await clinician.getByLabel('Review outcome').selectOption({label:'More information needed'});
     await clinician.getByLabel('Feedback for the patient').fill('Bring the original family record.');
@@ -224,11 +236,7 @@ test('a relative can respond once and the owner can apply a private correction',
 test('a relative can withdraw an existing entry from future briefs without returning new medical details',async({page,context})=>{
   await startTree(page);
   await openSection(page, 'visit');
-  await page.getByText('Record or correct family history',{exact:true}).click();
-  const history=page.locator('[data-visit=observation]');
-  await history.locator('[name=personId]').selectOption({label:'Avery'});
-  await history.locator('[name=condition]').selectOption('stroke');
-  await history.getByRole('button',{name:'Save history entry'}).click();
+  await addHistory(page, {person:'Avery', condition:'stroke'});
   await page.locator('ramas-visit input[name=entry]').check();
   await page.getByRole('button',{name:'Create visit link'}).click();
   const issued=page.locator('ramas-visit .access-row');

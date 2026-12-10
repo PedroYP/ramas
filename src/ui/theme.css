@@ -355,6 +355,10 @@ body.connecting .genealogy .person-node {cursor:crosshair}
 .care-panel :is(select,input:not([type=checkbox]),textarea), .access-row input {background:#07110e; color:var(--text); border-color:var(--rim2)}
 @media screen {
   .visit-paper {background:#0b1813; border-top-color:var(--bio); box-shadow:0 8px 30px #0008; color:var(--text)}
+  .visit-paper .genogram svg {color:var(--text)}
+  .visit-paper .paper-verdict {color:var(--rule)}
+  .visit-paper .paper-signals li {border-left-color:var(--rule)}
+  .visit-paper .paper-signals li.is-incomplete {border-left-color:var(--rim2)}
 }
 /* Community map in the dark theme (the map itself was already dark) */
 .atlas-index {background:#0b1813; color:var(--text); border-top-color:var(--rim)}

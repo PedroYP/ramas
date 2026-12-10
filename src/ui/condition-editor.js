@@ -20,7 +20,8 @@ export const SOURCE_CHOICES = [
 
 const byId = new Map(RECORDABLE_CONDITIONS.map(item => [item.id, item]));
 
-export function renderConditionEditor(state, personId, observationId) {
+// choosePerson: opened from the clinical visit, where any family member can be chosen.
+export function renderConditionEditor(state, personId, observationId, {choosePerson = false} = {}) {
   const person = state.people.find(item => item.id === personId);
   const saved = (state.observations || []).find(item => item.id === observationId);
   const chosen = saved?.condition ?? '';
@@ -35,9 +36,10 @@ export function renderConditionEditor(state, personId, observationId) {
         ${conditionGlyph(id, 20)}<span>${e(item.label)}</span></label>`;
     }).join('')}</div></fieldset>`).join('');
   return `<span class="section-label">${icon('pulse', 15)} Health history</span>
-    <h2 id="dialog-title">${saved ? 'Edit' : 'Add'} a health condition for ${e(person?.name ?? 'this person')}</h2>
+    <h2 id="dialog-title">${saved ? 'Edit' : 'Add'} a health condition${choosePerson && !saved ? '' : ' for ' + e(person?.name ?? 'this person')}</h2>
     <p>Choose what was diagnosed. If you are unsure of the age, leave it unknown: rules that need it will ask.</p>
     <form class="tree-editor-form condition-form" data-form="condition" data-person="${e(personId)}" data-observation="${e(observationId ?? '')}">
+      ${choosePerson && !saved ? `<label>Family member<select name="personId">${state.people.map(item => `<option value="${e(item.id)}" ${item.id === personId ? 'selected' : ''}>${e(item.name)}</option>`).join('')}</select></label>` : ''}
       <label class="condition-search">Search conditions<input name="condition-search" type="search" autocomplete="off"
         placeholder="e.g. colon cancer, diabetes, heart attack" aria-describedby="condition-search-note"></label>
       <p class="field-note" id="condition-search-note" data-search-note>Searches Relate’s full-text index, so common names and small typos work.</p>
@@ -51,7 +53,9 @@ export function renderConditionEditor(state, personId, observationId) {
         ${SOURCE_CHOICES.map(([value, label, hint]) => `<label><input type="radio" name="source" value="${value}" ${value === source ? 'checked' : ''}>
           <span><b>${label}</b><small>${hint}</small></span></label>`).join('')}
       </fieldset>
-      <label class="care-check"><input type="checkbox" name="visible" ${saved?.visible === false ? '' : 'checked'}> Include in visit briefs for a clinician</label>
+      ${saved?.privateRequest
+        ? '<label class="care-check"><input type="checkbox" name="visible" disabled> Private at the relative’s request</label>'
+        : `<label class="care-check"><input type="checkbox" name="visible" ${saved?.visible === false ? '' : 'checked'}> Include in visit briefs for a clinician</label>`}
       <div class="dialog-actions"><button type="button" class="secondary-button" data-action="close-dialog">Cancel</button>
         <button type="submit" class="primary-button">Save condition ${icon('arrow', 15)}</button></div>
     </form>`;
@@ -89,7 +93,7 @@ export function conditionValues(form) {
   const raw = data.get('onsetAge');
   return {
     id:form.dataset.observation || undefined,
-    personId:form.dataset.person,
+    personId:data.get('personId') || form.dataset.person,
     condition:data.get('condition'),
     source:data.get('source'),
     onsetAge:unknown || raw === null || raw === '' ? null : Number(raw),

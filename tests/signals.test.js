@@ -6,6 +6,7 @@ import {FamilyRepository} from '../src/family/repository.js';
 import {FamilyWorkspaces} from '../src/family/workspaces.js';
 import {query} from '../src/family/queries.js';
 import {SEED_QUERY} from '../src/family/seed.js';
+import {buildVisit, visitSignals} from '../src/care/summary.js';
 
 await init({module_or_path:await readFile(new URL(import.meta.resolve('@relate/relate-wasm/relate_bg.wasm')))});
 
@@ -350,4 +351,32 @@ test('heart disease of one’s own counts as a cardiovascular risk factor throug
   const edges = query(repo.db, "MATCH (a:Condition)-[r:RISK_FACTOR_FOR]->(b:Condition) RETURN a.id AS from, b.id AS to, r.source AS source ORDER BY from, to");
   assert.deepEqual(edges.map(edge => edge.from + '>' + edge.to), [
     'ascvd>type2-diabetes', 'high-cholesterol>ascvd', 'hypertension>ascvd', 'hypertension>type2-diabetes', 'pcos>type2-diabetes', 'type2-diabetes>ascvd']);
+});
+
+test('the visit brief shares signals and a pedigree without names, and leaves out signals resting on hidden entries', async t => {
+  const {repo} = await demo(t);
+  const state = repo.getState();
+  const {signals} = repo.getSignals('rosa');
+  const relationships = repo.getRelationships('rosa');
+  const brief = buildVisit({state, patientId:'rosa', relationships, selected:[], signals});
+  const text = JSON.stringify(brief);
+  for (const name of ['Elena', 'Mateo', 'Tomás', 'Irene', 'Gloria', 'Ramón', 'Lucía', 'Luis', 'Ana', 'Mía', 'Sofía']) {
+    assert.ok(!new RegExp(`(?<!\\p{L})${name}(?!\\p{L})`, 'u').test(text), `${name} must not appear without consent`);
+  }
+  assert.ok(!/"(elena|mateo|tomas|irene|gloria|ramon|lucia|luis|ana|mia|sofia)"/.test(text), 'no internal ids in the brief');
+  const lynch = brief.signals.find(item => item.label.includes('Lynch'));
+  assert.ok(lynch.evidence.some(item => item.relative === 'Sister or half-sister'));
+  assert.match(lynch.summary, /^[A-Z0-9]/);
+  const father = brief.genogram.symbols.find(item => item.lines.includes('Father'));
+  assert.ok(father.deceased && father.affected && father.sex === 'm');
+  assert.ok(brief.genogram.symbols.some(item => item.patient && item.lines[0] === 'Rosa'));
+  assert.ok(brief.genogram.symbols.some(item => item.lines.includes('Partner’s mother')));
+  // Hiding Irene's entry removes every signal that rests on it from the brief.
+  const hidden = {...state, observations:state.observations.map(entry => entry.personId === 'irene' ? {...entry, visible:false} : entry)};
+  const {items, withheld} = visitSignals(signals, {state:hidden, patientId:'rosa'});
+  assert.ok(!items.some(item => item.label.includes('Lynch')));
+  assert.ok(withheld >= 1);
+  // Names appear only when the person chooses to include them; old briefs without signals still build.
+  assert.ok(JSON.stringify(buildVisit({state, patientId:'rosa', relationships, selected:[], signals, includeNames:true})).includes('Irene'));
+  assert.equal(buildVisit({state, patientId:'rosa', relationships, selected:[]}).signals, undefined);
 });

@@ -1,5 +1,5 @@
 import { escape as e, icon } from '../ui/icons.js';
-import { buildVisit, conditionLabel, CONDITIONS, observationsFor, searchConditions, SOURCE_LABELS, summaryText } from './summary.js';
+import { buildVisit, conditionLabel, observationsFor, SOURCE_LABELS, summaryText, visitSignals } from './summary.js';
 import { deliveryFields, handleManagement, linkManager, options, summaryPanel } from './panels.js';
 import { confirmClosedInvitations, downloadText, issue, privacyInvitations } from './exchange.js';
 import { collectPrivacyRequests } from './privacy.js';
@@ -9,6 +9,8 @@ class VisitWorkspace extends HTMLElement {
     super();
     this.selected = new Set();
     this.includeNames = false;
+    this.includeSignals = true;
+    this.includeGenogram = true;
     this.question = '';
     this.revision = 0;
     this.verification = 0;
@@ -17,9 +19,10 @@ class VisitWorkspace extends HTMLElement {
     this.addEventListener('submit', event => { event.preventDefault(); this.run(() => this.submit(event.target)); });
     this.addEventListener('change', event => this.run(() => this.change(event.target)));
     this.addEventListener('input', event => {
-      if (event.target.name === 'search') this.filter(event.target);
       if (event.target.name === 'question') { this.question=event.target.value; this.preview(); }
     });
+    // 'toggle' does not bubble: listen while capturing to remember the open history list.
+    this.addEventListener('toggle', event => { if (event.target.matches?.('[data-history]')) this.historyOpen = event.target.open; }, true);
   }
   recheck = () => { if (this.state) this.run(() => this.loadPatient()); };
   beforePrint = () => {
@@ -46,7 +49,7 @@ class VisitWorkspace extends HTMLElement {
   }
   set context({family,state}) {
     if (state.workspace !== this.state?.workspace) {
-      this.patientId=state.profile; this.selected.clear(); this.includeNames=false; this.question=''; this.editId=null; this.privacyNotice='';
+      this.patientId=state.profile; this.selected.clear(); this.includeNames=false; this.includeSignals=true; this.includeGenogram=true; this.question=''; this.historyOpen=false; this.privacyNotice='';
     }
     this.family=family; this.state=state;
     this.run(() => this.loadPatient());
@@ -61,9 +64,11 @@ class VisitWorkspace extends HTMLElement {
     this.render();
     if (await this.refreshPrivacy()) return;
     if (version!==this.revision) return;
-    const relationships=await this.family.getRelationships(this.patientId);
+    // Signals are read from the same graph as the family screen; a brief still works without them.
+    const [relationships,signals]=await Promise.all([this.family.getRelationships(this.patientId),
+      this.family.getSignals(this.patientId).catch(()=>null)]);
     if (version!==this.revision) return;
-    this.relationships=relationships; this.ready=true; this.render();
+    this.relationships=relationships; this.signals=signals?.signals ?? null; this.ready=true; this.render();
   }
   async refreshPrivacy() {
     const before=this.state;
@@ -89,7 +94,8 @@ class VisitWorkspace extends HTMLElement {
   }
   report(pending = this.pending) {
     return buildVisit({state:this.state,patientId:this.patientId,relationships:this.relationships || [],
-      selected:[...this.selected],includeNames:this.includeNames,question:this.question,pending});
+      selected:[...this.selected],includeNames:this.includeNames,question:this.question,pending,
+      signals:this.signals,includeSignals:this.includeSignals,includeGenogram:this.includeGenogram});
   }
   preview() {
     if (this.ready) this.querySelector('[data-preview]').innerHTML=summaryPanel(this.report());
@@ -98,7 +104,6 @@ class VisitWorkspace extends HTMLElement {
   render() {
     const state=this.state;
     if (!state) return;
-    const edit=(state.observations || []).find(o=>o.id===this.editId);
     const people=state.people.map(p=>[p.id,p.name]);
     const entries=observationsFor(state,this.pending);
     const withheld = state.observations.filter(o=>o.visible && this.pending.has(o.id)).map(o=>{
@@ -108,7 +113,10 @@ class VisitWorkspace extends HTMLElement {
       return '<li>'+e(this.personName(o.personId))+' · '+e(conditionLabel(o.condition))+' · pending verification'+review+'</li>';
     }).join('');
     const rows=(state.observations || []).map(o=>'<li><span><strong>'+e(conditionLabel(o.condition))+'</strong> · '+e(this.personName(o.personId))+
-      '<small>'+e(SOURCE_LABELS[o.source])+' · '+(!o.visible?'Hidden from summaries':this.pending.has(o.id)?'pending verification':'Available to select')+'</small></span><button type="button" class="text-button" data-edit="'+e(o.id)+'">Edit history entry</button></li>').join('');
+      '<small>'+e(SOURCE_LABELS[o.source])+' · '+(!o.visible?'Hidden from summaries':this.pending.has(o.id)?'pending verification':'Available to select')+'</small></span>'+
+      '<span class="care-row-actions"><button type="button" class="text-button" data-edit="'+e(o.id)+'">Edit history entry</button>'+
+      '<button type="button" class="text-button" data-remove="'+e(o.id)+'" aria-label="Remove '+e(conditionLabel(o.condition))+' from '+e(this.personName(o.personId))+'’s history">Remove</button></span></li>').join('');
+    const left=this.ready && this.includeSignals ? visitSignals(this.signals,{state,pending:this.pending,patientId:this.patientId}).withheld : 0;
     this.innerHTML='<div class="visit-layout"><div class="care-controls"><section class="care-panel"><span class="section-label">'+icon('user',15)+' Appointment</span><h2>Prepare a visit</h2>'+
       '<label>Patient<select name="patient">'+options(people,this.patientId)+'</select></label><h3>History to share</h3>'+
       (entries.length ? entries.map(o=>'<label class="care-check"><input type="checkbox" name="entry" value="'+e(o.id)+'" '+(this.selected.has(o.id)?'checked':'')+'><span>'+e(this.personName(o.personId))+' · '+e(conditionLabel(o.condition))+'</span></label>').join('') :
@@ -116,17 +124,13 @@ class VisitWorkspace extends HTMLElement {
       (withheld?'<p role="status">These entries are excluded from new briefs until permission is verified.</p><ul>'+
         withheld+'</ul><button type="button" class="text-button" data-care="retry-privacy">Check permissions again</button>':'')+
       '<label class="care-check"><input type="checkbox" name="names" '+(this.includeNames?'checked':'')+'>Include names of selected relatives</label>'+
+      '<label class="care-check"><input type="checkbox" name="signals" '+(this.includeSignals?'checked':'')+'>Include what the family history suggests discussing</label>'+
+      (left?'<p class="field-note" role="status">'+(left===1?'One signal relies':left+' signals rely')+' on entries that are hidden or waiting for a relative’s permission, so the brief leaves '+(left===1?'it':'them')+' out.</p>':'')+
+      '<label class="care-check"><input type="checkbox" name="genogram" '+(this.includeGenogram?'checked':'')+'>Include a family tree drawing (standard pedigree symbols)</label>'+
       '<label>My question for the clinician<textarea name="question" maxlength="600" rows="2" placeholder="What would you like to discuss?">'+e(this.question)+'</textarea></label></section>'+
-      '<details class="care-panel" '+(this.editId?'open':'')+'><summary>Record or correct family history</summary><p>Use fictional details in this edition.</p>'+
+      '<details class="care-panel" data-history '+(this.historyOpen?'open':'')+'><summary>Record or correct family history</summary><p>Use fictional details in this edition. Entries open in the same form as the family screen.</p>'+
       (rows?'<ul class="care-items">'+rows+'</ul>':'')+
-      '<form data-visit="observation"><label>Family member<select name="personId">'+options(people,edit?.personId || this.patientId)+'</select></label>'+
-      '<label>Find a condition<input name="search" type="search" placeholder="Search names or terms such as FH"></label>'+
-      '<label>Condition<select name="condition" required>'+options(CONDITIONS.map(c=>[c.id,c.label]),edit?.condition)+'</select></label>'+
-      '<label>Information source<select name="source">'+options(Object.entries(SOURCE_LABELS),edit?.source || 'family-reported')+'</select></label>'+
-      '<label>Age at onset, if known<input type="number" name="onsetAge" min="0" max="130" step="1" value="'+e(edit?.onsetAge??'')+'"></label>'+
-      '<label class="care-check"><input type="checkbox" name="visible" '+(!edit || edit.visible?'checked':'')+(edit?.privateRequest?' disabled':'')+'>'+ (edit?.privateRequest?'Private at the relative’s request':'Make available for visit summaries')+'</label>'+
-      '<button class="primary-button">Save history entry</button>'+(edit?' <button type="button" data-care="cancel-edit" class="text-button">Cancel edit</button>':'')+'</form>'+
-      (edit?'<details class="remove-history"><summary>Remove this history entry</summary><p>Removing it affects this tree and future visit briefs. Previously shared copies keep their original contents.</p><button type="button" class="secondary-button" data-care="remove-entry">Confirm removal</button></details>':'')+'</details></div>'+
+      '<button type="button" class="secondary-button" data-care="add-entry">'+icon('pulse',15)+' Add a history entry</button></details></div>'+
       '<div>'+(this.privacyNotice?'<p role="status" class="context-note privacy-notice">'+e(this.privacyNotice)+'</p>':'')+'<div data-preview>'+ (this.ready?summaryPanel(this.report()):'<p role="status">Reading family relationships…</p>')+'</div>'+
       '<section class="care-panel"><h3>Share this brief</h3><p>Only the entries and names shown in the preview are included.</p><form data-visit="share">'+deliveryFields('visit')+
       '<label class="care-check"><input type="checkbox" name="review">Request a clinician review and allow one written response</label>'+
@@ -134,15 +138,12 @@ class VisitWorkspace extends HTMLElement {
       '<button type="button" class="text-button" data-care="print" '+(!this.ready?'disabled':'')+'>Print brief</button></div></form></section>'+
       linkManager(state.workspace,'visit')+'</div></div><p data-error role="alert" class="care-feedback"></p>';
   }
-  filter(input) {
-    const matches=searchConditions(input.value);
-    input.form.elements.condition.innerHTML=options(matches.map(c=>[c.id,c.label]));
-    input.form.querySelector('button[type=submit],button.primary-button').disabled=!matches.length;
-  }
   async change(input) {
-    if (input.name==='patient') { this.patientId=input.value; this.selected.clear(); this.question=''; this.includeNames=false; this.editId=null; this.privacyNotice=''; await this.loadPatient(); }
+    if (input.name==='patient') { this.patientId=input.value; this.selected.clear(); this.question=''; this.includeNames=false; this.privacyNotice=''; await this.loadPatient(); }
     if (input.name==='entry') { if(input.checked)this.selected.add(input.value);else this.selected.delete(input.value);this.preview(); }
     if (input.name==='names') { this.includeNames=input.checked;this.preview(); }
+    if (input.name==='signals') { this.includeSignals=input.checked;this.render(); }
+    if (input.name==='genogram') { this.includeGenogram=input.checked;this.preview(); }
   }
   async clickAction(event) {
     const button=event.target.closest('button');
@@ -161,16 +162,10 @@ class VisitWorkspace extends HTMLElement {
       if (result.reply.review) out.append(document.createTextNode(' '+result.reply.review+'.'));
       if (result.reply.note) out.append(document.createTextNode(' '+result.reply.note));
     })) return;
-    if (button.dataset.edit) { this.editId=button.dataset.edit;this.render(); }
-    if (button.dataset.care==='cancel-edit') { this.editId=null;this.render(); }
-    if (button.dataset.care==='remove-entry' && this.editId) {
-      button.disabled=true;
-      try {
-        const updated=await this.family.removeObservation(this.editId);
-        this.selected.delete(this.editId); this.editId=null;
-        this.dispatchEvent(new CustomEvent('ramas:family-updated',{bubbles:true,detail:updated}));
-      } finally {button.disabled=false;}
-    }
+    // History entries open the app's shared condition dialog (search, chips, age, source).
+    if (button.dataset.edit) this.dispatchEvent(new CustomEvent('ramas:edit-condition',{bubbles:true,detail:{observation:button.dataset.edit}}));
+    if (button.dataset.care==='add-entry') this.dispatchEvent(new CustomEvent('ramas:edit-condition',{bubbles:true,detail:{person:this.patientId,choosePerson:true}}));
+    if (button.dataset.remove) { this.selected.delete(button.dataset.remove); this.dispatchEvent(new CustomEvent('ramas:remove-condition',{bubbles:true,detail:{observation:button.dataset.remove}})); }
     if (['download','print'].includes(button.dataset.care)) {
       if(await this.refreshPrivacy()) return;
       if(button.dataset.care==='print') {
@@ -185,18 +180,11 @@ class VisitWorkspace extends HTMLElement {
     if (submit.disabled) return;
     submit.disabled=true;
     try {
-      if (form.dataset.visit==='observation') {
-        const updated=await this.family.saveObservation({id:this.editId || undefined,personId:data.get('personId'),condition:data.get('condition'),
-          source:data.get('source'),onsetAge:data.get('onsetAge')===''?null:Number(data.get('onsetAge')),visible:data.has('visible')});
-        this.editId=null;
-        this.dispatchEvent(new CustomEvent('ramas:family-updated',{bubbles:true,detail:updated}));
-      } else {
-        if(await this.refreshPrivacy()) return;
-        const payload=this.report();
-        payload.reviewRequested=data.has('review');
-        await issue({kind:'visit',workspace:this.state.workspace,mode:data.get('mode'),hours:Number(data.get('hours')),payload,label:payload.patient+' · visit brief'});
-        this.render();this.querySelector('.link-history')?.scrollIntoView({block:'nearest'});
-      }
+      if(await this.refreshPrivacy()) return;
+      const payload=this.report();
+      payload.reviewRequested=data.has('review');
+      await issue({kind:'visit',workspace:this.state.workspace,mode:data.get('mode'),hours:Number(data.get('hours')),payload,label:payload.patient+' · visit brief'});
+      this.render();this.querySelector('.link-history')?.scrollIntoView({block:'nearest'});
     } finally { submit.disabled=false; }
   }
 }
