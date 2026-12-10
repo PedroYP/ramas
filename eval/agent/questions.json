@@ -1,0 +1,143 @@
+{
+  "asOfYear": 2026,
+  "engine": "Ramas engine on Relate WASM 1.6.0",
+  "checks": [
+    "early heart disease",
+    "colorectal cancer screening",
+    "hereditary breast and ovarian cancer",
+    "Lynch syndrome pattern",
+    "diabetes testing"
+  ],
+  "familyText": "Fictional family. The current year is 2026.\n\n- Elena: female; born 1946; ancestry: latino. Parents recorded: none. Health history: colorectal cancer at age 58.\n- Gloria: female; born 1950; ancestry: ashkenazi. Parents recorded: none. Partner: Ramón. Health history: breast cancer at age 44.\n- Mateo: male; born 1944; died at 71; ancestry: latino. Parents recorded: none. Health history: heart disease at age 52.\n- Ramón: male; born 1947; ancestry: latino. Parents recorded: none. Partner: Gloria. Health history: heart disease at age 50; type 2 diabetes at age 58.\n- Irene: female; born 1979; ancestry: latino. Parents recorded: Elena (biological mother). Health history: endometrial cancer at age 45.\n- Lucía: female; born 1977; ancestry: latino, ashkenazi. Parents recorded: Gloria (biological mother), Ramón (biological father). Health history: ovarian cancer at age 51.\n- Luis: male; born 1974; ancestry: latino, ashkenazi; height 176 cm, weight 84 kg. Parents recorded: Gloria (biological mother), Ramón (biological father). Partner: Rosa. Health history: nothing recorded.\n- Rosa: female; born 1975; ancestry: latino; height 160 cm, weight 58 kg. Parents recorded: Elena (biological mother), Mateo (biological father). Partner: Luis. Health history: familial hypercholesterolemia (confirmed diagnosis).\n- Tomás: male; born 1971; ancestry: latino. Parents recorded: Elena (biological mother), Mateo (biological father). Health history: colorectal cancer at age 47.\n- Ana: female; born 2001; ancestry: latino; height 162 cm, weight 54 kg. Parents recorded: Tomás (biological father). Health history: nothing recorded.\n- Mía: female; born 2004; ancestry: latino, ashkenazi. Parents recorded: Luis (biological father), Rosa (biological mother). Health history: nothing recorded.\n- Sofía: female; born 2011; ancestry: latino. Parents recorded: Luis (adoptive father), Rosa (adoptive mother). Health history: nothing recorded.",
+  "questions": [
+    {
+      "id": "ana-amsterdam-relatives",
+      "type": "names",
+      "question": "Which of Ana’s relatives count toward the Amsterdam II pattern for Lynch syndrome? Answer with a JSON array of first names.",
+      "expected": [
+        "Elena",
+        "Irene",
+        "Tomás"
+      ]
+    },
+    {
+      "id": "ana-colonoscopy-age",
+      "type": "number",
+      "question": "Under the US Multi-Society Task Force rule for a parent, brother, sister or child with colorectal cancer, from what age should Ana start colonoscopy? Answer with a JSON number.",
+      "expected": 37
+    },
+    {
+      "id": "ana-early-heart",
+      "type": "boolean",
+      "question": "Does Ana meet the ACC/AHA 2019 criterion of early heart disease or stroke in a first-degree relative (men before 55, women before 65)? Answer with JSON true or false.",
+      "expected": false
+    },
+    {
+      "id": "ana-fhs7-yes",
+      "type": "number",
+      "question": "How many of the 7 questions of the FHS-7 family history check are answered yes for Ana, using only her recorded relatives? Answer with a JSON number.",
+      "expected": 1
+    },
+    {
+      "id": "rosa-notice-relatives",
+      "type": "names",
+      "question": "Rosa has a confirmed diagnosis of familial hypercholesterolemia. Which relatives may receive her notice, counting only named biological relatives of the first or second degree whose relationship can be classified? Answer with a JSON array of first names.",
+      "expected": [
+        "Elena",
+        "Mateo",
+        "Mía",
+        "Tomás",
+        "Ana"
+      ]
+    },
+    {
+      "id": "rosa-notice-luis",
+      "type": "boolean",
+      "question": "Is Luis among the relatives who may receive Rosa’s notice about her inherited condition? Answer with JSON true or false.",
+      "expected": false
+    },
+    {
+      "id": "rosa-irene-reason",
+      "type": "enum",
+      "question": "Why can Irene not be classified as a relative for Rosa’s notice? Answer with one JSON string from [\"one parent not recorded\",\"beyond the second degree\",\"no biological relationship\",\"diagnosis not confirmed\"].",
+      "expected": "one parent not recorded"
+    },
+    {
+      "id": "rosa-no-biological",
+      "type": "names",
+      "question": "Which people in the family have no documented biological relationship to Rosa? Answer with a JSON array of first names.",
+      "expected": [
+        "Gloria",
+        "Ramón",
+        "Lucía",
+        "Luis",
+        "Sofía"
+      ]
+    },
+    {
+      "id": "rosa-early-heart",
+      "type": "boolean",
+      "question": "Does Rosa meet the ACC/AHA 2019 criterion of early heart disease or stroke in a first-degree relative (men before 55, women before 65)? Answer with JSON true or false.",
+      "expected": true
+    },
+    {
+      "id": "rosa-colorectal-relatives",
+      "type": "names",
+      "question": "Which of Rosa’s relatives make her colorectal cancer screening check apply? Answer with a JSON array of first names.",
+      "expected": [
+        "Elena",
+        "Tomás"
+      ]
+    },
+    {
+      "id": "luis-signals",
+      "type": "checks",
+      "question": "Which family history checks are met for Luis, so that he should discuss them with a clinician? Answer with a JSON array using only these check names: [\"early heart disease\",\"colorectal cancer screening\",\"hereditary breast and ovarian cancer\",\"Lynch syndrome pattern\",\"diabetes testing\"].",
+      "expected": [
+        "early heart disease",
+        "hereditary breast and ovarian cancer",
+        "diabetes testing"
+      ]
+    },
+    {
+      "id": "mia-signals",
+      "type": "checks",
+      "question": "Which family history checks are met for Mía, so that she should discuss them with a clinician? Answer with a JSON array using only these check names: [\"early heart disease\",\"colorectal cancer screening\",\"hereditary breast and ovarian cancer\",\"Lynch syndrome pattern\",\"diabetes testing\"].",
+      "expected": [
+        "hereditary breast and ovarian cancer",
+        "Lynch syndrome pattern"
+      ]
+    },
+    {
+      "id": "mia-incomplete",
+      "type": "checks",
+      "question": "Which family history checks for Mía cannot be decided because a detail is missing? Answer with a JSON array using only these check names: [\"early heart disease\",\"colorectal cancer screening\",\"hereditary breast and ovarian cancer\",\"Lynch syndrome pattern\",\"diabetes testing\"].",
+      "expected": [
+        "diabetes testing"
+      ]
+    },
+    {
+      "id": "mia-hboc-relatives",
+      "type": "names",
+      "question": "Which of Mía’s relatives count toward her hereditary breast and ovarian cancer check? Answer with a JSON array of first names.",
+      "expected": [
+        "Gloria",
+        "Lucía",
+        "Elena",
+        "Tomás"
+      ]
+    },
+    {
+      "id": "sofia-signals",
+      "type": "checks",
+      "question": "Which family history checks are met for Sofía? Answer with a JSON array using only these check names: [\"early heart disease\",\"colorectal cancer screening\",\"hereditary breast and ovarian cancer\",\"Lynch syndrome pattern\",\"diabetes testing\"].",
+      "expected": []
+    },
+    {
+      "id": "ramon-own-factor",
+      "type": "boolean",
+      "question": "Does Ramón’s own heart disease count as a risk factor in his diabetes testing check (ADA 2026)? Answer with JSON true or false.",
+      "expected": true
+    }
+  ]
+}
