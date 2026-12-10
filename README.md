@@ -23,9 +23,9 @@ The relationships decide everything. Direction matters: inheritance only flows f
 | --- | --- |
 | ![Ana’s family history traced through Tomás, Elena and Irene](docs/ramas-stage.png) | ![An undirected walk also reaches Luis, his parents Gloria and Ramón, and Irene](docs/ramas-naive.png) |
 
-| Visit brief: a pedigree in standard symbols | Details as a floating window, with Rami |
+| Visit brief: a pedigree in standard symbols | Care advice beside the details, with Rami |
 | --- | --- |
-| ![Rosa’s pedigree in the visit brief: squares and circles, filled for shared conditions, a slash for her father who died, an arrow at Rosa and brackets for her adopted daughter, with relatives named only by relationship](docs/ramas-pedigree.png) | ![The Signals tab opened as a floating window, with the clay sprout mascot holding a magnifier beside Ana’s three signals](docs/ramas-expanded.png) |
+| ![Rosa’s pedigree in the visit brief: squares and circles, filled for shared conditions, a slash for her father who died, an arrow at Rosa and brackets for her adopted daughter, with relatives named only by relationship](docs/ramas-pedigree.png) | ![The details opened as a floating window: beside Ana’s signals, Rami presents one card of care advice, “Choose alcohol-free drinks for cancer prevention”, labelled From your family history, with the two reasons from her family and its American Cancer Society source](docs/ramas-expanded.png) |
 
 ## For judges
 

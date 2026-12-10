@@ -14,7 +14,7 @@ Start the browser demo with the [setup instructions](../README.md#setup-and-run)
 
 The **?** button starts a guided tour, and the button beside the tabs opens the details as a floating window with Rami, the clay mascot. The **Clinical visit** workspace prepares a brief with the family relationship, source and age at onset, what the family history suggests discussing with its guideline links, and a printable pedigree in standard NSGC symbols (try **Print brief**). Relatives’ names are hidden by default.
 
-![The visit brief lists what Rosa’s family history suggests discussing, each with its plain summary, evidence by relationship, suggested question, criterion for clinicians and guideline link](ramas-visit.png) A secondary demo at `/#territory`, outside the menu, shows the public health counterpart: a sealed weekly graph of sectors and shared places that never contains a person.
+![The visit: Rosa in the centre of concentric kinship rings with her mother Elena lit up, and the brief listing what Rosa’s family history suggests discussing, each with its plain summary, evidence by relationship, suggested question, criterion for clinicians and guideline link](ramas-visit.png) A secondary demo at `/#territory`, outside the menu, shows the public health counterpart: a sealed weekly graph of sectors and shared places that never contains a person.
 
 ## Inspect the evidence independently
 
