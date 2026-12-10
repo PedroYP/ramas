@@ -1,4 +1,5 @@
 import { escape as e, icon } from './icons.js';
+import { avatarImg, mascot } from './brand.js';
 import { ancestryLabels, conditionsOf, relationText, renderCypher, renderSignals, renderStage, statusOf, uncertainSibling } from './stage/graph-stage.js';
 import { conditionGlyph, glyph, STATUS_GLYPH } from './stage/glyphs.js';
 import { conditionLabel } from '../family/catalog.js';
@@ -76,7 +77,7 @@ function personTab(state, selected, route) {
   const approved = (state.notices || []).filter(item => item.status === 'approved').length;
   const relationLine = index ? 'Index person' : relationship ? owner.name + '’s ' + relationship.relationship : relationText(person, state, true);
   return `<div class="inspector-main person-panel" aria-labelledby="person-heading">
-      <div class="person-identity"><span class="avatar-orb status-${status.code}">${e([...person.name][0] || '?')}${STATUS_GLYPH[status.code] ? `<i>${glyph(STATUS_GLYPH[status.code], 'currentColor', 12)}</i>` : ''}</span>
+      <div class="person-identity"><span class="avatar-orb status-${status.code}${person.deceased ? ' deceased' : ''}">${e([...person.name][0] || '?')}${avatarImg(person, 48)}${STATUS_GLYPH[status.code] ? `<i>${glyph(STATUS_GLYPH[status.code], 'currentColor', 12)}</i>` : ''}</span>
       <div><h2 id="person-heading">${e(person.name)}</h2><p>${e(relationLine)}</p></div></div>
       <span class="badge status-${status.code}">${e(status.label)}${relationship ? ' · ' + e(degreeLabel(relationship.degree)) + ' relative' : ''}</span>
       ${facts(person)}
@@ -113,7 +114,7 @@ function healthTab(state, selected) {
         ${item.index ? `<button class="text-button" data-action="edit-history">Edit</button>` : `<span class="history-actions"><button class="text-button" data-action="edit-condition" data-id="${e(item.id)}" aria-label="Edit ${e(conditionLabel(item.condition))} for ${e(person.name)}">Edit</button>
           <button class="text-button" data-action="remove-condition" data-id="${e(item.id)}" aria-label="Remove ${e(conditionLabel(item.condition))} for ${e(person.name)}">Remove</button></span>`}
         <button class="link-button" data-action="learn" data-id="condition:${e(item.condition)}" aria-label="Learn about ${e(conditionLabel(item.condition))}">${icon('book', 12)}</button></li>`;
-    }).join('')}</ul>` : `<p class="readout-note">No conditions are recorded for ${e(person.name)}. Add what you know, even without an age.</p>`}
+    }).join('')}</ul>` : `<div class="empty-mascot">${mascot('doctor', {size:88})}<p class="readout-note">No conditions are recorded for ${e(person.name)}. Add what you know, even without an age.</p></div>`}
     <button class="primary-button" data-action="add-condition" data-id="${e(person.id)}">${icon('pulse',14)} Add a health condition</button>
     <p class="readout-note">Record only what you know. An unknown age is better than a guess: Ramas will ask for it when a rule needs it.</p>
   </div>`;
@@ -142,9 +143,26 @@ function peopleMenu(state, view) {
     <ul class="menu-list people">${people.map(person => {
       const status = statusOf(person, state);
       return `<li><button class="menu-row person-row ${person.id === view.selected ? 'active' : ''}" data-action="person" data-id="${e(person.id)}" aria-pressed="${person.id === view.selected}">
-        <span class="mini-orb status-${status.code}">${e([...person.name][0] || '?')}</span><span><b>${e(person.name)}</b><small>${e(relationText(person, state))}</small></span>
+        <span class="mini-orb status-${status.code}${person.deceased ? ' deceased' : ''}">${e([...person.name][0] || '?')}${avatarImg(person, 26)}</span><span><b>${e(person.name)}</b><small>${e(relationText(person, state))}</small></span>
         <span class="mini-icons">${conditionsOf(person.id, state).slice(0, 3).map(entry => conditionGlyph(entry.condition, 12)).join('')}</span></button></li>`;
     }).join('') || '<li class="menu-empty">No one matches.</li>'}</ul>`;
+}
+
+// The expanded panel gives Rami, the clay mascot, a scene that matches the open tab.
+function panelScene(state, selected, tab, view) {
+  const name = state.people.find(item => item.id === selected)?.name ?? 'this person';
+  const signals = view.signals?.subject === selected ? view.signals.signals : [];
+  const raised = signals.filter(item => item.verdict === 'signal').length;
+  const incomplete = signals.filter(item => item.verdict === 'incomplete').length;
+  const [pose, title, text] = tab === 'health'
+    ? ['doctor', 'At the clinic', `Each condition recorded for ${name} feeds the signals, and reaches a clinician only in a brief you choose to share.`]
+    : tab === 'signals'
+      ? raised ? ['magnifier', 'Worth discussing', `${raised} published ${raised === 1 ? 'rule finds' : 'rules find'} something in ${name}’s family history to talk over with a clinician.`]
+        : incomplete ? ['think', 'One more detail', `Some checks for ${name} need a missing age, sex or measurement before they can say anything.`]
+        : ['magnifier', 'Nothing found', `No published rule finds anything in the history recorded for ${name}.`]
+      : tab === 'learn' ? ['graph', 'Stored as data', 'Rules, conditions and sources live in the graph, so every answer can be traced to them.']
+      : ['graph', 'Family paths', `Ramas follows recorded biological parent links to find who is related to ${name}, and how.`];
+  return `<div class="panel-scene">${mascot(pose, {size:180, className:'mascot panel-mascot'})}<div><b>${e(title)}</b><p>${e(text)}</p></div></div>`;
 }
 
 export function renderFamily(state, selected, routeIndex = null, view = {}) {
@@ -158,13 +176,17 @@ export function renderFamily(state, selected, routeIndex = null, view = {}) {
     : tab === 'health' ? healthTab(state, selected)
     : tab === 'signals' ? `<div class="stage-readout">${renderSignals(state, {...view, selected})}${renderCypher(queryKind, meta || {}, view.cypherOpen)}</div>`
     : personTab(state, selected, route);
-  return `<div class="family-shell ${view.detailsHidden ? 'details-hidden' : ''} ${view.sheet ? 'sheet-' + view.sheet : ''}">
+  const expanded = !!view.expanded && !view.detailsHidden;
+  return `<div class="family-shell ${view.detailsHidden ? 'details-hidden' : ''} ${view.sheet ? 'sheet-' + view.sheet : ''} ${expanded ? 'panel-expanded' : ''}">
     ${renderStage(state, {...view, selected, path:route.path, familyMenu:familiesMenu(state), peopleMenu:peopleMenu(state, {...view, selected})})}
     <aside class="family-panel" aria-label="Details for ${e(state.people.find(item => item.id === selected)?.name ?? 'the selected person')}">
       <button class="sheet-handle" data-action="sheet" aria-label="Resize details panel"><i></i></button>
-      <div class="panel-tabs" role="tablist" aria-label="Details">${tabs.map(([id, label, badge]) => `<button role="tab" id="tab-${id}" data-action="panel-tab" data-id="${id}" aria-selected="${tab === id}" aria-controls="panel-body">${label}${badge ? `<span class="tab-badge">${badge}</span>` : ''}</button>`).join('')}</div>
+      <div class="panel-head"><div class="panel-tabs" role="tablist" aria-label="Details">${tabs.map(([id, label, badge]) => `<button role="tab" id="tab-${id}" data-action="panel-tab" data-id="${id}" aria-selected="${tab === id}" aria-controls="panel-body">${label}${badge ? `<span class="tab-badge">${badge}</span>` : ''}</button>`).join('')}</div>
+        <button type="button" class="panel-expand" data-action="expand-panel" aria-pressed="${expanded}" aria-label="${expanded ? 'Close the expanded details' : 'Expand the details'}" title="${expanded ? 'Close (Esc)' : 'Expand'}">${icon(expanded ? 'close' : 'grid', 16)}</button></div>
+      ${expanded ? panelScene(state, selected, tab, view) : ''}
       <div class="panel-body" id="panel-body" role="tabpanel" ${tab === 'learn' ? 'aria-labelledby="learn-title"' : `aria-labelledby="tab-${tab}"`} data-panel-body>${body}</div>
     </aside>
+    ${expanded ? '<button type="button" class="panel-backdrop" data-action="expand-panel" aria-label="Close the expanded details" tabindex="-1"></button>' : ''}
   </div>`;
 }
 

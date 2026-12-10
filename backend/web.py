@@ -6,7 +6,7 @@ from fastapi.responses import HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 
-PUBLIC_DIRECTORIES = ("assets", "data", "licenses", "relate")
+PUBLIC_DIRECTORIES = ("assets", "brand", "data", "licenses", "relate")
 ROOT_ASSETS = {"app.webmanifest", "ramas-mark.svg", "ramas-192.png", "ramas-512.png"}
 DEPLOYMENT_META = '<meta name="ramas-api" content="same-origin">'
 

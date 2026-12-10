@@ -1,4 +1,5 @@
 import { escape as e, icon } from './icons.js';
+import { mascot } from './brand.js';
 import { ANCESTRY } from '../family/catalog.js';
 
 function examplePedigree() {
@@ -24,7 +25,7 @@ export function renderHome(state, familyError) {
       ${!state && !familyError?'<p class="micro" role="status">Opening local storage…</p>':''}
       ${familyError?`<p class="error-message" role="alert">${e(familyError)} <button class="text-button" data-action="retry-family">Try again</button></p>`:''}
     </div>
-    <aside class="home-example"><div class="home-example-top"><span class="section-label">${icon('book',14)} Guided example</span><strong>Rosa’s family</strong></div>
+    <aside class="home-example">${mascot('wave', {size:120, className:'mascot home-mascot', alt:'Rami, the Ramas sprout, waving'})}<div class="home-example-top"><span class="section-label">${icon('book',14)} Guided example</span><strong>Rosa’s family</strong></div>
       ${examplePedigree()}<a class="example-link" href="#visit" data-nav="visit">Prepare for a clinical visit ${icon('arrow',16)}</a>
     </aside>
   </section>`;

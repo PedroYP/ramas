@@ -146,6 +146,7 @@ The team started Ramas for this contest on November 30, 2026. The repository his
   - DM Sans (SIL OFL), FastAPI, SQLite, Vite, Playwright and NetworkX.
   - Condition identifiers from the Mondo Disease Ontology (CC BY 4.0).
   - The historical citywide dengue series from the U.S. Naval Medical Research Unit 6 and the University of California, Davis (CC BY 4.0).
+- **Original artwork:** the clay logo, the twelve portraits in the family graph and Rami, the sprout mascot, were made for Ramas in Blender from the scripts in `assets-src/blender/` (run headless; output in `public/brand/`). They borrow no character or mark from another product.
 - **AI assistance:** Astra, Codex and Claude Code assisted with design, implementation, evaluation and documentation. The running app uses deterministic Cypher and rules and calls no language model.
 
 [Project license (MIT)](LICENSE)

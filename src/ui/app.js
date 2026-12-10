@@ -1,4 +1,5 @@
 import './styles.css';
+import { mascot } from './brand.js';
 import './editor.css';
 import './stage/stage.css';
 import './theme.css';
@@ -19,7 +20,7 @@ import { attachTerms } from './terms.js';
 // Also the list of routes. Community network stays reachable at #territory but is not in the menu.
 const screenTitles = {home:'Home', family:'Family network', visit:'Clinical visit', territory:'Community network'};
 const treeForms = ['create-tree','add-relative','link-people','edit-history','edit-person','edit-parent'];
-const VIEW_ACTIONS = new Set(['panel-tab','signal-open','learn','learn-back','menu','menu-close','tour','stage-backdrop','sheet','toggle-details','connect-cancel']);
+const VIEW_ACTIONS = new Set(['panel-tab','expand-panel','signal-open','learn','learn-back','menu','menu-close','tour','stage-backdrop','sheet','toggle-details','connect-cancel']);
 
 export function mountApp({ family, territory }) {
   const app = document.querySelector('#app');
@@ -44,7 +45,7 @@ export function mountApp({ family, territory }) {
   // Panel and disclosure state that survives repaints.
   let panelTab = 'person', openSignals = new Set(), quietOpen = false, cypherOpen = false, clinicianOpen = new Set();
   // popover: the one open drop-down (families, people or legend); it closes on any click outside it.
-  let peopleFilter = '', focusMode = true, popover = null, detailsHidden = false, sheet = 'half', menuOpen = false;
+  let peopleFilter = '', focusMode = true, popover = null, detailsHidden = false, sheet = 'half', menuOpen = false, panelExpanded = false;
   let extensionEl = null;
   // The condition form and the generic confirmation share the dialog.
   let conditionTarget = {person:null, observation:null, choosePerson:false}, pending = null, searchTimer = 0;
@@ -153,7 +154,7 @@ export function mountApp({ family, territory }) {
     target?.focus({preventScroll:true});
   }
   function loadingOrError(error, action) {
-    return `<section class="panel empty-state" ${error?'role="alert"':'aria-busy="true"'}><span class="line-icon">${icon(error?'info':'layers',21)}</span><h2>${error?'This network could not be opened':'Opening network…'}</h2>
+    return `<section class="panel empty-state" ${error?'role="alert"':'aria-busy="true"'}>${error?mascot('think',{size:96,className:'mascot empty-mascot-img'}):`<span class="line-icon">${icon('layers',21)}</span>`}<h2>${error?'This network could not be opened':'Opening network…'}</h2>
       ${error?`<p>${e(error)}</p><button class="secondary-button" data-action="${action}">${icon('refresh',15)} Try again</button>`:'<span class="loading-bar"></span>'}</section>`;
   }
   function paint() {
@@ -177,7 +178,7 @@ export function mountApp({ family, territory }) {
         content = renderFamily(familyData,selectedPerson,routeIndex,{
           mode:stageMode, signals:signalView, activeSignal:signal?.id ?? null,
           evidence:signal && signal.verdict !== 'no_signal' ? signal.evidence : [], naive:naiveView, kinshipMeta,
-          tab:panelTab, learn:panelTab==='learn' && learnKey ? renderLearn(learnKey) : null, openSignals, quietOpen, cypherOpen, clinicianOpen, peopleFilter, focus:focusMode, popover, detailsHidden, sheet,
+          tab:panelTab, learn:panelTab==='learn' && learnKey ? renderLearn(learnKey) : null, openSignals, quietOpen, cypherOpen, clinicianOpen, peopleFilter, focus:focusMode, popover, detailsHidden, sheet, expanded:panelExpanded,
           storage:familyData.persistence === 'opfs' ? 'Saved on this device' : familyData.persistence === 'memory' ? 'Temporary session. Reloading clears changes' : '',
           offline:offlineReady ? 'Ready to open offline.' : offlineFailed ? 'Offline reload unavailable' : '',
         });
@@ -533,6 +534,7 @@ export function mountApp({ family, territory }) {
   });
   document.addEventListener('keydown',event=>{
     if(event.key!=='Escape' || dialog.open) return;
+    if(panelExpanded && screen==='family'){panelExpanded=false;paint();work.querySelector('.panel-expand')?.focus();return;}
     if(connectMode){setConnect(null);return;}
     if(menuOpen){setMenu(false);return;}
     if(popover){
@@ -710,6 +712,7 @@ export function mountApp({ family, territory }) {
     }
     if(action==='stage-backdrop'){focusMode=!focusMode;paint();return;}
     if(action==='toggle-details'){detailsHidden=!detailsHidden;paint();return;}
+    if(action==='expand-panel'){panelExpanded=!panelExpanded;paint();work.querySelector('[data-action=expand-panel].panel-expand')?.focus();return;}
     if(action==='sheet'){sheet={half:'full',full:'min',min:'half'}[sheet];paint();return;}
     if(action==='new-tree'){popover=null;showModal('create-tree','new-tree');return;}
     if(action==='open-tree-id'){popover=null;await perform(async()=>showTree(await family.openTree(id)));return;}

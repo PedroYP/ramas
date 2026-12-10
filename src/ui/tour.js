@@ -2,6 +2,7 @@
 // glass card that explains it. Keyboard: Enter or → next, ← back, Esc closes.
 // Steps whose target is not on screen (a hidden rail on a phone) are skipped.
 import { escape as e } from './icons.js';
+import { mascot } from './brand.js';
 
 export const TOURS = {
   family:{title:'The family graph', steps:[
@@ -89,7 +90,8 @@ export function createTour({prepare, onClose} = {}) {
     const step = steps[index];
     const target = document.querySelector(step.target);
     target?.scrollIntoView?.({block:'nearest', inline:'nearest'});
-    card.innerHTML = `<span class="tour-count">${e(tour.title)} · ${index + 1} of ${steps.length}</span>
+    const pose = index === 0 ? 'wave' : index === steps.length - 1 ? 'magnifier' : 'graph';
+    card.innerHTML = `${mascot(pose, {size:64, className:'mascot tour-mascot'})}<span class="tour-count">${e(tour.title)} · ${index + 1} of ${steps.length}</span>
       <h2 id="tour-title">${e(step.title)}</h2><p>${e(step.text)}</p>
       <div class="tour-actions"><button type="button" class="link-button" data-tour="skip">Skip tour</button>
         <span>${index ? '<button type="button" class="secondary-button" data-tour="back">Back</button>' : ''}

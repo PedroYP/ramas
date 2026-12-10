@@ -513,3 +513,49 @@ abbr.term:hover, abbr.term:focus-visible {background:#2ef2d01f; outline:none; te
 .check-list li.unknown b {color:var(--rule)}
 .clinician-sources a {font-size:11.5px}
 .learn-clinicians {margin-top:2px}
+
+/* Clay artwork: logo, avatars and Rami the mascot (made for Ramas in Blender) */
+.brand-logo {object-fit:contain; filter:drop-shadow(0 2px 5px #0007)}
+.stage .orb-avatar {pointer-events:none}
+.stage .person-node.deceased .orb-avatar, .deceased > .avatar-img {filter:grayscale(1) brightness(.85)}
+.mini-orb, .avatar-orb {position:relative}
+.mini-orb > .avatar-img, .avatar-orb > .avatar-img {position:absolute; inset:1px; width:calc(100% - 2px); height:calc(100% - 2px); border-radius:50%; object-fit:cover; object-position:50% 35%; background:#0b1915}
+
+/* Details panel: a button opens it as a floating window over the graph, with Rami beside the content */
+.panel-head {display:flex; align-items:stretch; border-bottom:1px solid var(--rim)}
+.panel-head .panel-tabs {flex:1; border-bottom:0}
+.panel-expand {flex:none; width:40px; border:0; background:transparent; color:var(--dim); display:grid; place-items:center; border-radius:10px; margin:6px 6px 0 0}
+.panel-expand:hover, .panel-expand:focus-visible {color:#fff; background:#ffffff0d}
+.panel-backdrop {position:fixed; inset:0; z-index:59; border:0; background:#020806b3; backdrop-filter:blur(3px); cursor:zoom-out}
+.family-shell.panel-expanded .family-panel {position:fixed; z-index:60; top:6vh; left:50%; transform:translateX(-50%); width:min(1100px, 94vw); height:88vh;
+  display:grid; grid-template-columns:250px minmax(0,1fr); grid-template-rows:auto minmax(0,1fr); background:#06100cf7;
+  border:1px solid var(--rim2); border-radius:20px; box-shadow:0 30px 90px #000d; overflow:hidden; animation:panel-rise .22s ease-out}
+.family-shell.panel-expanded .panel-head {grid-column:1 / -1}
+.family-shell.panel-expanded .panel-body {grid-column:2; grid-row:2; padding:20px 26px}
+.panel-scene {grid-column:1; grid-row:2; display:flex; flex-direction:column; align-items:center; gap:8px; padding:28px 20px; text-align:center;
+  border-right:1px solid var(--rim); background:radial-gradient(circle at 50% 30%, #2ef2d014, transparent 65%)}
+.panel-scene > div {display:grid; gap:6px}
+.panel-scene b {font:600 19px/1.15 Georgia,serif; color:#f2fbf7}
+.panel-scene p {color:var(--dim); font-size:13.5px; line-height:1.5; margin:0}
+.panel-mascot {width:180px; height:180px; object-fit:contain; filter:drop-shadow(0 14px 18px #000a); animation:mascot-bob 3.2s ease-in-out infinite}
+@keyframes panel-rise {from {opacity:0; transform:translate(-50%, 14px)} to {opacity:1; transform:translate(-50%, 0)}}
+@keyframes mascot-bob {50% {transform:translateY(-6px)}}
+@media (prefers-reduced-motion:reduce) {.panel-mascot, .family-shell.panel-expanded .family-panel {animation:none}}
+@media (max-width:760px) {
+  .family-shell.panel-expanded .family-panel {top:auto; left:0; right:0; bottom:0; transform:none; width:auto; height:92dvh;
+    grid-template-columns:minmax(0,1fr); grid-template-rows:auto auto auto minmax(0,1fr); border-radius:18px 18px 0 0; animation:none}
+  .family-shell.panel-expanded .sheet-handle {grid-column:1; grid-row:1}
+  .family-shell.panel-expanded .panel-head {grid-row:2}
+  .family-shell.panel-expanded .panel-scene {grid-row:3; flex-direction:row; text-align:left; padding:10px 16px; border-right:0; border-bottom:1px solid var(--rim); gap:12px}
+  .family-shell.panel-expanded .panel-scene b {font-size:16px}
+  .family-shell.panel-expanded .panel-scene p {font-size:12.5px}
+  .family-shell.panel-expanded .panel-mascot {width:72px; height:72px; flex:none}
+  .family-shell.panel-expanded .panel-body {grid-column:1; grid-row:4; padding:14px}
+}
+.home-example {position:relative}
+.home-mascot {position:absolute; top:6px; right:12px; width:104px; height:104px; object-fit:contain; filter:drop-shadow(0 12px 16px #000a); pointer-events:none}
+.tour-mascot {float:right; width:64px; height:64px; object-fit:contain; margin:-6px -4px 0 8px; filter:drop-shadow(0 6px 8px #0008)}
+.empty-mascot {display:flex; align-items:center; gap:12px}
+.empty-mascot img {flex:none; width:88px; height:88px; object-fit:contain}
+.empty-mascot-img {width:96px; height:96px; object-fit:contain}
+@media (max-width:760px) {.home-mascot {width:76px; height:76px; top:4px}}

@@ -1,3 +1,4 @@
+import { logo } from './brand.js';
 const paths = {
   family: '<circle cx="12" cy="5" r="2.4"/><circle cx="5" cy="18" r="2.4"/><circle cx="19" cy="18" r="2.4"/><path d="M12 8v4M5 15v-3h14v3"/>',
   map: '<path d="m3 5 6-2 6 3 6-2v15l-6 2-6-3-6 2ZM9 3v15m6-12v15"/>',
@@ -37,4 +38,5 @@ export function escape(value) {
   return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[ch]);
 }
 
-export const mark = '<svg class="brand-mark" width="38" height="38" viewBox="0 0 48 48" fill="none" aria-hidden="true"><g stroke="currentColor" stroke-linecap="round" stroke-width="2.7"><path d="M9 39V22A12 12 0 0 1 21 10h5M9 35 31 13M9 35h12a13 13 0 0 0 13-13"/></g><g fill="currentColor"><circle cx="9" cy="39" r="3"/><circle cx="26" cy="10" r="3"/><circle cx="32" cy="12" r="3"/><circle cx="34" cy="22" r="3"/></g></svg>';
+// The clay logo (assets-src/blender/logo.py) replaces the earlier line mark.
+export const mark = logo(30);

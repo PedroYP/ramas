@@ -36,7 +36,7 @@ class WebBuildTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             web = root / "build"
-            for part in ("assets", "licenses", "relate", "data"):
+            for part in ("assets", "brand", "licenses", "relate", "data"):
                 (web / part).mkdir(parents=True)
             files = {"index.html": b"<html><head></head></html>", "sw.js": b"// worker",
                      "app.webmanifest": b"{}", "assets/app.js": b"// app", "relate/relate_bg.wasm": b"wasm",

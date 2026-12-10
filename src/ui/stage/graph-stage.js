@@ -3,6 +3,7 @@ import { KINSHIP_PATHS, SIGNAL_EVIDENCE, UNDIRECTED_PATHS } from '../../family/q
 import { ANCESTRY, conditionLabel } from '../../family/catalog.js';
 import { conditionGlyph, conditionLook, glyph, placeGlyph, SIGNAL_GLYPH, STATUS_GLYPH } from './glyphs.js';
 import { termText } from '../terms.js';
+import { avatarUrl } from '../brand.js';
 
 // Rosa's example keeps hand-placed positions; anyone added later joins their
 // generation's row. Personal trees use generation rows.
@@ -286,6 +287,7 @@ export function renderGraph(state, view) {
       ${conditionRing(history)}
       <circle class="orb" r="${R}"/><circle class="orb-core" r="${R - 3}"/>
       <text class="orb-initial" y="5.5">${e([...person.name][0] || '?')}</text>
+      <image class="orb-avatar" href="${e(avatarUrl(person))}" x="-${R + 1}" y="-${R - 1}" width="${2 * R + 2}" height="${2 * R + 2}" clip-path="url(#orbClip)" preserveAspectRatio="xMidYMid slice"/>
       ${badge ? `<g class="status-badge"><circle cx="16" cy="-16" r="8.5"/>${placeGlyph(badge, 'currentColor', 16, -16, 11)}</g>` : ''}
       ${person.deceased ? placeGlyph('memorial', '#9fb8ad', -16, -16, 11) : ''}
       <text class="orb-name" y="${R + 22}">${e(name)}</text>
@@ -297,6 +299,7 @@ export function renderGraph(state, view) {
     <svg class="genealogy ${focused ? 'focused' : ''}" viewBox="0 0 ${width} ${height}" role="group" aria-label="Family relationship graph" data-width="${width}" data-height="${height}">
       <defs>
         <filter id="glow" filterUnits="userSpaceOnUse" x="-60" y="-60" width="${width + 120}" height="${height + 120}"><feGaussianBlur stdDeviation="2.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        <clipPath id="orbClip"><circle r="${R - 3}"/></clipPath>
         <radialGradient id="orbCore" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#1c4a3d"/><stop offset="1" stop-color="#081310"/></radialGradient>
       </defs>
       <rect class="stage-backdrop" x="0" y="0" width="${width}" height="${height}" data-action="stage-backdrop"/>
