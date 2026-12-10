@@ -97,13 +97,20 @@ Open http://127.0.0.1:8787/#family. On macOS or Linux use `python3.12 -m venv .v
 
 ### Ask an agent
 
-`.mcp.json` registers two read-only Relate MCP servers, one for the family example and one for the public weekly release. It needs the Relate 1.6.0 CLI on `PATH`. Open the repository in Claude Code or another MCP host and ask, for example:
+`.mcp.json` registers two read-only servers that run **Relate’s own MCP server**, unchanged, on the packaged stores: Rosa’s family and the public weekly release. The launcher `scripts/relate-mcp.mjs` only finds the Relate 1.6 CLI (`RAMAS_RELATE_CLI`, the project `.venv`, then `PATH`). Without cloning, an MCP host can run:
 
-- “Which relatives meet the Amsterdam II pattern in `stores/family-demo.rl`, and through which parent links?”
-- “Which rule cites the ACC/AHA 2019 guideline, and what threshold does it hold?”
+```sh
+relate serve --database :memory: --load https://github.com/PedroYP/ramas/raw/main/stores/family-demo.rl --mcp stdio
+```
+
+The family store carries the **stored answers**: each person’s five verdicts and their kinship to everyone else, computed by the app’s own engine and checked against WASM. An assistant reads the verdict instead of re-applying a rule. [AGENTS.md](AGENTS.md) gives the schema, twelve recipes that `npm run judge` runs through the MCP server, and how to word an answer. Ask, for example:
+
+- “What should Mía discuss with a clinician, and on what source?”
+- “Why is Luis not on Rosa’s notice list?”
+- “Which relatives make Ana meet the Amsterdam II pattern?”
 - “Which place connects the alerting sectors this week?”
 
-The servers expose only `get_schema` and `read_cypher`; answers come from the graph and every number can be checked with the same Cypher. [MCP walkthrough](docs/judge-walkthrough.md#ask-an-agent)
+The servers expose only `get_schema` and `read_cypher` and refuse writes. [MCP walkthrough](docs/judge-walkthrough.md#ask-an-agent)
 
 ## Where the data lives
 

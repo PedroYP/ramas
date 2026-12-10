@@ -7,6 +7,8 @@ import { fileURLToPath } from 'node:url';
 import initRelate, { RelateDb } from '@relate/relate-wasm';
 import { DEMO_STATEMENTS } from '../src/family/seed.js';
 import { KINSHIP_PATHS, OWN_RISK_FACTORS, SIGNAL_EVIDENCE, query } from '../src/family/queries.js';
+import { FamilyRepository } from '../src/family/repository.js';
+import { AS_OF_YEAR, STORED_KIN, STORED_SIGNALS, answerStatements, buildAnswers } from '../src/family/answers.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const bundled = join(root, '.venv', process.platform === 'win32' ? 'Scripts/relate.exe' : 'bin/relate');
@@ -17,7 +19,8 @@ const inspect = process.argv.includes('--inspect');
 const candidate = inspect ? destination : join(storeDir, 'family-' + randomUUID() + '.rl');
 
 function nativeQuery(args, statement) {
-  const run = spawnSync(cli, ['query', '--database', candidate, '--json', ...args], {
+  // The CLI returns at most 100 rows unless told otherwise; the stored kinship has more.
+  const run = spawnSync(cli, ['query', '--database', candidate, '--json', '--max-rows', '100000', ...args], {
     input: statement.trim() + ';\n', encoding: 'utf8', env: { ...process.env, DO_NOT_TRACK: '1' }
   });
   if (run.error) throw new Error('Install the Relate CLI 1.6.0 or set RAMAS_RELATE_CLI.', { cause: run.error });
@@ -27,6 +30,26 @@ function nativeQuery(args, statement) {
 
 function sortedPaths(rows) {
   return rows.map(({ id, up, down }) => JSON.stringify([id, up, down])).sort();
+}
+
+// Stored answers compare with their observation lists in a fixed order.
+function storedRows(rows) {
+  return sortedRows(rows.map(row => row.observations ? {...row, observations:[...row.observations].sort()} : row));
+}
+
+// The app's own engine on a fresh in-memory copy of the example computes the answers.
+async function computeAnswers() {
+  const db = new RelateDb();
+  const inboxes = [];
+  const openInbox = async () => { const inbox = new RelateDb(); inboxes.push(inbox); return {execute:inbox.execute.bind(inbox), free() {}}; };
+  try {
+    const repo = new FamilyRepository(db, openInbox, 'memory');
+    await repo.init();
+    return buildAnswers(repo, {year:AS_OF_YEAR});
+  } finally {
+    db.free();
+    for (const inbox of inboxes) inbox.free();
+  }
 }
 
 function sortedRows(rows) {
@@ -44,9 +67,19 @@ try {
   const nativeFactors = Object.fromEntries(['rosa', 'ramon'].map(subject =>
     [subject, nativeQuery(['--read-only', '--param', 'subject=' + subject], OWN_RISK_FACTORS)]));
   await initRelate({ module_or_path: readFileSync(new URL(import.meta.resolve('@relate/relate-wasm/relate_bg.wasm'))) });
+  // Each person's verdicts and kinship, stored so Relate's own MCP server can read them.
+  const answers = await computeAnswers();
+  const statements = answerStatements(answers);
+  if (!inspect) for (const statement of statements) nativeQuery([], statement);
+  const nativeStored = nativeQuery(['--read-only'], STORED_SIGNALS);
+  const nativeKin = nativeQuery(['--read-only'], STORED_KIN);
   const wasm = new RelateDb();
   try {
     for (const statement of DEMO_STATEMENTS) query(wasm, statement);
+    for (const statement of statements) query(wasm, statement);
+    // With --inspect this also proves the packaged answers match what the engine computes today.
+    assert.deepEqual(storedRows(nativeStored), storedRows(query(wasm, STORED_SIGNALS)));
+    assert.deepEqual(storedRows(nativeKin), storedRows(query(wasm, STORED_KIN)));
     assert.deepEqual(sortedPaths(native), sortedPaths(query(wasm, KINSHIP_PATHS, { subject: 'rosa' })));
     for (const [subject, rows] of Object.entries(nativeSignals)) {
       assert.deepEqual(sortedRows(rows), sortedRows(query(wasm, SIGNAL_EVIDENCE, { subject })));
@@ -60,6 +93,10 @@ try {
   assert(nativeSignals.ana.some(row => row.rule === 'lynch-amsterdam-ii' && row.relative === 'irene'));
   assert(!nativeSignals.ana.some(row => row.relative === 'luis'));
   assert(nativeFactors.ramon.some(row => row.rule === 't2d-fdr' && row.condition === 'heart-disease' && row.factor === 'ascvd'));
+  assert.equal(nativeStored.length, answers.signals.length);
+  assert(nativeStored.some(row => row.person === 'mia' && row.rule === 'hboc-fhs7' && row.verdict === 'signal'));
+  assert(nativeKin.some(row => row.from === 'rosa' && row.to === 'luis' && row.status === 'no_documented_path'));
+  assert(nativeKin.some(row => row.from === 'rosa' && row.to === 'irene' && row.status === 'unknown_history'));
   if (!inspect) {
     renameSync(candidate, destination);
     writeFileSync(join(storeDir, 'family-paths.cypher'), KINSHIP_PATHS.trim() + ';\n');
@@ -68,6 +105,7 @@ try {
   }
   console.log('Verified', native.length, 'matching biological paths from Rosa in native Relate and WASM.');
   console.log('Verified', nativeFactors.ramon.length, 'matching own risk factor rows for Ramón.');
+  console.log('Verified', nativeStored.length, 'stored verdicts and', nativeKin.length, 'kinship links (as of ' + AS_OF_YEAR + ') in native Relate and WASM.');
   for (const row of native.filter(row => row.id === 'ana')) {
     console.log([...row.up].reverse().concat(row.down.slice(1)).join(' → '));
   }

@@ -39,10 +39,12 @@ relate query --read-only --database backend/stores/2026-W46_febrile "MATCH (s:Se
 
 ## Ask an agent
 
-`.mcp.json` registers two read-only servers, `ramas-family` and `ramas-public-health`, launched as `relate serve --database <store> --mcp stdio --read-only`. Each advertises `get_schema` and `read_cypher`. Try these questions and expected answers:
+`.mcp.json` registers two read-only servers, `ramas-family` and `ramas-public-health`. `scripts/relate-mcp.mjs` finds the Relate 1.6 CLI and runs its own server unchanged: `relate serve --database :memory: --load <store> --mcp stdio`. Each advertises `get_schema` and `read_cypher`. The family store also holds the stored answers (each person’s verdicts and kinship), and [AGENTS.md](../AGENTS.md) gives the recipes. Try these questions and expected answers:
 
 | Question | Expected answer from the graph |
 | --- | --- |
+| What should Mía discuss with a clinician? | Genetic counseling for the hereditary breast and ovarian cancer check (4 relatives with related cancers, Ashkenazi ancestry) and for the Lynch syndrome pattern; the diabetes test needs her height and weight |
+| Why is Luis not on Rosa’s notice list? | `no_documented_path`: he is her partner, with no biological route |
 | Which relatives have a cancer that the Amsterdam II rule counts? | Irene, endometrial cancer at 45; Tomás, colorectal cancer at 47; Elena, colorectal cancer at 58 |
 | Which rule cites the ACC/AHA 2019 guideline, and what are its thresholds? | `ascvd-premature-fdr`: first-degree relatives, before 55 for men and 65 for women |
 | Which syndromes predispose to ovarian cancer, and on what source? | HBOC (GeneReviews NBK1247) and Lynch syndrome (GeneReviews NBK1211) |

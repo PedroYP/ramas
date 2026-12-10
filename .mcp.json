@@ -1,12 +1,12 @@
 {
   "mcpServers": {
     "ramas-family": {
-      "command": "relate",
-      "args": ["serve", "--database", "stores/family-demo.rl", "--mcp", "stdio", "--read-only"]
+      "command": "node",
+      "args": ["scripts/relate-mcp.mjs", "family"]
     },
     "ramas-public-health": {
-      "command": "relate",
-      "args": ["serve", "--database", "backend/stores/2026-W46_febrile", "--mcp", "stdio", "--read-only"]
+      "command": "node",
+      "args": ["scripts/relate-mcp.mjs", "public-health"]
     }
   }
 }

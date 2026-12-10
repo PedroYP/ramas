@@ -7,7 +7,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = (
-    ".gitattributes", ".github", ".gitignore", "LICENSE", "README.md", "backend",
+    ".gitattributes", ".github", ".gitignore", ".mcp.json", "AGENTS.md", "LICENSE", "README.md", "backend",
     "docs", "eval", "index.html", "package-lock.json", "package.json", "playwright.config.js",
     "public", "scripts", "src", "stores", "tests", "vite.config.js",
 )
