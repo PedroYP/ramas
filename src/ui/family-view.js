@@ -157,8 +157,8 @@ export function renderCareCarousel(care, index = 0) {
   const i = ((index % cards.length) + cards.length) % cards.length;
   const card = cards[i];
   return `<div class="panel-scene care-carousel" data-care-carousel aria-roledescription="carousel" aria-label="Care advice for ${e(care.name)}">
+    <div class="care-stage">${mascot(card.pose, {size:180, className:'mascot panel-mascot care-mascot'})}</div>
     <article class="care-card basis-${e(card.basis)}" aria-roledescription="slide" aria-label="${i + 1} of ${cards.length}" data-care-card="${e(card.id)}">
-      ${mascot(card.pose, {size:150, className:'mascot panel-mascot care-mascot'})}
       <span class="care-basis">${e(card.basisLabel)}</span>
       <b>${e(card.title)}</b>
       <p>${e(card.text)}</p>

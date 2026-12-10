@@ -528,7 +528,7 @@ abbr.term:hover, abbr.term:focus-visible {background:#2ef2d01f; outline:none; te
 .panel-expand:hover, .panel-expand:focus-visible {color:#fff; background:#ffffff0d}
 .panel-backdrop {position:fixed; inset:0; z-index:59; border:0; background:#020806b3; backdrop-filter:blur(3px); cursor:zoom-out}
 .family-shell.panel-expanded .family-panel {position:fixed; z-index:60; top:6vh; left:50%; transform:translateX(-50%); width:min(1100px, 94vw); height:88vh;
-  display:grid; grid-template-columns:250px minmax(0,1fr); grid-template-rows:auto minmax(0,1fr); background:#06100cf7;
+  display:grid; grid-template-columns:290px minmax(0,1fr); grid-template-rows:auto minmax(0,1fr); background:#06100cf7;
   border:1px solid var(--rim2); border-radius:20px; box-shadow:0 30px 90px #000d; overflow:hidden; animation:panel-rise .22s ease-out}
 .family-shell.panel-expanded .panel-head {grid-column:1 / -1}
 .family-shell.panel-expanded .panel-body {grid-column:2; grid-row:2; padding:20px 26px}
@@ -588,18 +588,26 @@ abbr.term:hover, abbr.term:focus-visible {background:#2ef2d01f; outline:none; te
 @media (max-width:760px) {
   .family-shell.panel-expanded .care-carousel {flex-direction:column; align-items:stretch}
   .family-shell.panel-expanded .care-card {grid-template-columns:72px minmax(0,1fr); text-align:left; justify-items:start; column-gap:12px}
-  .family-shell.panel-expanded .care-card .care-mascot {grid-row:span 6; width:72px; height:72px}
   .family-shell.panel-expanded .care-why, .family-shell.panel-expanded .care-note {display:none}
 }
 
 /* The care carousel fits its column: the card scrolls inside, the arrows and the note stay in view */
 .family-shell.panel-expanded .care-carousel {display:flex; flex-direction:column; align-items:stretch; min-height:0; overflow:hidden; padding:18px 16px 12px; gap:8px}
 .care-carousel .care-card {flex:1 1 auto; min-height:0; overflow-y:auto; align-content:start; padding:0 4px; scrollbar-width:thin; scrollbar-color:#2ef2d044 transparent}
-.care-carousel .care-mascot {width:112px; height:112px; flex:none}
 .panel-scene > .care-nav, .care-carousel .care-note {flex:none; text-align:center}
 @media (max-width:760px) {
   .family-shell.panel-expanded .care-carousel {padding:10px 14px}
   .family-shell.panel-expanded .care-carousel .care-card {max-height:30dvh}
 }
 .care-carousel .care-source {flex:none; text-align:center; font-size:11.5px; line-height:1.35; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden}
-@media (max-height:760px) {.care-carousel .care-mascot {width:88px; height:88px}}
+/* Rami stands on a fixed stage above the card, sized to the window height, so the
+   card text scrolls beneath without hiding him */
+.care-carousel .care-stage {flex:none; display:grid; place-items:center; height:208px}
+.care-carousel .care-mascot {width:200px; height:200px; object-fit:contain}
+@media (max-height:820px) {.care-carousel .care-stage {height:148px} .care-carousel .care-mascot {width:142px; height:142px}}
+@media (max-height:660px) {.care-carousel .care-stage {height:124px} .care-carousel .care-mascot {width:118px; height:118px}}
+@media (max-width:760px) {
+  .family-shell.panel-expanded .care-carousel .care-stage {height:88px}
+  .family-shell.panel-expanded .care-carousel .care-mascot {width:84px; height:84px}
+  .family-shell.panel-expanded .care-card {grid-template-columns:none; text-align:center; justify-items:center}
+}
