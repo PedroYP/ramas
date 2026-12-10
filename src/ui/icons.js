@@ -38,5 +38,5 @@ export function escape(value) {
   return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[ch]);
 }
 
-// The clay logo (assets-src/blender/logo.py) replaces the earlier line mark.
-export const mark = logo(30);
+// The logo is Tría's front view (assets-src/blender/tria/logo.py).
+export const mark = logo(34);

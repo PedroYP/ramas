@@ -90,7 +90,7 @@ export function createTour({prepare, onClose} = {}) {
     const step = steps[index];
     const target = document.querySelector(step.target);
     target?.scrollIntoView?.({block:'nearest', inline:'nearest'});
-    const pose = index === 0 ? 'wave' : index === steps.length - 1 ? 'magnifier' : 'graph';
+    const pose = index === 0 ? 'walk' : index === steps.length - 1 ? 'magnifier' : 'graph';
     card.innerHTML = `${mascot(pose, {size:64, className:'mascot tour-mascot'})}<span class="tour-count">${e(tour.title)} · ${index + 1} of ${steps.length}</span>
       <h2 id="tour-title">${e(step.title)}</h2><p>${e(step.text)}</p>
       <div class="tour-actions"><button type="button" class="link-button" data-tour="skip">Skip tour</button>

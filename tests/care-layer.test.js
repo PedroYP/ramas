@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {existsSync, readFileSync} from 'node:fs';
 import test from 'node:test';
 import init, {RelateDb} from '@relate/relate-wasm';
 import {FamilyRepository} from '../src/family/repository.js';
@@ -96,4 +96,14 @@ test('eligibility and scoring rules', () => {
   assert.equal(eligible(mammo, {age:50, sex:'f', diagnosed:new Set(['breast-cancer'])}), false);
   assert.equal(score([{basis:'diagnosis'}, {basis:'family'}]), 5);
   assert.equal(score([{basis:'family'}, {basis:'family'}, {basis:'family'}]), 2.5);
+});
+
+test('every care card has Tría’s loop for its gesture and a still for reduced motion', () => {
+  const poses = new Set(ADVICE.map(item => item.pose));
+  assert.equal(poses.size, 12, 'the twelve gestures are all used');
+  for (const pose of poses) {
+    for (const file of [`mascot-${pose}-anim.webp`, `mascot-${pose}.webp`]) {
+      assert.ok(existsSync(new URL(`../public/brand/${file}`, import.meta.url)), `public/brand/${file}`);
+    }
+  }
 });

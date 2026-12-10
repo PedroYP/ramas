@@ -1,7 +1,7 @@
 # Shared helpers for Ramas's clay renders: a clean scene, a matte clay material with
 # a soft two-colour gradient, soft studio light, a camera and transparent PNG output.
 # Run the scripts with Blender 5.x in the background, for example:
-#   blender -b -P assets-src/blender/mascot.py -- --out var/brand
+#   blender -b -P assets-src/blender/avatars.py -- --out var/brand
 import math
 import sys
 

@@ -2,7 +2,7 @@
 :root {
   color-scheme: dark;
   --bg:#050a08; --bg2:#08130f; --surface:#0b1813; --surface2:#0f211a; --rim:#1b382e; --rim2:#25493d;
-  --text:#e6f4ee; --dim:#9fb8ad; --bio:#2ef2d0; --signal:#b6ff3b; --rule:#ffc447; --leak:#ff4d6d; --onto:#8b6cff;
+  --tria:#b3aaf0; --text:#e6f4ee; --dim:#9fb8ad; --bio:#2ef2d0; --signal:#b6ff3b; --rule:#ffc447; --leak:#ff4d6d; --onto:#8b6cff;
   --forest:#2ef2d0; --forest-dark:#e6f4ee; --green:#7fe8c9; --lime:#b6ff3b;
   --ink:#e6f4ee; --muted:#9fb8ad; --paper:#050a08; --white:#0b1813; --line:#1b382e; --faint:#0f211a;
   background:var(--bg); color:var(--text);
@@ -16,7 +16,7 @@ a {color:#8fe9d6}
 .masthead {background:#050a08e6; backdrop-filter:blur(10px); position:sticky; top:0; z-index:15; box-shadow:inset 0 -1px 0 var(--rim)}
 .mast-inner {min-height:56px; gap:14px}
 .brand {font-size:27px; color:#f2fbf7}
-.brand-mark {color:var(--bio); width:28px; height:28px}
+.brand-mark {color:var(--bio); width:32px; height:32px}
 .menu-button, .tour-button {display:grid; place-items:center; width:38px; height:38px; border-radius:10px; border:1px solid var(--rim); background:#0b1813; color:var(--text)}
 .menu-button:hover, .tour-button:hover {border-color:var(--bio); color:var(--bio)}
 .tour-button {font:700 16px/1 Georgia,serif; border-radius:50%; width:32px; height:32px}
@@ -421,7 +421,7 @@ body.connecting .genealogy .person-node {cursor:crosshair}
 @media (max-width:760px) {
   .mast-inner {display:flex; flex-wrap:nowrap; gap:8px; min-height:52px; width:calc(100% - 16px)}
   .brand {font-size:24px; min-height:0}
-  .brand-mark {width:24px; height:24px}
+  .brand-mark {width:27px; height:27px}
   .section-title {padding-left:8px; font-size:10.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0}
   .nav-end {margin-left:auto; gap:8px}
   .menu-button {width:36px; height:36px; flex:none}
@@ -514,14 +514,14 @@ abbr.term:hover, abbr.term:focus-visible {background:#2ef2d01f; outline:none; te
 .clinician-sources a {font-size:11.5px}
 .learn-clinicians {margin-top:2px}
 
-/* Clay artwork: logo, avatars and Rami the mascot (made for Ramas in Blender) */
+/* Clay artwork: logo, avatars and Tría the mascot (made for Ramas in Blender) */
 .brand-logo {object-fit:contain; filter:drop-shadow(0 2px 5px #0007)}
 .stage .orb-avatar {pointer-events:none}
 .stage .person-node.deceased .orb-avatar, .deceased > .avatar-img {filter:grayscale(1) brightness(.85)}
 .mini-orb, .avatar-orb {position:relative}
 .mini-orb > .avatar-img, .avatar-orb > .avatar-img {position:absolute; inset:1px; width:calc(100% - 2px); height:calc(100% - 2px); border-radius:50%; object-fit:cover; object-position:50% 35%; background:#0b1915}
 
-/* Details panel: a button opens it as a floating window over the graph, with Rami beside the content */
+/* Details panel: a button opens it as a floating window over the graph, with Tría beside the content */
 .panel-head {display:flex; align-items:stretch; border-bottom:1px solid var(--rim)}
 .panel-head .panel-tabs {flex:1; border-bottom:0}
 .panel-expand {flex:none; width:40px; border:0; background:transparent; color:var(--dim); display:grid; place-items:center; border-radius:10px; margin:6px 6px 0 0}
@@ -533,14 +533,13 @@ abbr.term:hover, abbr.term:focus-visible {background:#2ef2d01f; outline:none; te
 .family-shell.panel-expanded .panel-head {grid-column:1 / -1}
 .family-shell.panel-expanded .panel-body {grid-column:2; grid-row:2; padding:20px 26px}
 .panel-scene {grid-column:1; grid-row:2; display:flex; flex-direction:column; align-items:center; gap:8px; padding:28px 20px; text-align:center;
-  border-right:1px solid var(--rim); background:radial-gradient(circle at 50% 30%, #2ef2d014, transparent 65%)}
+  border-right:1px solid var(--rim); background:radial-gradient(circle at 50% 26%, #b3aaf01f, transparent 62%)}
 .panel-scene > div {display:grid; gap:6px}
 .panel-scene b {font:600 19px/1.15 Georgia,serif; color:#f2fbf7}
 .panel-scene p {color:var(--dim); font-size:13.5px; line-height:1.5; margin:0}
-.panel-mascot {width:180px; height:180px; object-fit:contain; filter:drop-shadow(0 14px 18px #000a); animation:mascot-bob 3.2s ease-in-out infinite}
+.panel-mascot {width:180px; height:180px; object-fit:contain; filter:drop-shadow(0 10px 22px #b3aaf026)}
 @keyframes panel-rise {from {opacity:0; transform:translate(-50%, 14px)} to {opacity:1; transform:translate(-50%, 0)}}
-@keyframes mascot-bob {50% {transform:translateY(-6px)}}
-@media (prefers-reduced-motion:reduce) {.panel-mascot, .family-shell.panel-expanded .family-panel {animation:none}}
+@media (prefers-reduced-motion:reduce) {.family-shell.panel-expanded .family-panel {animation:none}}
 @media (max-width:760px) {
   .family-shell.panel-expanded .family-panel {top:auto; left:0; right:0; bottom:0; transform:none; width:auto; height:92dvh;
     grid-template-columns:minmax(0,1fr); grid-template-rows:auto auto auto minmax(0,1fr); border-radius:18px 18px 0 0; animation:none}
@@ -600,7 +599,7 @@ abbr.term:hover, abbr.term:focus-visible {background:#2ef2d01f; outline:none; te
   .family-shell.panel-expanded .care-carousel .care-card {max-height:30dvh}
 }
 .care-carousel .care-source {flex:none; text-align:center; font-size:11.5px; line-height:1.35; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden}
-/* Rami stands on a fixed stage above the card, sized to the window height, so the
+/* Tría stands on a fixed stage above the card, sized to the window height, so the
    card text scrolls beneath without hiding him */
 .care-carousel .care-stage {flex:none; display:grid; place-items:center; height:208px}
 .care-carousel .care-mascot {width:200px; height:200px; object-fit:contain}
@@ -613,3 +612,8 @@ abbr.term:hover, abbr.term:focus-visible {background:#2ef2d01f; outline:none; te
 }
 .care-card .care-3d {font-size:12px; display:inline-flex; gap:5px; align-items:center; margin-top:2px}
 .strata-node.care {border-color:#b6ff3b66; color:#efffd6}
+
+/* Tría: her own animation plays inside a <picture>; the wrapper stays out of the layout */
+.mascot-picture {display:contents}
+.care-carousel .care-stage {background:radial-gradient(closest-side, #b3aaf024, transparent)}
+.brand-logo {filter:drop-shadow(0 0 6px #b3aaf055) drop-shadow(0 2px 5px #0007)}

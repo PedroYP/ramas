@@ -158,7 +158,7 @@ export function mountApp({ family, territory }) {
     target?.focus({preventScroll:true});
   }
   function loadingOrError(error, action) {
-    return `<section class="panel empty-state" ${error?'role="alert"':'aria-busy="true"'}>${error?mascot('think',{size:96,className:'mascot empty-mascot-img'}):`<span class="line-icon">${icon('layers',21)}</span>`}<h2>${error?'This network could not be opened':'Opening network…'}</h2>
+    return `<section class="panel empty-state" ${error?'role="alert"':'aria-busy="true"'}>${error?mascot('wave',{size:96,className:'mascot empty-mascot-img'}):`<span class="line-icon">${icon('layers',21)}</span>`}<h2>${error?'This network could not be opened':'Opening network…'}</h2>
       ${error?`<p>${e(error)}</p><button class="secondary-button" data-action="${action}">${icon('refresh',15)} Try again</button>`:'<span class="loading-bar"></span>'}</section>`;
   }
   function paint() {

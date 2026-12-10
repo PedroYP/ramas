@@ -11,7 +11,7 @@ import {recommendCare} from './care.js';
 
 const MARKER = "MATCH (c:DemoCase {id:'ramas-family'}) RETURN c.version AS version, c.catalogVersion AS catalogVersion";
 // Bump when catalog.js changes so existing devices refresh their clinical layers.
-const CATALOG_VERSION = 4;
+const CATALOG_VERSION = 5;
 const CASCADE_CONDITIONS = new Map(RULE_CATALOG.filter(rule => rule.tier === 'cascade').map(rule => [rule.triggeredBy, rule]));
 const OBSERVATIONS = `MATCH (p:Person)-[:REPORTED_HISTORY]->(o:HealthObservation)
 RETURN o.id AS id, p.id AS personId, o.condition AS condition, o.source AS source,

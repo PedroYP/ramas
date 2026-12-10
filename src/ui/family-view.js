@@ -173,7 +173,7 @@ export function renderCareCarousel(care, index = 0) {
   </div>`;
 }
 
-// The expanded panel gives Rami, the clay mascot, a scene that matches the open tab.
+// The expanded panel gives Tría, the clay mascot, a scene that matches the open tab.
 function panelScene(state, selected, tab, view) {
   if (view.care?.subject === selected && view.care.cards.length) return renderCareCarousel(view.care, view.careIndex);
   const name = state.people.find(item => item.id === selected)?.name ?? 'this person';
@@ -184,7 +184,7 @@ function panelScene(state, selected, tab, view) {
     ? ['doctor', 'At the clinic', `Each condition recorded for ${name} feeds the signals, and reaches a clinician only in a brief you choose to share.`]
     : tab === 'signals'
       ? raised ? ['magnifier', 'Worth discussing', `${raised} published ${raised === 1 ? 'rule finds' : 'rules find'} something in ${name}’s family history to talk over with a clinician.`]
-        : incomplete ? ['think', 'One more detail', `Some checks for ${name} need a missing age, sex or measurement before they can say anything.`]
+        : incomplete ? ['listen', 'One more detail', `Some checks for ${name} need a missing age, sex or measurement before they can say anything.`]
         : ['magnifier', 'Nothing found', `No published rule finds anything in the history recorded for ${name}.`]
       : tab === 'learn' ? ['graph', 'Stored as data', 'Rules, conditions and sources live in the graph, so every answer can be traced to them.']
       : ['graph', 'Family paths', `Ramas follows recorded biological parent links to find who is related to ${name}, and how.`];

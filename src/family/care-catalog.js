@@ -246,7 +246,7 @@ export const ADVICE = [
     "text": "Adults can work the major muscle groups, including the legs, back and arms, on at least two days a week. They can talk with a clinician about exercises that fit their strength and mobility.",
     "audience": "everyone",
     "cadence": "at least 2 days a week",
-    "pose": "walk",
+    "pose": "strength",
     "conditions": [
       {
         "id": "type2-diabetes",
@@ -270,7 +270,7 @@ export const ADVICE = [
     "text": "Alongside walking and strength exercises, older adults can include balance practice each week. They can talk with a clinician about a safe way to start.",
     "audience": "everyone",
     "cadence": "each week",
-    "pose": "walk",
+    "pose": "balance",
     "conditions": [],
     "followsRules": [],
     "source": "hhs-activity-2e-summary",
@@ -855,7 +855,7 @@ export const ADVICE = [
     "text": "When breast or ovarian cancer runs in a family, relatives can talk with a clinician about seeing a genetic counselor. This specialist can explain whether an inherited gene change might be involved and what testing could show.",
     "audience": "at-risk",
     "cadence": null,
-    "pose": "doctor",
+    "pose": "listen",
     "conditions": [
       {
         "id": "hboc",
@@ -885,7 +885,7 @@ export const ADVICE = [
     "text": "When Lynch syndrome is known or suspected in a family, relatives can talk with a clinician about genetic counseling. A counselor can explain this inherited condition and help the family decide about testing.",
     "audience": "at-risk",
     "cadence": null,
-    "pose": "doctor",
+    "pose": "listen",
     "conditions": [
       {
         "id": "lynch",

@@ -1,3 +1,5 @@
 public/data/publication.json text eol=lf
 eval/territory/iquitos_testing_data.csv text eol=lf
 
+*.blend binary
+*.webp binary
