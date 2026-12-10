@@ -8,11 +8,19 @@ const stateActions = new Set([
 ]);
 const isStorageLocked = error => /storage locked|lock already held/i.test(String(error?.message ?? error));
 
+// Relate 1.6: a statement that runs longer than this ends with a TimedOut envelope and the
+// store stays usable, so a runaway query cannot freeze the family worker.
+const STATEMENT_TIMEOUT_MS = 15000;
+function bounded(db) {
+  db.setStatementTimeout?.(STATEMENT_TIMEOUT_MS);
+  return db;
+}
+
 async function openPersistent(engine, name) {
   // Chrome can briefly retain exclusive OPFS handles after the preceding tab closes.
   for (const delay of [0, 50, 150, 300, 500]) {
     if (delay) await new Promise(resolve => setTimeout(resolve, delay));
-    try { return await engine.RelateDb.open('opfs://' + name); }
+    try { return bounded(await engine.RelateDb.open('opfs://' + name)); }
     catch (error) { if (!isStorageLocked(error) || delay === 500) throw error; }
   }
 }
@@ -57,9 +65,11 @@ async function initialize(assetUrl) {
   async function openStore(name) {
     // Keep the demo's original OPFS names, including each recipient's inbox.
     if (durable) return openPersistent(engine, name);
-    if (!temporaryStores.has(name)) temporaryStores.set(name, new engine.RelateDb());
+    if (!temporaryStores.has(name)) temporaryStores.set(name, bounded(new engine.RelateDb()));
     const db = temporaryStores.get(name);
-    return {execute:db.execute.bind(db), reset:db.reset.bind(db), free() {}};
+    // The shared in-memory store stays open; the wrapper keeps Relate 1.6's transaction methods.
+    return {execute:db.execute.bind(db), reset:db.reset.bind(db), begin:db.begin.bind(db), commit:db.commit.bind(db),
+      rollback:db.rollback.bind(db), classify:db.classify.bind(db), free() {}};
   }
   workspaces = new FamilyWorkspaces(openStore, workspacePreferences(directory), durable ? 'opfs' : 'memory');
   return workspaces.init();
@@ -73,7 +83,7 @@ async function processRequest({method, args}) {
   if (method === 'renameTree') return workspaces.renameTree(args[0], args[1]);
   const action = method === 'getState' ? 'refresh' : method;
   if (stateActions.has(action)) return workspaces.state(await workspaces.repo[action](...args));
-  if (['getInbox','getInboxView','setInboxMuted','getRelationships','getKinship','inspectTraversal',
+  if (['getInbox','getInboxView','setInboxMuted','getRelationships','getKinship','inspectTraversal','previewFiliation',
     'getSignals','getLayers','searchConditions'].includes(action)) {
     return workspaces.repo[action](...args);
   }

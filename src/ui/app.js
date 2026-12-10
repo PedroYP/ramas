@@ -45,7 +45,7 @@ export function mountApp({ family, territory }) {
   // Panel and disclosure state that survives repaints.
   let panelTab = 'person', openSignals = new Set(), quietOpen = false, cypherOpen = false, clinicianOpen = new Set();
   // popover: the one open drop-down (families, people or legend); it closes on any click outside it.
-  let peopleFilter = '', focusMode = true, popover = null, detailsHidden = false, sheet = 'half', menuOpen = false, panelExpanded = false;
+  let peopleFilter = '', focusMode = true, popover = null, detailsHidden = false, sheet = 'half', menuOpen = false, panelExpanded = false, filiationPreview = null;
   let extensionEl = null;
   // The condition form and the generic confirmation share the dialog.
   let conditionTarget = {person:null, observation:null, choosePerson:false}, pending = null, searchTimer = 0;
@@ -178,7 +178,7 @@ export function mountApp({ family, territory }) {
         content = renderFamily(familyData,selectedPerson,routeIndex,{
           mode:stageMode, signals:signalView, activeSignal:signal?.id ?? null,
           evidence:signal && signal.verdict !== 'no_signal' ? signal.evidence : [], naive:naiveView, kinshipMeta,
-          tab:panelTab, learn:panelTab==='learn' && learnKey ? renderLearn(learnKey) : null, openSignals, quietOpen, cypherOpen, clinicianOpen, peopleFilter, focus:focusMode, popover, detailsHidden, sheet, expanded:panelExpanded,
+          tab:panelTab, learn:panelTab==='learn' && learnKey ? renderLearn(learnKey) : null, openSignals, quietOpen, cypherOpen, clinicianOpen, peopleFilter, focus:focusMode, popover, detailsHidden, sheet, expanded:panelExpanded, filiationPreview,
           storage:familyData.persistence === 'opfs' ? 'Saved on this device' : familyData.persistence === 'memory' ? 'Temporary session. Reloading clears changes' : '',
           offline:offlineReady ? 'Ready to open offline.' : offlineFailed ? 'Offline reload unavailable' : '',
         });
@@ -268,14 +268,14 @@ export function mountApp({ family, territory }) {
       if (activeSignal && !signalView.signals.some(item => item.id === activeSignal && item.verdict !== 'no_signal')) activeSignal = null;
       if (traversals || !kinshipMeta) {
         const ramas = await family.inspectTraversal('ramas');
-        kinshipMeta = {params:ramas.params, rowCount:ramas.rowCount, elapsedMs:ramas.elapsedMs};
+        kinshipMeta = {params:ramas.params, rowCount:ramas.rowCount, elapsedMs:ramas.elapsedMs, plan:ramas.plan};
         if (stageMode === 'naive') {
           const naive = await family.inspectTraversal('naive');
           const eligible = new Set(ramas.results.map(item => item.id));
           const names = new Map(familyData.people.map(person => [person.id, person.name]));
           naiveView = {results:naive.results, ramas:ramas.results,
             leaks:naive.results.filter(item => !eligible.has(item.id)).map(item => ({id:item.id, name:names.get(item.id) || item.id})),
-            meta:{params:naive.params, rowCount:naive.rowCount, elapsedMs:naive.elapsedMs}};
+            meta:{params:naive.params, rowCount:naive.rowCount, elapsedMs:naive.elapsedMs, plan:naive.plan}};
         }
       }
       if (stageMode === 'strata' && !layersCache) layersCache = await family.getLayers();
@@ -794,8 +794,13 @@ export function mountApp({ family, territory }) {
     }
     await perform(async()=>{
       switch(action) {
+        case 'preview-filiation':
+          filiationPreview=await family.previewFiliation();paint();
+          announce('Preview ready. Nothing was saved.');
+          work.querySelector('.filiation-preview')?.focus();break;
         case 'filiation':
           if(id===familyData.filiation)return;
+          filiationPreview=null;
           familyData=await family.toggleFiliation();selectedPerson='ana';routeIndex=null;activeSignal=null;
           await loadStage({traversals:true});paint();
           cut(stageElement(),'tomas','ana');

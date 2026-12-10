@@ -55,7 +55,7 @@ function facts(person) {
   return `<ul class="person-facts">${items.map(item => `<li>${e(item)}</li>`).join('')}</ul>`;
 }
 
-function personTab(state, selected, route) {
+function personTab(state, selected, route, view = {}) {
   const {relationship, paths, activeIndex, permitted} = route;
   const person = state.people.find(item => item.id === selected) || state.people[0];
   const index = person.id === state.profile;
@@ -97,7 +97,9 @@ function personTab(state, selected, route) {
     ${state.workspace !== 'personal' && state.people.some(p => p.id === 'ana') && state.people.some(p => p.id === 'tomas') ? `<section class="panel-card edit-panel"><div><span class="section-label">${icon('swap',15)} Explore a change</span><h2>Ana’s parent link</h2><p>Change Tomás and Ana’s relationship to see how the family path responds.</p></div>
       <div class="segment" role="group" aria-label="Ana’s parent relationship">
         ${['biological','adoptive'].map(k => `<button data-action="filiation" data-id="${k}" aria-pressed="${state.filiation===k}" class="${state.filiation===k?'selected':''}">${state.filiation===k?icon('check',14):''} ${k==='biological'?'Biological':'Adoptive'}</button>`).join('')}
-      </div></section>` : ''}
+      </div>
+      <button class="text-button" data-action="preview-filiation">${icon('layers',14)} Preview the other link without saving</button>
+      ${filiationPreview(view.filiationPreview, state)}</section>` : ''}
     <div data-extension-slot></div>`;
 }
 
@@ -165,6 +167,20 @@ function panelScene(state, selected, tab, view) {
   return `<div class="panel-scene">${mascot(pose, {size:180, className:'mascot panel-mascot'})}<div><b>${e(title)}</b><p>${e(text)}</p></div></div>`;
 }
 
+// The what-if ran inside a Relate 1.6 transaction that was rolled back: say what would change.
+function filiationPreview(preview, state) {
+  if (!preview || preview.before.kind !== state.filiation) return '';
+  const word = kind => kind === 'adoptive' ? 'adoptive' : 'biological';
+  const lost = preview.lost.map(item => `<li>${e(item.label)}</li>`).join('');
+  const gained = preview.gained.map(item => `<li>${e(item.label)}</li>`).join('');
+  return `<div class="filiation-preview" tabindex="-1" role="status">
+    <b>If Tomás and Ana’s link were ${word(preview.after.kind)}:</b>
+    <p>${preview.before.eligible === preview.after.eligible ? 'Ana’s place in Rosa’s notice would not change.'
+      : preview.after.eligible ? 'Ana would qualify for Rosa’s notice.' : 'Ana would no longer qualify for Rosa’s notice.'}</p>
+    ${lost ? `<p>These signals would disappear for Ana:</p><ul>${lost}</ul>` : ''}${gained ? `<p>These signals would appear for Ana:</p><ul>${gained}</ul>` : ''}
+    <small>${icon('shield', 12)} Nothing was saved: Relate ran the change inside a transaction and rolled it back.</small></div>`;
+}
+
 export function renderFamily(state, selected, routeIndex = null, view = {}) {
   const route = activeRoute(state, selected, routeIndex);
   const tab = view.tab || 'person';
@@ -175,7 +191,7 @@ export function renderFamily(state, selected, routeIndex = null, view = {}) {
   const body = tab === 'learn' ? view.learn ?? ''
     : tab === 'health' ? healthTab(state, selected)
     : tab === 'signals' ? `<div class="stage-readout">${renderSignals(state, {...view, selected})}${renderCypher(queryKind, meta || {}, view.cypherOpen)}</div>`
-    : personTab(state, selected, route);
+    : personTab(state, selected, route, view);
   const expanded = !!view.expanded && !view.detailsHidden;
   return `<div class="family-shell ${view.detailsHidden ? 'details-hidden' : ''} ${view.sheet ? 'sheet-' + view.sheet : ''} ${expanded ? 'panel-expanded' : ''}">
     ${renderStage(state, {...view, selected, path:route.path, familyMenu:familiesMenu(state), peopleMenu:peopleMenu(state, {...view, selected})})}

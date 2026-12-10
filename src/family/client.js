@@ -52,6 +52,7 @@ export function createFamilyClient() {
     getLayers: () => request('getLayers'),
     searchConditions: text => request('searchConditions', text),
     toggleFiliation: () => request('toggleFiliation'),
+    previewFiliation: () => request('previewFiliation'),
     approve: (ids, wording) => request('approve', ids, wording),
     revoke: ids => request('revoke', ids),
     getInbox: id => request('getInbox', id),

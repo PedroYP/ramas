@@ -213,7 +213,7 @@ try {
     }
   } finally { await context.close(); }
   const report = {
-    engine:'Relate WASM 1.4.0', storage:'OPFS', platform:os.platform()+' '+os.release()+' '+os.arch(),
+    engine:'Relate WASM 1.6.0', storage:'OPFS', platform:os.platform()+' '+os.release()+' '+os.arch(),
     cpuModel:os.cpus()[0].model.trim(), logicalCpus:os.cpus().length, memoryGiB:Math.round(os.totalmem()/2**30),
     node:process.version, browser:browser.version(), viewport:'1440 × 960 CSS pixels', transport:'uncompressed HTTP over loopback',
     coldFamilyScreen:{meaning:'Navigation start to eight rendered Rosa nodes and an enabled consent control plus two animation frames. Each run has a fresh browser context and empty origin storage/cache in one warm browser process.',

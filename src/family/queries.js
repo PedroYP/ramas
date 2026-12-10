@@ -111,8 +111,42 @@ WITH c, score WHERE c.recordable
 RETURN c.id AS id, c.label AS label, score
 ORDER BY score DESC`;
 
-export function query(db, cypher, params = {}) {
-  const result = JSON.parse(db.execute(cypher, JSON.stringify(params)));
+export function query(db, cypher, params = {}, options = null) {
+  const result = JSON.parse(options ? db.execute(cypher, JSON.stringify(params), options) : db.execute(cypher, JSON.stringify(params)));
   if (result.error) throw new Error(result.error.message ?? String(result.error));
   return result.rows;
 }
+
+// Relate 1.6: a read runs under the read access mode, so a statement that would write is
+// refused even on a writable store.
+export function read(db, cypher, params = {}) {
+  return query(db, cypher, params, {readOnly:true});
+}
+
+// Relate 1.6 classify: the plan of a statement without running it. 'r' is a read.
+export function classify(db, cypher, params = {}) {
+  if (typeof db.classify !== 'function') return null;
+  try {
+    const envelope = JSON.parse(db.classify(cypher, JSON.stringify(params)));
+    return envelope.error ? null : {queryType:envelope.queryType ?? null, planMs:envelope.plan_ms ?? null};
+  } catch { return null; }
+}
+
+// Relate 1.6 explicit transactions: every statement in fn commits together or not at all.
+// Stores opened without the transaction methods (older test doubles) run fn directly.
+export function transaction(db, fn) {
+  if (typeof db.begin !== 'function') return fn();
+  db.begin();
+  try {
+    const result = fn();
+    db.commit();
+    return result;
+  } catch (error) {
+    try { db.rollback(); } catch { /* the failed transaction is already closed */ }
+    throw error;
+  }
+}
+
+export const TOGGLE_FILIATION = `
+MATCH (:Person {id:'tomas'})-[e:PARENT_OF]->(:Person {id:'ana'})
+SET e.kind = CASE e.kind WHEN 'biological' THEN 'adoptive' ELSE 'biological' END`;

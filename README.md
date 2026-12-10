@@ -53,7 +53,7 @@ WHERE all(edge IN relationships(up) + relationships(down) WHERE edge.kind = 'bio
 
 Relate capabilities in use:
 
-- Relate WASM 1.4.0 in a dedicated worker with OPFS persistence and offline reload.
+- Relate WASM 1.6.0 in a dedicated worker with OPFS persistence and offline reload. Reads run with `{readOnly:true}`, multi-step edits run in explicit transactions, every statement has a time limit, and "Explore a change" previews a what-if inside a transaction that is rolled back.
 - Parameterized Cypher with variable-length paths, path functions, `COUNT {}` and `EXISTS {}`.
 - A full-text index with fuzzy search over condition names (`SEARCH ... FULLTEXT INDEX`), used by the condition picker so that “colon cansr” still finds colorectal cancer.
 - The native CLI and the Python binding.
@@ -97,7 +97,7 @@ Open http://127.0.0.1:8787/#family. On macOS or Linux use `python3.12 -m venv .v
 
 ### Ask an agent
 
-`.mcp.json` registers two read-only Relate MCP servers, one for the family example and one for the public weekly release. It needs the Relate 1.4.0 CLI on `PATH`. Open the repository in Claude Code or another MCP host and ask, for example:
+`.mcp.json` registers two read-only Relate MCP servers, one for the family example and one for the public weekly release. It needs the Relate 1.6.0 CLI on `PATH`. Open the repository in Claude Code or another MCP host and ask, for example:
 
 - “Which relatives meet the Amsterdam II pattern in `stores/family-demo.rl`, and through which parent links?”
 - “Which rule cites the ACC/AHA 2019 guideline, and what threshold does it hold?”
@@ -146,7 +146,7 @@ python eval/territory/run.py --check
 The team started Ramas for this contest on November 30, 2026. The repository history was organized by area on December 5. No earlier project code is reused.
 
 - **Reused libraries and data:**
-  - Relate 1.4.0 (Apache 2.0), three.js (MIT) and GSAP (the GreenSock "no charge" standard license; see `public/licenses`).
+  - Relate 1.6.0 (Apache 2.0), three.js (MIT) and GSAP (the GreenSock "no charge" standard license; see `public/licenses`).
   - DM Sans (SIL OFL), FastAPI, SQLite, Vite, Playwright and NetworkX.
   - Condition identifiers from the Mondo Disease Ontology (CC BY 4.0).
   - The historical citywide dengue series from the U.S. Naval Medical Research Unit 6 and the University of California, Davis (CC BY 4.0).

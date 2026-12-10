@@ -16,8 +16,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="Compare the recomputed result with the archived JSON.")
     args = parser.parse_args()
-    if sys.version_info[:2] != (3, 12) or version("relate-db") != "1.4.0":
-        parser.error("Use CPython 3.12 and the project dependency relate-db==1.4.0 to reproduce this run.")
+    if sys.version_info[:2] != (3, 12) or version("relate-db") != "1.6.0":
+        parser.error("Use CPython 3.12 and the project dependency relate-db==1.6.0 to reproduce this run.")
     report = {"python": "3.12", "relate_db": version("relate-db"), "iquitos": iquitos.evaluate(),
               "synthetic": synthetic.evaluate()}
     output = Path(__file__).with_name("results.json")

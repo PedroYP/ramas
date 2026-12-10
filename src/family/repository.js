@@ -3,7 +3,7 @@ import {ageOf, bodyMassIndex, identityFields, prepareLink, observationFields, pr
 import {evaluateKinship} from './policy.js';
 import {
   CASE_EVIDENCE, CONDITION_SEARCH, CONDITIONS, EDGES, KINSHIP_PATHS, OWN_HISTORY, OWN_RISK_FACTORS, PARTNERS, PEOPLE, RULES,
-  SIGNAL_EVIDENCE, UNDIRECTED_PATHS, query,
+  SIGNAL_EVIDENCE, TOGGLE_FILIATION, UNDIRECTED_PATHS, classify, query, read, transaction,
 } from './queries.js';
 import {CONDITION_LABEL, DEMO_EXTENSION_QUERIES, DEMO_HISTORY_QUERY, FAMILY_CASE_VERSION, GUIDELINE_TITLE, SEED_QUERY} from './seed.js';
 import {evaluateSignals} from './signals.js';
@@ -124,14 +124,14 @@ export class FamilyRepository {
   // the rule, ontology, history and kinship layers; signals.js applies thresholds
   // read from the rule nodes.
   getSignals(subject = this.subject) {
-    const people = query(this.db, PEOPLE);
+    const people = read(this.db, PEOPLE);
     if (!people.some(person => person.id === subject)) throw new Error('Choose someone in this tree.');
-    const edges = query(this.db, EDGES);
+    const edges = read(this.db, EDGES);
     const params = {subject};
     const start = performance.now();
-    const rows = query(this.db, SIGNAL_EVIDENCE, params);
+    const rows = read(this.db, SIGNAL_EVIDENCE, params);
     const elapsedMs = performance.now() - start;
-    const relationships = evaluateKinship({subject, people, edges, paths:query(this.db, KINSHIP_PATHS, params)}).candidates;
+    const relationships = evaluateKinship({subject, people, edges, paths:read(this.db, KINSHIP_PATHS, params)}).candidates;
     const row = people.find(person => person.id === subject);
     const parents = edges.filter(edge => edge.child === subject);
     const context = {
@@ -140,15 +140,15 @@ export class FamilyRepository {
       adoptiveOnly:parents.length > 0 && parents.every(edge => edge.kind === 'adoptive'),
     };
     const signals = evaluateSignals({
-      subject, people, edges, relationships, rows, own:query(this.db, OWN_HISTORY, params), ownFactors:query(this.db, OWN_RISK_FACTORS, params),
-      rules:query(this.db, RULES), conditions:query(this.db, CONDITIONS), person:context,
+      subject, people, edges, relationships, rows, own:read(this.db, OWN_HISTORY, params), ownFactors:read(this.db, OWN_RISK_FACTORS, params),
+      rules:read(this.db, RULES), conditions:read(this.db, CONDITIONS), person:context,
     });
-    return {subject, signals, context, rows, query:SIGNAL_EVIDENCE.trim(), params, rowCount:rows.length, elapsedMs};
+    return {subject, signals, context, rows, query:SIGNAL_EVIDENCE.trim(), params, rowCount:rows.length, elapsedMs, plan:classify(this.db, SIGNAL_EVIDENCE, params)};
   }
 
   // The clinical layers as data, for the layered view and for inspection.
   getLayers() {
-    return {conditions:query(this.db, CONDITIONS), rules:query(this.db, RULES)};
+    return {conditions:read(this.db, CONDITIONS), rules:read(this.db, RULES)};
   }
 
   // Full-text search inside Relate, tolerant of typos; falls back to names.
@@ -158,7 +158,7 @@ export class FamilyRepository {
     try {
       const fuzzy = term.split(/\s+/).map(word => word.replace(/[^\p{L}\p{N}-]/gu, '')).filter(Boolean)
         .map(word => word.length > 3 ? word + '~' : word + '*').join(' ');
-      return query(this.db, CONDITION_SEARCH, {text:fuzzy});
+      return read(this.db, CONDITION_SEARCH, {text:fuzzy});
     } catch {
       const lower = term.toLowerCase();
       return RECORDABLE_CONDITIONS.filter(item => [item.label, ...item.aliases].some(name => name.toLowerCase().includes(lower)))
@@ -172,10 +172,10 @@ export class FamilyRepository {
 
   // Both sides of the kinship rule for one person: who is in scope, and why the rest is not.
   getKinship(subject) {
-    const people = query(this.db, PEOPLE);
+    const people = read(this.db, PEOPLE);
     if (!people.some(person => person.id === subject)) throw new Error('Choose someone in this tree.');
     return evaluateKinship({
-      subject, people, edges:query(this.db, EDGES), paths:query(this.db, KINSHIP_PATHS, {subject})
+      subject, people, edges:read(this.db, EDGES), paths:read(this.db, KINSHIP_PATHS, {subject})
     });
   }
 
@@ -184,12 +184,12 @@ export class FamilyRepository {
     const statement = mode === 'naive' ? UNDIRECTED_PATHS : KINSHIP_PATHS;
     const params = {subject:this.subject};
     const start = performance.now();
-    const rows = query(this.db, statement, params);
+    const rows = read(this.db, statement, params);
     const elapsedMs = performance.now() - start;
     const results = mode === 'naive' ? rows : evaluateKinship({
-      subject:this.subject, paths:rows, people:query(this.db, PEOPLE), edges:query(this.db, EDGES)
+      subject:this.subject, paths:rows, people:read(this.db, PEOPLE), edges:read(this.db, EDGES)
     }).candidates;
-    return {mode, results, rows, query:statement, params, rowCount:rows.length, elapsedMs};
+    return {mode, results, rows, query:statement, params, rowCount:rows.length, elapsedMs, plan:classify(this.db, statement, params)};
   }
 
   async addPerson(input) {
@@ -273,13 +273,15 @@ export class FamilyRepository {
       return this.refresh();
     }
     const active = this.getState().notices.filter(n => n.status === 'approved').map(n => n.recipientId);
-    this.setNoticeStatus(active, 'revoked');
-    // Replace the index condition in one statement so the case is never left without one.
-    query(this.db, `MATCH (p:Person {id:$subject}), (next:Condition {id:$target})
-      OPTIONAL MATCH (p)-[old:HAS]->(:Condition)<-[:TRIGGERED_BY]-(:Rule {tier:'cascade'})
-      DELETE old
-      WITH DISTINCT p, next
-      CREATE (p)-[:HAS {confirmed:$confirmed, source:$source}]->(next)`, params);
+    // Withdrawing the notices and replacing the index condition commit together (Relate 1.6).
+    transaction(this.db, () => {
+      this.setNoticeStatus(active, 'revoked');
+      query(this.db, `MATCH (p:Person {id:$subject}), (next:Condition {id:$target})
+        OPTIONAL MATCH (p)-[old:HAS]->(:Condition)<-[:TRIGGERED_BY]-(:Rule {tier:'cascade'})
+        DELETE old
+        WITH DISTINCT p, next
+        CREATE (p)-[:HAS {confirmed:$confirmed, source:$source}]->(next)`, params);
+    });
     return this.refresh();
   }
 
@@ -308,15 +310,18 @@ export class FamilyRepository {
     const active = state.notices.filter(n => n.recipientId === id && n.status === 'approved').map(n => n.recipientId);
     this.setNoticeStatus(active, 'revoked');
     await this.syncPending();
-    query(this.db, `MATCH (p:Person {id:$id})
-      OPTIONAL MATCH (p)-[:REPORTED_HISTORY]->(o:HealthObservation)
-      DETACH DELETE o
-      WITH DISTINCT p
-      DETACH DELETE p`, {id});
-    if (state.allowedBranches?.includes(id)) {
-      query(this.db, "MATCH (c:DemoCase {id:'ramas-family'}) SET c.allowedBranches=$ids",
-        {ids:state.allowedBranches.filter(branch => branch !== id)});
-    }
+    // The person, their history and the branch selection change together (Relate 1.6).
+    transaction(this.db, () => {
+      query(this.db, `MATCH (p:Person {id:$id})
+        OPTIONAL MATCH (p)-[:REPORTED_HISTORY]->(o:HealthObservation)
+        DETACH DELETE o
+        WITH DISTINCT p
+        DETACH DELETE p`, {id});
+      if (state.allowedBranches?.includes(id)) {
+        query(this.db, "MATCH (c:DemoCase {id:'ramas-family'}) SET c.allowedBranches=$ids",
+          {ids:state.allowedBranches.filter(branch => branch !== id)});
+      }
+    });
     return this.refresh();
   }
 
@@ -372,13 +377,13 @@ export class FamilyRepository {
 
   getState() {
     const params = {subject:this.subject};
-    const people = query(this.db, PEOPLE);
-    const edges = query(this.db, EDGES);
-    const paths = query(this.db, KINSHIP_PATHS, params);
-    const evidence = query(this.db, CASE_EVIDENCE, params)[0];
+    const people = read(this.db, PEOPLE);
+    const edges = read(this.db, EDGES);
+    const paths = read(this.db, KINSHIP_PATHS, params);
+    const evidence = read(this.db, CASE_EVIDENCE, params)[0];
     const input = {subject:this.subject, people, edges, paths};
     const kinship = evaluateKinship(input);
-    const allowedBranches = query(this.db, "MATCH (c:DemoCase {id:'ramas-family'}) RETURN c.allowedBranches AS branches")[0]?.branches ?? null;
+    const allowedBranches = read(this.db, "MATCH (c:DemoCase {id:'ramas-family'}) RETURN c.allowedBranches AS branches")[0]?.branches ?? null;
     let scoped = kinship;
     if (allowedBranches !== null) {
       const allowed = new Set(allowedBranches);
@@ -401,8 +406,8 @@ export class FamilyRepository {
     }
     return {
       workspace:this.workspace, profile:this.subject, people, edges, relationships:kinship.candidates, allowedBranches,
-      observations:query(this.db, OBSERVATIONS), partners:query(this.db, PARTNERS), candidates, excluded,
-      notices:query(this.db, NOTICES, params), noticePreview:noticeOptions(evidence)[0].notice,
+      observations:read(this.db, OBSERVATIONS), partners:read(this.db, PARTNERS), candidates, excluded,
+      notices:read(this.db, NOTICES, params), noticePreview:noticeOptions(evidence)[0].notice,
       noticeOptions:noticeOptions(evidence), persistence:this.persistence,
       cascadeConditions:[...CASCADE_CONDITIONS.values()].map(rule => ({id:rule.triggeredBy, rule:rule.id, label:conditionLabel(rule.triggeredBy)})),
       filiation:edges.find(edge => edge.parent === 'tomas' && edge.child === 'ana')?.kind,
@@ -423,10 +428,33 @@ export class FamilyRepository {
 
   async toggleFiliation() {
     if (this.workspace !== 'demo') throw new Error('The example parent link belongs to Rosa’s tree.');
-    query(this.db, `
-      MATCH (:Person {id:'tomas'})-[e:PARENT_OF]->(:Person {id:'ana'})
-      SET e.kind = CASE e.kind WHEN 'biological' THEN 'adoptive' ELSE 'biological' END`);
+    query(this.db, TOGGLE_FILIATION);
     return this.refresh();
+  }
+
+  // A what-if without saving (Relate 1.6): switch Tomás and Ana's link inside an explicit
+  // transaction, read Rosa's notice scope and Ana's signals, then roll back.
+  previewFiliation() {
+    if (this.workspace !== 'demo') throw new Error('The example parent link belongs to Rosa’s tree.');
+    if (typeof this.db.begin !== 'function') throw new Error('This Relate build cannot preview a change without saving it.');
+    const look = () => {
+      const state = this.getState();
+      return {kind:state.filiation, eligible:state.candidates.some(person => person.id === 'ana'),
+        signals:this.getSignals('ana').signals.filter(item => item.verdict === 'signal').map(item => ({id:item.id, label:item.label}))};
+    };
+    const before = look();
+    let after;
+    this.db.begin();
+    try {
+      query(this.db, TOGGLE_FILIATION);
+      after = look();
+    } finally {
+      this.db.rollback();
+    }
+    const now = look();
+    return {before, after, rolledBack:now.kind === before.kind && now.signals.length === before.signals.length,
+      lost:before.signals.filter(item => !after.signals.some(next => next.id === item.id)),
+      gained:after.signals.filter(item => !before.signals.some(prev => prev.id === item.id))};
   }
 
   setNoticeStatus(ids, status, notice = null) {

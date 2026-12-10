@@ -74,7 +74,7 @@ The whole app is designed for people without medical training and for their fami
 
 ## Built with
 
-Relate WASM 1.4.0 (OPFS), the Relate CLI, Python binding and read-only MCP server, Cypher, JavaScript, three.js, GSAP, Web Crypto, FastAPI, SQLite, Vite, Playwright and NetworkX. Condition identifiers come from the Mondo Disease Ontology. Astra, Codex and Claude Code assisted with design, implementation, evaluation and documentation. The running app calls no language model and needs no API key.
+Relate WASM 1.6.0 (OPFS, transactions, read-only statements), the Relate CLI, Python binding and read-only MCP server, Cypher, JavaScript, three.js, GSAP, Web Crypto, FastAPI, SQLite, Vite, Playwright and NetworkX. Condition identifiers come from the Mondo Disease Ontology. Astra, Codex and Claude Code assisted with design, implementation, evaluation and documentation. The running app calls no language model and needs no API key.
 
 ## Scope
 

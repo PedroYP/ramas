@@ -346,7 +346,9 @@ export function renderCypher(kind, meta = {}, open = false) {
   const lines = query.trim().split('\n').filter(line => !/^\s*\/\//.test(line));
   const body = lines.map(line => `<span data-phase="${phaseOf(line)}">${e(line).replace(KEYWORDS, '<b class="kw">$1</b>') || ' '}</span>`).join('');
   const stats = [meta.params ? Object.entries(meta.params).map(([k, v]) => '$' + k + ' = ' + JSON.stringify(v)).join(', ') : '',
-    meta.rowCount != null ? meta.rowCount + ' rows' : '', meta.elapsedMs != null ? meta.elapsedMs.toFixed(1) + ' ms in the worker' : '']
+    meta.rowCount != null ? meta.rowCount + ' rows' : '', meta.elapsedMs != null ? meta.elapsedMs.toFixed(1) + ' ms in the worker' : '',
+    // Relate 1.6 classify: the planner's verdict on the statement, obtained without running it.
+    meta.plan?.queryType ? 'Relate classify: ' + (meta.plan.queryType === 'r' ? 'read-only plan' : 'writes (' + meta.plan.queryType + ')') : '']
     .filter(Boolean).join(' · ');
   return `<details class="query-panel" ${open ? 'open' : ''} data-query="${kind}" data-cypher-panel><summary><span>${icon('layers', 13)} See the Cypher · ${e(title)}</span><span class="query-meta">Relate WASM</span></summary>
     <pre class="cypher" aria-label="Cypher statement">${body}</pre>

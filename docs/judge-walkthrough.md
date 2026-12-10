@@ -24,7 +24,7 @@ Run the following from the repository root with the backend virtual environment 
 npm run inspect:family
 ```
 
-Query the rules and the signals directly with Relate CLI 1.4.0:
+Query the rules and the signals directly with Relate CLI 1.6.0:
 
 ```sh
 relate query --read-only --database stores/family-demo.rl "MATCH (r:Rule)-[:CITES]->(g:Guideline) RETURN r.id, r.tier, r.review, collect(g.title) AS sources"

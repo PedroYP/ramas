@@ -46,7 +46,7 @@ The public graph suppresses the count and derived zone when there are fewer than
 
 The `CLUSTERS` query in `backend/publication.py` traverses `(Sector)-[:USES]->(Place)` and identifies a shared place when at least two sectors have alerts. Both map states are queried from the same read-only store. The comparison excludes the Lookout–Central Market edge. The market cluster then disappears while Riverside, Lookout and Meadow still have counts of 20, 17 and 14. Hill's count is suppressed. The shared place identifies a hypothesis for investigation.
 
-The JSON directory includes the lock sentinels and WAL header needed for a native read-only open from a clean checkout. The files in `backend/empty-store/` were produced by Relate 1.4.0 with `relate query --database DIR --snapshot-format json "RETURN 1"`. The Python binding detects this codec when creating each release.
+The JSON directory includes the lock sentinels and WAL header needed for a native read-only open from a clean checkout. The files in `backend/empty-store/` were produced by Relate 1.6.0 with `relate query --database DIR --snapshot-format json "RETURN 1"`. The Python binding detects this codec when creating each release.
 
 ```sh
 relate query --read-only --database backend/stores/2026-W46_febrile "MATCH (s:Sector)-[:USES]->(p:Place) WHERE s.status='alert' WITH p, collect(s.name) AS sectors WHERE size(sectors) >= 2 RETURN p.name, sectors"

@@ -1,4 +1,3 @@
 # Native Relate read-only directory stores require these lock sentinels and WAL headers.
-!.cypherlite.*
+!.relate.*
 !*.log
-

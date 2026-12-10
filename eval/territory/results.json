@@ -1,6 +1,6 @@
 {
   "python": "3.12",
-  "relate_db": "1.4.0",
+  "relate_db": "1.6.0",
   "iquitos": {
     "sha256": "acfeef8432720647e28875db2e05b320c3eedc920253b6145547057f100451c2",
     "first_date": "2000-07-01",

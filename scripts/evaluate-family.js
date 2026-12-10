@@ -88,7 +88,7 @@ const pairQuery = KINSHIP_PATHS.replace('(subject:Person {id:$subject})', '(subj
   .replace('RETURN relative.id AS id', 'RETURN subject.id AS subject, relative.id AS id');
 const db = new RelateDb();
 const report = {
-  engine:'Relate WASM 1.4.0',
+  engine:'Relate WASM 1.6.0',
   oracle:'Independent named-role enumeration from documented biological parents',
   scope:'Synthetic four-generation pedigrees, 4-7 people per generation. Parents come from the prior generation. Topologies count distinct labeled edge sets. This measures software agreement for the demo policy, not clinical validity or population performance.',
   families:count, distinctTopologies:0, seedFrom:1, seedTo:count, orderedPairs:0,

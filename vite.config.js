@@ -1,4 +1,4 @@
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -19,9 +19,15 @@ function filesUnder(directory, prefix = '') {
 function localRuntime() {
   const source = join(root, 'node_modules/@relate/relate-wasm');
   const destination = join(root, 'public/relate');
-  mkdirSync(destination, { recursive: true });
   const files = ['relate.js', 'relate_bg.wasm', 'trap.js',
     ...filesUnder(join(source, 'snippets'), 'snippets/')];
+  // After an upgrade the glue imports a new snippets folder: drop files the package no
+  // longer ships, so an older runtime never reaches dist, the offline cache or the judge kit.
+  if (existsSync(destination)) {
+    const keep = new Set(files);
+    if (filesUnder(destination).some(name => !keep.has(name))) rmSync(destination, { recursive: true, force: true });
+  }
+  mkdirSync(destination, { recursive: true });
   for (const file of files) {
     const from = join(source, file), to = join(destination, file);
     if (existsSync(to) && readFileSync(to).equals(readFileSync(from))) continue;

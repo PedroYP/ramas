@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openTab } from './helpers.js';
 
 // People appear in the graph and in the side list; the tests act on the graph.
 const selector = (action, id) => (action === 'person' ? '.genealogy ' : '') + '[data-action="' + action + '"]' + (id ? '[data-id="' + id + '"]' : '');
@@ -185,4 +186,21 @@ test('both workspaces are usable on a narrow screen', async ({ page }) => {
   await page.goto('/#territory');
   await expect(page.locator(selector('comparison', 'removed'))).toBeVisible();
   expect(await fits()).toBe(true);
+});
+
+test('Relate 1.6: previewing the other parent link explains the change and saves nothing', async ({ page }) => {
+  await page.goto('/#family');
+  await expect(page.locator(selector('filiation', 'biological'))).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Preview the other link without saving' }).click();
+  const preview = page.locator('.filiation-preview');
+  await expect(preview).toContainText('If Tomás and Ana’s link were adoptive');
+  await expect(preview).toContainText('Ana would no longer qualify for Rosa’s notice.');
+  await expect(preview).toContainText('Family pattern of Lynch syndrome cancers (Amsterdam II)');
+  await expect(preview).toContainText('rolled it back');
+  // Still biological, before and after a reload: the preview wrote nothing.
+  await expect(page.locator(selector('filiation', 'biological'))).toHaveAttribute('aria-pressed', 'true');
+  await page.reload();
+  await expect(page.locator(selector('filiation', 'biological'))).toHaveAttribute('aria-pressed', 'true');
+  await openTab(page, 'Signals');
+  await expect(page.locator('.query-panel .query-meta').last()).toContainText('Relate classify: read-only plan');
 });

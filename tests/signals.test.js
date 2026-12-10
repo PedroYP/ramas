@@ -4,7 +4,7 @@ import test from 'node:test';
 import init, {RelateDb} from '@relate/relate-wasm';
 import {FamilyRepository} from '../src/family/repository.js';
 import {FamilyWorkspaces} from '../src/family/workspaces.js';
-import {query} from '../src/family/queries.js';
+import {query, read, transaction} from '../src/family/queries.js';
 import {SEED_QUERY} from '../src/family/seed.js';
 import {buildVisit, visitSignals} from '../src/care/summary.js';
 import {kinRings} from '../src/care/kin-rings.js';
@@ -396,4 +396,27 @@ test('the visit rings place relatives by degree, mark an uncertain sibling and k
   // Centred on Ana, her cousins' generation appears on a further ring.
   const ana = kinRings({state, patientId:'ana', kinship:repo.getKinship('ana'), entries:observationsFor(state)});
   assert.ok(ana.rings.some(item => item.key === 'further'));
+});
+
+test('Relate 1.6: a what-if runs inside a rolled-back transaction, reads refuse writes and a failed transaction leaves nothing', async t => {
+  const {repo, family} = await demo(t);
+  const preview = repo.previewFiliation();
+  assert.equal(preview.before.kind, 'biological');
+  assert.equal(preview.after.kind, 'adoptive');
+  assert.equal(preview.before.eligible, true);
+  assert.equal(preview.after.eligible, false);
+  assert.deepEqual(preview.lost.map(item => item.id).sort(), ['crc-fdr', 'hboc-fhs7', 'lynch-amsterdam-ii']);
+  assert.equal(preview.rolledBack, true);
+  // Nothing was saved: the stored link is still biological and Ana still qualifies.
+  assert.equal(repo.getState().filiation, 'biological');
+  assert.ok(repo.getState().candidates.some(person => person.id === 'ana'));
+  // A read-only statement is refused when it would write.
+  assert.throws(() => read(family, "CREATE (:Probe {id:'x'})"));
+  assert.equal(query(family, "MATCH (p:Probe) RETURN count(p) AS n")[0].n, 0);
+  // A transaction that fails half-way commits none of its statements.
+  assert.throws(() => transaction(family, () => {
+    query(family, "CREATE (:Probe {id:'first'})");
+    throw new Error('stop');
+  }), /stop/);
+  assert.equal(query(family, "MATCH (p:Probe) RETURN count(p) AS n")[0].n, 0);
 });

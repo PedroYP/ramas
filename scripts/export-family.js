@@ -20,7 +20,7 @@ function nativeQuery(args, statement) {
   const run = spawnSync(cli, ['query', '--database', candidate, '--json', ...args], {
     input: statement.trim() + ';\n', encoding: 'utf8', env: { ...process.env, DO_NOT_TRACK: '1' }
   });
-  if (run.error) throw new Error('Install the Relate CLI 1.4.0 or set RAMAS_RELATE_CLI.', { cause: run.error });
+  if (run.error) throw new Error('Install the Relate CLI 1.6.0 or set RAMAS_RELATE_CLI.', { cause: run.error });
   if (run.status !== 0) throw new Error(run.stderr || run.stdout || 'Relate CLI failed');
   return JSON.parse(run.stdout).data;
 }

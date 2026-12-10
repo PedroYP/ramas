@@ -559,3 +559,8 @@ abbr.term:hover, abbr.term:focus-visible {background:#2ef2d01f; outline:none; te
 .empty-mascot img {flex:none; width:88px; height:88px; object-fit:contain}
 .empty-mascot-img {width:96px; height:96px; object-fit:contain}
 @media (max-width:760px) {.home-mascot {width:76px; height:76px; top:4px}}
+.filiation-preview {margin-top:10px; padding:10px 12px; border-radius:12px; border:1px dashed var(--rule); background:#ffc4470d; font-size:13px}
+.filiation-preview b {color:#fff}
+.filiation-preview p {margin:6px 0 2px}
+.filiation-preview ul {margin:2px 0 6px; padding-left:18px}
+.filiation-preview small {display:flex; gap:6px; align-items:center; color:var(--dim)}
