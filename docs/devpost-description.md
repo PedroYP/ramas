@@ -71,6 +71,7 @@ The whole app is designed for people without medical training and for their fami
 - 1,000 synthetic pedigrees: Ramas and an independent NetworkX implementation agree on all 456,130 kinship classifications. An undirected three-hop walk adds 95,354 out-of-scope pairs (+77.2%).
 - Signal vignettes check every clinical rule, including threshold edges, unknown ages, second-degree exclusions and one change per layer.
 - The native file and WASM return identical paths, signal rows and own risk factor rows.
+- LLM alone versus LLM + Relate’s own MCP server, on 16 cross-layer questions answered by the engine: DeepSeek scores 11/16 alone (it puts Rosa’s partner on her notice list) and 15/16 through the MCP server. The runner works with any OpenAI-compatible or Anthropic endpoint.
 - 24.7 ms at the 95th percentile for the relationship query on a 200-person tree (Relate 1.6, this laptop).
 
 ## Built with

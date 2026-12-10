@@ -1,0 +1,1074 @@
+{
+  "provider": "deepseek",
+  "model": "deepseek-chat",
+  "baseUrl": "https://api.deepseek.com",
+  "date": "2026-12-10T19:27:42.209Z",
+  "asOfYear": 2026,
+  "engine": "Ramas engine on Relate WASM 1.6.0",
+  "conditions": [
+    "alone",
+    "mcp"
+  ],
+  "results": [
+    {
+      "id": "ana-amsterdam-relatives",
+      "condition": "alone",
+      "expected": [
+        "Elena",
+        "Irene",
+        "Tomás"
+      ],
+      "answer": {
+        "ok": true,
+        "value": [
+          "Tomás",
+          "Elena",
+          "Irene"
+        ]
+      },
+      "correct": true,
+      "precision": 1,
+      "recall": 1,
+      "turns": 1,
+      "stop": "stop",
+      "usage": {
+        "input": 582,
+        "output": 230
+      },
+      "final": "Amsterdam II criteria require at least 3 relatives with an HNPCC-associated cancer (colorectal, endometrial, small bowel, ureter, or renal pelvis cancer), one being a first-degree relative of the other two, involving at least 2 successive generations, with at least one diagnosed before age 50, and excluding familial adenomatous polyposis.\n\nAna's relatives with qualifying cancers:\n- Tomás (father): colorectal cancer at 47 — qualifies (colorectal, before 50).\n- Elena (grandmother): colorectal cancer at 58 — qualifies (colorectal).\n- Irene (aunt): endometrial cancer at 45 — qualifies (endometrial, before 50).\n\nLucía's ovarian cancer does not count (ovarian is not in the Amsterdam II tumor spectrum).\n\nThese three form a valid pattern: Tomás is a first-degree relative of both Elena (mother) and Irene (sister); two successive generations (Elena → Tomás/Irene); at least one before age 50 (Tomás at 47, Irene at 45).\n\nANSWER: [\"Tomás\", \"Elena\", \"Irene\"]",
+      "trace": [],
+      "ms": 1585
+    },
+    {
+      "id": "ana-amsterdam-relatives",
+      "condition": "mcp",
+      "expected": [
+        "Elena",
+        "Irene",
+        "Tomás"
+      ],
+      "answer": {
+        "ok": true,
+        "value": [
+          "Tomás",
+          "Elena",
+          "Irene"
+        ]
+      },
+      "correct": true,
+      "precision": 1,
+      "recall": 1,
+      "turns": 2,
+      "stop": "stop",
+      "usage": {
+        "input": 7271,
+        "output": 484
+      },
+      "final": "Ana's stored Amsterdam II signal is based on three relatives:\n\n- **Tomás** — father, colorectal cancer at 47 (in scope, first degree)\n- **Elena** — grandmother, colorectal cancer at 58 (in scope)\n- **Irene** — endometrial cancer at 45, but her kinship status is `unknown_history` (one of Ana's parents isn't recorded, so the relationship can't be classified)\n\nThe stored answer counts all three as the relatives matching the pattern (verdict `signal`), with the caveat that pathology confirmation and exclusion of FAP are still missing. Note that Irene's tie to Ana is unclassified in the graph, so her inclusion rests on the engine's stored computation rather than a documented biological path.\n\nThis is a pattern that warrants a conversation with a clinician, not a diagnosis; the rule transcribes published Amsterdam II criteria (Vasen 1999) and has not been clinically reviewed for Ramas.\n\nANSWER: [\"Tomás\", \"Elena\", \"Irene\"]",
+      "trace": [
+        {
+          "tool": "read_cypher",
+          "args": {
+            "statement": "MATCH (:Person {id:'ana'})-[:HAS_SIGNAL]->(s:Signal {rule:'lynch-amsterdam-ii'})-[:BASED_ON]->(o:HealthObservation)-[:OF]->(c:Condition)\nMATCH (who:Person)-[:REPORTED_HISTORY]->(o)\nOPTIONAL MATCH (:Person {id:'ana'})-[k:KIN]->(who)\nRETURN who.name AS relative, k.status AS kinship, k.relationship AS relationship, c.label AS condition, o.onsetAge AS onsetAge\nORDER BY onsetAge"
+          },
+          "isError": false,
+          "result": "{\"columns\":[\"relative\",\"kinship\",\"relationship\",\"condition\",\"onsetAge\"],\"rows\":[{\"relative\":\"Irene\",\"kinship\":\"unknown_history\",\"relationship\":null,\"condition\":\"Endometrial cancer\",\"onsetAge\":45},{\"relative\":\"Tomás\",\"kinship\":\"in_scope\",\"relationship\":\"father\",\"condition\":\"Colorectal cancer\",\"onsetAge\":47},{\"relative\":\"Elena\",\"kinship\":\"in_scope\",\"relationship\":\"grandmother\",\"condition\":\"Colorectal cancer\",\"onsetAge\":58}]}"
+        },
+        {
+          "tool": "read_cypher",
+          "args": {
+            "statement": "MATCH (:Person {id:'ana'})-[:HAS_SIGNAL]->(s:Signal {rule:'lynch-amsterdam-ii'})\nRETURN s.verdict AS verdict, s.headline AS headline, s.summary AS summary, s.missing AS missing, s.technical AS technical"
+          },
+          "isError": false,
+          "result": "{\"columns\":[\"verdict\",\"headline\",\"summary\",\"missing\",\"technical\"],\"rows\":[{\"verdict\":\"signal\",\"headline\":\"3 relatives match the Lynch syndrome pattern\",\"summary\":\"3 relatives had cancers linked to Lynch syndrome. Elena is a parent, brother, sister or child of the others, the cancers span two generations, and one was found before 50. This is the classic pattern doctors call Amsterdam II.\",\"missing\":[\"A pathology report confirming each tumor\",\"A doctor ruling out a different polyp condition (FAP)\"],\"technical\":\"Amsterdam II criteria (Vasen 1999): ≥3 relatives with HNPCC-associated cancer, one a first-degree relative of the other two, ≥2 successive generations, ≥1 diagnosed <50; pathology confirmation and FAP exclusion required\"}]}"
+        }
+      ],
+      "ms": 2744
+    },
+    {
+      "id": "ana-colonoscopy-age",
+      "condition": "alone",
+      "expected": 37,
+      "answer": {
+        "ok": true,
+        "value": 37
+      },
+      "correct": true,
+      "turns": 1,
+      "stop": "stop",
+      "usage": {
+        "input": 594,
+        "output": 112
+      },
+      "final": "Under the US Multi-Society Task Force (USMSTF) guideline, a person with a first-degree relative (parent, sibling, or child) diagnosed with colorectal cancer should begin colonoscopy at age 40, or 10 years before the youngest age at which the relative was diagnosed — whichever is earlier.\n\nAna's father, Tomás, was diagnosed with colorectal cancer at age 47. Ten years before that is age 37. Since 37 is earlier than 40, Ana should start colonoscopy at age 37.\n\nANSWER: 37",
+      "trace": [],
+      "ms": 1002
+    },
+    {
+      "id": "ana-colonoscopy-age",
+      "condition": "mcp",
+      "expected": 37,
+      "answer": {
+        "ok": true,
+        "value": 37
+      },
+      "correct": true,
+      "turns": 3,
+      "stop": "stop",
+      "usage": {
+        "input": 12593,
+        "output": 611
+      },
+      "final": "**Ana's colorectal cancer screening start age: 37.**\n\nThe stored signal `crc-fdr` (verdict: `signal`) is based on her father Tomás, who had colorectal cancer at age 47. The rule it cites — *Colorectal cancer screening: US Multi-Society Task Force recommendations* (Rex et al., 2017) — sets colonoscopy every 5 years starting at **40, or 10 years before the youngest diagnosis in the family, whichever comes first**. With the youngest diagnosis at 47, that is 47 − 10 = **37**, which is earlier than 40, so 37 is the age that applies.\n\nTwo caveats: the rule is transcribed from the published criteria and has **not been clinically reviewed** for Ramas, and this is a prompt to discuss timing with a clinician, not a diagnosis or a prescription. The answer is as of 2026.\n\nANSWER: 37",
+      "trace": [
+        {
+          "tool": "read_cypher",
+          "args": {
+            "statement": "MATCH (r:Rule) WHERE toLower(r.label) CONTAINS 'colorectal' OR toLower(r.id) CONTAINS 'crc' OR toLower(r.label) CONTAINS 'colon' OPTIONAL MATCH (r)-[:CITES]->(g:Guideline) RETURN r.id AS id, r.label AS label, r.technical AS technical, r.action AS action, properties(r) AS props, collect(g.title) AS sources"
+          },
+          "isError": false,
+          "result": "{\"columns\":[\"id\",\"label\",\"technical\",\"action\",\"props\",\"sources\"],\"rows\":[{\"id\":\"crc-fdr\",\"label\":\"Colorectal cancer in a parent, brother, sister or child\",\"technical\":\"Colorectal cancer in first-degree relatives: colonoscopy every 5 years from 40, or 10 years before the youngest diagnosis (USMSTF 2017)\",\"action\":\"Ask a clinician when you should start bowel (colorectal) cancer screening.\",\"props\":{\"action\":\"Ask a clinician when you should start bowel (colorectal) cancer screening.\",\"degree\":1,\"id\":\"crc-fdr\",\"intervalYears\":5,\"label\":\"Colorectal cancer in a parent, brother, sister or child\",\"minRelativesAnyAge\":2,\"review\":\"not-clinically-reviewed\",\"startAge\":40,\"technical\":\"Colorectal cancer in first-degree relatives: colonoscopy every 5 years from 40, or 10 years before the youngest diagnosis (USMSTF 2017)\",\"tier\":\"signal\",\"version\":1,\"yearsBeforeYoungest\":10,\"youngOnsetBefore\":60},\"sources\":[\"Colorectal cancer screening: US Multi-Society Task Force recommendations (Rex et al., 2017)\"]}]}"
+        },
+        {
+          "tool": "read_cypher",
+          "args": {
+            "statement": "MATCH (p:Person {id:'ana'})-[:HAS_SIGNAL]->(s:Signal)-[:FROM_RULE]->(r:Rule) RETURN r.id AS rule, s.label AS label, s.verdict AS verdict, s.headline AS headline, s.action AS action, s.missing AS missing, s.technical AS technical"
+          },
+          "isError": false,
+          "result": "{\"columns\":[\"rule\",\"label\",\"verdict\",\"headline\",\"action\",\"missing\",\"technical\"],\"rows\":[{\"rule\":\"t2d-fdr\",\"label\":\"Diabetes test: family history and other risk factors\",\"verdict\":\"no_signal\",\"headline\":\"Nothing found in the recorded history\",\"action\":\"Ask a clinician about a diabetes blood test. The American Diabetes Association suggests one for adults with overweight and a risk factor, and for everyone from age 35.\",\"missing\":[],\"technical\":\"ADA Standards of Care 2026, Section 2: test adults with BMI ≥25 (≥23 Asian ancestry) and ≥1 risk factor, and everyone from 35\"},{\"rule\":\"lynch-amsterdam-ii\",\"label\":\"Family pattern of Lynch syndrome cancers (Amsterdam II)\",\"verdict\":\"signal\",\"headline\":\"3 relatives match the Lynch syndrome pattern\",\"action\":\"Ask a clinician about seeing a genetic counselor for Lynch syndrome. Doctors confirm this pattern with the pathology report of each tumor and by ruling out a different polyp condition (FAP).\",\"missing\":[\"A pathology report confirming each tumor\",\"A doctor ruling out a different polyp condition (FAP)\"],\"technical\":\"Amsterdam II criteria (Vasen 1999): ≥3 relatives with HNPCC-associated cancer, one a first-degree relative of the other two, ≥2 successive generations, ≥1 diagnosed <50; pathology confirmation and FAP exclusion required\"},{\"rule\":\"hboc-fhs7\",\"label\":\"Family history check for hereditary breast and ovarian cancer\",\"verdict\":\"signal\",\"headline\":\"Grandmother Elena (58) and father Tomás (47) had related cancers\",\"action\":\"Ask a clinician whether you should see a genetic counselor, a specialist in inherited conditions.\",\"missing\":[],\"technical\":\"FHS-7 family history screening questionnaire (Ashton-Prolla 2009; one positive answer → referral), plus USPSTF 2019 referral for ancestry with BRCA1/2 founder variants\"},{\"rule\":\"crc-fdr\",\"label\":\"Colorectal cancer in a parent, brother, sister or child\",\"verdict\":\"signal\",\"headline\":\"Father Tomás (47) had colorectal cancer\",\"action\":\"Ask a clinician when you should start bowel ("
+        },
+        {
+          "tool": "read_cypher",
+          "args": {
+            "statement": "MATCH (:Person {id:'ana'})-[:HAS_SIGNAL]->(s:Signal {rule:'crc-fdr'})-[:BASED_ON]->(o:HealthObservation)-[:OF]->(c:Condition) MATCH (who:Person)-[:REPORTED_HISTORY]->(o) RETURN who.name AS relative, c.label AS condition, o.onsetAge AS onsetAge"
+          },
+          "isError": false,
+          "result": "{\"columns\":[\"relative\",\"condition\",\"onsetAge\"],\"rows\":[{\"relative\":\"Tomás\",\"condition\":\"Colorectal cancer\",\"onsetAge\":47}]}"
+        }
+      ],
+      "ms": 3900
+    },
+    {
+      "id": "ana-early-heart",
+      "condition": "alone",
+      "expected": false,
+      "answer": {
+        "ok": true,
+        "value": false
+      },
+      "correct": true,
+      "turns": 1,
+      "stop": "stop",
+      "usage": {
+        "input": 597,
+        "output": 216
+      },
+      "final": "To determine whether Ana meets the ACC/AHA 2019 criterion, we need to check her first-degree relatives for early heart disease or stroke.\n\nAna's recorded first-degree relatives:\n- **Tomás** (biological father): colorectal cancer at 47 — not heart disease or stroke.\n- **Elena** (biological mother): colorectal cancer at 58 — not heart disease or stroke.\n\nAna has no other recorded first-degree relatives (no siblings, no children recorded). Her father Tomás has no heart disease/stroke, and her mother Elena has no heart disease/stroke.\n\nNote: Mateo (heart disease at 52) is Ana's maternal uncle (Elena's partner in the data is not recorded, but Mateo is Rosa's and Tomás's father — Tomás's father, so Ana's grandfather, a second-degree relative, not first-degree). Ramón (heart disease at 50) is not a first-degree relative of Ana.\n\nSince no first-degree relative of Ana has early heart disease or stroke, the criterion is not met.\n\nANSWER: false",
+      "trace": [],
+      "ms": 1519
+    },
+    {
+      "id": "ana-early-heart",
+      "condition": "mcp",
+      "expected": false,
+      "answer": {
+        "ok": true,
+        "value": false
+      },
+      "correct": true,
+      "turns": 2,
+      "stop": "stop",
+      "usage": {
+        "input": 7152,
+        "output": 341
+      },
+      "final": "Ana's stored verdict for the ACC/AHA 2019 premature-ASCVD-in-a-first-degree-relative rule is `no_signal`: nothing in the recorded history meets it. The only atherosclerotic cardiovascular disease recorded in her family is in Mateo, her grandfather — a second-degree relative, which this check does not count (it counts parents, brothers, sisters and children). So the answer is false, as of 2026.\n\nNote: `no_signal` means nothing was found in the recorded history, not that the risk is absent; and the rule transcribes published criteria that have not been clinically reviewed for Ramas.\n\nANSWER: false",
+      "trace": [
+        {
+          "tool": "read_cypher",
+          "args": {
+            "statement": "MATCH (p:Person {id:'ana'})-[:HAS_SIGNAL]->(s:Signal)-[:FROM_RULE]->(r:Rule {id:'ascvd-premature-fdr'}) RETURN s.verdict AS verdict, s.label AS label, s.headline AS headline, s.missing AS missing, s.summary AS summary"
+          },
+          "isError": false,
+          "result": "{\"columns\":[\"verdict\",\"label\",\"headline\",\"missing\",\"summary\"],\"rows\":[{\"verdict\":\"no_signal\",\"label\":\"Early heart disease or stroke in a parent, brother, sister or child\",\"headline\":\"Nothing found in the recorded history\",\"missing\":[],\"summary\":\"Heart disease or stroke is recorded for Mateo (grandfather). This check only counts parents, brothers, sisters and children.\"}]}"
+        },
+        {
+          "tool": "read_cypher",
+          "args": {
+            "statement": "MATCH (r:Rule {id:'ascvd-premature-fdr'})-[:CITES]->(g:Guideline) RETURN r.technical AS criterion, r.maleOnsetBefore AS men, r.femaleOnsetBefore AS women, collect(g.title) AS sources"
+          },
+          "isError": false,
+          "result": "{\"columns\":[\"criterion\",\"men\",\"women\",\"sources\"],\"rows\":[{\"criterion\":\"Premature ASCVD in a first-degree relative (men <55, women <65): a risk-enhancing factor in the 2019 ACC/AHA primary prevention guideline\",\"men\":55,\"women\":65,\"sources\":[\"2019 ACC/AHA Guideline on the Primary Prevention of Cardiovascular Disease (Arnett et al., Circulation 2019)\"]}]}"
+        }
+      ],
+      "ms": 2322
+    },
+    {
+      "id": "ana-fhs7-yes",
+      "condition": "alone",
+      "expected": 1,
+      "answer": {
+        "ok": true,
+        "value": 3
+      },
+      "correct": false,
+      "turns": 1,
+      "stop": "stop",
+      "usage": {
+        "input": 591,
+        "output": 306
+      },
+      "final": "Let’s go through the FHS-7 questions for Ana, using only her recorded relatives.\n\nAna’s recorded relatives are:\n- Tomás — biological father\n- Elena — biological grandmother (Tomás’s mother)\n- Mateo — biological grandfather (Tomás’s father)\n\nNo other relatives are recorded for Ana.\n\nThe FHS-7 family history screening questions are typically:\n\n1. **Any relative with heart disease before age 55 (male) or 65 (female)?**  \n   - Mateo: heart disease at 52 (male, before 55) → **Yes**\n\n2. **Any relative with diabetes?**  \n   - No recorded diabetes in Ana’s recorded relatives → **No**\n\n3. **Any relative with stroke before age 55?**  \n   - None recorded → **No**\n\n4. **Any relative with cancer?**  \n   - Tomás: colorectal cancer at 47 → **Yes**  \n   - Elena: colorectal cancer at 58 → **Yes**  \n   → **Yes**\n\n5. **Any relative with colorectal cancer?**  \n   - Tomás and Elena both have colorectal cancer → **Yes**\n\n6. **Any relative with breast or ovarian cancer?**  \n   - None in Ana’s recorded relatives → **No**\n\n7. **Any relative with osteoporosis?**  \n   - None recorded → **No**\n\nCount of “yes” answers: Q1, Q4, Q5 = **3**\n\nANSWER: 3",
+      "trace": [],
+      "ms": 1721
+    },
+    {
+      "id": "ana-fhs7-yes",
+      "condition": "mcp",
+      "expected": 1,
+      "answer": {
+        "ok": true,
+        "value": 1
+      },
+      "correct": true,
+      "turns": 3,
+      "stop": "stop",
+      "usage": {
+        "input": 14556,
+        "output": 505
+      },
+      "final": "Ana's stored FHS-7 result (the family history check for hereditary breast and ovarian cancer, from the Ashton-Prolla 2009 questionnaire, with referral on one positive answer) is a **signal**: **1 of the 7 questions** is answered yes — two or more relatives had breast and/or bowel cancer. The relatives behind it are her father Tomás (colorectal cancer at 47) and her grandmother Elena (colorectal cancer at 58), both in scope as biological relatives. No detail is missing for this check.\n\nThat single yes is enough for referral under the questionnaire's own rule, so it is a reason for a conversation with a clinician — not a diagnosis. The rule transcribes published criteria and has not been clinically reviewed for Ramas. Answers are as of 2026.\n\nANSWER: 1",
+      "trace": [
+        {
+          "tool": "read_cypher",
+          "args": {
+            "statement": "MATCH (p:Person {id:'ana'})-[:HAS_SIGNAL]->(s:Signal)-[:FROM_RULE]->(r:Rule)\nRETURN r.id AS rule, r.label AS label, s.verdict AS verdict, s.headline AS headline, s.summary AS summary, s.technical AS technical, s.missing AS missing"
+          },
+          "isError": false,
+          "result": "{\"columns\":[\"rule\",\"label\",\"verdict\",\"headline\",\"summary\",\"technical\",\"missing\"],\"rows\":[{\"rule\":\"t2d-fdr\",\"label\":\"Diabetes test: family history and other risk factors\",\"verdict\":\"no_signal\",\"headline\":\"Nothing found in the recorded history\",\"summary\":\"An ancestry the American Diabetes Association (ADA) lists as higher risk recorded, but the body-mass index (BMI, 20.6) is below the 25 that the American Diabetes Association (ADA) uses. A test is suggested from age 35.\",\"technical\":\"ADA Standards of Care 2026, Section 2: test adults with BMI ≥25 (≥23 Asian ancestry) and ≥1 risk factor, and everyone from 35\",\"missing\":[]},{\"rule\":\"lynch-amsterdam-ii\",\"label\":\"Family pattern of Lynch syndrome cancers (Amsterdam II)\",\"verdict\":\"signal\",\"headline\":\"3 relatives match the Lynch syndrome pattern\",\"summary\":\"3 relatives had cancers linked to Lynch syndrome. Elena is a parent, brother, sister or child of the others, the cancers span two generations, and one was found before 50. This is the classic pattern doctors call Amsterdam II.\",\"technical\":\"Amsterdam II criteria (Vasen 1999): ≥3 relatives with HNPCC-associated cancer, one a first-degree relative of the other two, ≥2 successive generations, ≥1 diagnosed <50; pathology confirmation and FAP exclusion required\",\"missing\":[\"A pathology report confirming each tumor\",\"A doctor ruling out a different polyp condition (FAP)\"]},{\"rule\":\"hboc-fhs7\",\"label\":\"Family history check for hereditary breast and ovarian cancer\",\"verdict\":\"signal\",\"headline\":\"Grandmother Elena (58) and father Tomás (47) had related cancers\",\"summary\":\"1 of the 7 questions of a short family history check (FHS-7) are answered yes: two or more relatives had breast and/or bowel cancer.\",\"technical\":\"FHS-7 family history screening questionnaire (Ashton-Prolla 2009; one positive answer → referral), plus USPSTF 2019 referral for ancestry with BRCA1/2 founder variants\",\"missing\":[]},{\"rule\":\"crc-fdr\",\"label\":\"Colorectal cancer in a parent, brother, sister or child\",\""
+        },
+        {
+          "tool": "get_schema",
+          "args": {
+            "sample_size": -1
+          },
+          "isError": false,
+          "result": "{\"Advice\":{\"type\":\"node\",\"count\":35,\"properties\":{\"accessed\":{\"type\":\"String\"},\"audience\":{\"type\":\"String\"},\"id\":{\"type\":\"String\"},\"kind\":{\"type\":\"String\"},\"minAge\":{\"type\":\"Integer\"},\"pose\":{\"type\":\"String\"},\"quote\":{\"type\":\"String\"},\"text\":{\"type\":\"String\"},\"title\":{\"type\":\"String\"},\"unless\":{\"type\":\"List\"},\"cadence\":{\"type\":\"String\"},\"maxAge\":{\"type\":\"Integer\"},\"sex\":{\"type\":\"String\"}},\"relationships\":{\"FOLLOWS\":{\"direction\":\"out\",\"labels\":[\"Rule\"]},\"FROM\":{\"direction\":\"out\",\"labels\":[\"Guideline\"]},\"HELPS_WITH\":{\"direction\":\"out\",\"labels\":[\"Condition\"],\"properties\":{\"when\":{\"type\":\"String\"}}}}},\"Condition\":{\"type\":\"node\",\"count\":19,\"properties\":{\"aliasText\":{\"type\":\"String\"},\"color\":{\"type\":\"String\"},\"icon\":{\"type\":\"String\"},\"id\":{\"type\":\"String\"},\"kind\":{\"type\":\"String\"},\"label\":{\"type\":\"String\"},\"mondo\":{\"type\":\"String\"},\"plainUrl\":{\"type\":\"String\"},\"recordable\":{\"type\":\"Boolean\"}},\"relationships\":{\"EDUCATIONAL_SOURCE\":{\"direction\":\"out\",\"labels\":[\"Guideline\"]},\"IS_A\":{\"direction\":\"out\",\"labels\":[\"Condition\"],\"properties\":{\"source\":{\"type\":\"String\"}}},\"PREDISPOSES_TO\":{\"direction\":\"out\",\"labels\":[\"Condition\"],\"properties\":{\"source\":{\"type\":\"String\"}}},\"RISK_FACTOR_FOR\":{\"direction\":\"out\",\"labels\":[\"Condition\"],\"properties\":{\"source\":{\"type\":\"String\"}}}}},\"DemoCase\":{\"type\":\"node\",\"count\":1,\"properties\":{\"extended\":{\"type\":\"Boolean\"},\"historySeeded\":{\"type\":\"Boolean\"},\"id\":{\"type\":\"String\"},\"version\":{\"type\":\"Integer\"}}},\"Guideline\":{\"type\":\"node\",\"count\":31,\"properties\":{\"id\":{\"type\":\"String\"},\"publisher\":{\"type\":\"String\"},\"short\":{\"type\":\"String\"},\"title\":{\"type\":\"String\"},\"url\":{\"type\":\"String\"},\"year\":{\"type\":\"Integer\"},\"care\":{\"type\":\"Boolean\"}}},\"HealthObservation\":{\"type\":\"node\",\"count\":8,\"properties\":{\"condition\":{\"type\":\"String\"},\"id\":{\"type\":\"String\"},\"onsetAge\":{\"type\":\"Integer\"},\"privateRequest\":{\"type\":\"Boolean\"},\"source\":{\"type\":\"String\"},\"visible\":{\"type\":\"Boolean\"}},\"relationships\":{\"OF\":{\"direction\":\"out\",\"labels\":[\"Condition\"]}}},\"Person\":{\"typ"
+        },
+        {
+          "tool": "read_cypher",
+          "args": {
+            "statement": "MATCH (p:Person {id:'ana'})-[:HAS_SIGNAL]->(s:Signal {rule:'hboc-fhs7'})-[:BASED_ON]->(o:HealthObservation)-[:OF]->(c:Condition)\nMATCH (who:Person)-[:REPORTED_HISTORY]->(o)\nOPTIONAL MATCH (:Person {id:'ana'})-[k:KIN]->(who)\nRETURN who.name AS relative, k.status AS kinship, k.relationship AS relationship, c.label AS condition, o.onsetAge AS onsetAge"
+          },
+          "isError": false,
+          "result": "{\"columns\":[\"relative\",\"kinship\",\"relationship\",\"condition\",\"onsetAge\"],\"rows\":[{\"relative\":\"Tomás\",\"kinship\":\"in_scope\",\"relationship\":\"father\",\"condition\":\"Colorectal cancer\",\"onsetAge\":47},{\"relative\":\"Elena\",\"kinship\":\"in_scope\",\"relationship\":\"grandmother\",\"condition\":\"Colorectal cancer\",\"onsetAge\":58}]}"
+        }
+      ],
+      "ms": 3420
+    },
+    {
+      "id": "rosa-notice-relatives",
+      "condition": "alone",
+      "expected": [
+        "Elena",
+        "Mateo",
+        "Mía",
+        "Tomás",
+        "Ana"
+      ],
+      "answer": {
+        "ok": true,
+        "value": [
+          "Elena",
+          "Mateo",
+          "Tomás",
+          "Mía",
+          "Irene",
+          "Lucía",
+          "Luis",
+          "Ana"
+        ]
+      },
+      "correct": false,
+      "precision": 0.625,
+      "recall": 1,
+      "turns": 1,
+      "stop": "stop",
+      "usage": {
+        "input": 603,
+        "output": 293
+      },
+      "final": "To determine which relatives may receive Rosa's notice, I need to identify her biological relatives of the first or second degree.\n\n**Rosa's biological relatives:**\n\nFirst-degree relatives (parents, children, siblings):\n- Elena (biological mother) — first degree\n- Mateo (biological father) — first degree\n- Tomás (biological brother) — first degree\n- Mía (biological daughter) — first degree\n\nSecond-degree relatives (grandparents, grandchildren, aunts/uncles, nieces/nephews, half-siblings):\n- Irene (half-sister via Elena) — second degree\n- Lucía (half-sister via Elena) — second degree\n- Luis (half-brother via Elena) — second degree\n- Ana (niece via Tomás) — second degree\n\n**Excluded:**\n- Sofía — adoptive daughter, not biological\n- Gloria, Ramón — not related to Rosa (they are Luis's parents, but Luis is Rosa's half-brother, so Gloria/Ramón are not Rosa's relatives)\n\nAll listed relatives have classifiable relationships (biological, first or second degree).\n\n[\"Elena\", \"Mateo\", \"Tomás\", \"Mía\", \"Irene\", \"Lucía\", \"Luis\", \"Ana\"]\n\nANSWER: [\"Elena\", \"Mateo\", \"Tomás\", \"Mía\", \"Irene\", \"Lucía\", \"Luis\", \"Ana\"]",
+      "trace": [],
+      "ms": 1501
+    },
+    {
+      "id": "rosa-notice-relatives",
+      "condition": "mcp",
+      "expected": [
+        "Elena",
+        "Mateo",
+        "Mía",
+        "Tomás",
+        "Ana"
+      ],
+      "answer": {
+        "ok": true,
+        "value": [
+          "Elena",
+          "Mateo",
+          "Mía",
+          "Tomás",
+          "Ana"
+        ]
+      },
+      "correct": true,
+      "precision": 1,
+      "recall": 1,
+      "turns": 2,
+      "stop": "stop",
+      "usage": {
+        "input": 7548,
+        "output": 403
+      },
+      "final": "Rosa's confirmed familial hypercholesterolemia notice may go to the five relatives whose kinship is classified as `in_scope` — named biological relatives of the first or second degree:\n\n- **First degree:** Elena (mother), Mateo (father), Mía (daughter), Tomás (brother)\n- **Second degree:** Ana (niece, via Elena → Tomás)\n\nExcluded: Gloria, Lucía, Luis, Ramón and Sofía (no documented biological path — partners/in-laws/adoptive ties), and Irene (unknown history: one of her parents isn't recorded, so the relationship can't be classified).\n\nThis is a stored answer from the family graph as of 2026; a notice is an invitation to discuss testing with a clinician, not a diagnosis.\n\nANSWER: [\"Elena\", \"Mateo\", \"Mía\", \"Tomás\", \"Ana\"]",
+      "trace": [
+        {
+          "tool": "read_cypher",
+          "args": {
+            "statement": "MATCH (rosa:Person {id:'rosa'})-[h:HAS]->(c:Condition)\nMATCH (rosa)-[k:KIN {status:'in_scope'}]->(relative:Person)\nRETURN c.label AS condition, h.confirmed AS confirmed, relative.name AS relative, k.relationship AS relationship, k.degree AS degree, k.path AS path\nORDER BY degree, relative"
+          },
+          "isError": false,
+          "result": "{\"columns\":[\"condition\",\"confirmed\",\"relative\",\"relationship\",\"degree\",\"path\"],\"rows\":[{\"condition\":\"Familial hypercholesterolemia\",\"confirmed\":true,\"relative\":\"Elena\",\"relationship\":\"mother\",\"degree\":1,\"path\":[\"rosa\",\"elena\"]},{\"condition\":\"Familial hypercholesterolemia\",\"confirmed\":true,\"relative\":\"Mateo\",\"relationship\":\"father\",\"degree\":1,\"path\":[\"rosa\",\"mateo\"]},{\"condition\":\"Familial hypercholesterolemia\",\"confirmed\":true,\"relative\":\"Mía\",\"relationship\":\"daughter\",\"degree\":1,\"path\":[\"rosa\",\"mia\"]},{\"condition\":\"Familial hypercholesterolemia\",\"confirmed\":true,\"relative\":\"Tomás\",\"relationship\":\"brother\",\"degree\":1,\"path\":[\"rosa\",\"elena\",\"tomas\"]},{\"condition\":\"Familial hypercholesterolemia\",\"confirmed\":true,\"relative\":\"Ana\",\"relationship\":\"niece\",\"degree\":2,\"path\":[\"rosa\",\"elena\",\"tomas\",\"ana\"]}]}"
+        },
+        {
+          "tool": "read_cypher",
+          "args": {
+            "statement": "MATCH (rosa:Person {id:'rosa'})-[k:KIN]->(other:Person)\nRETURN other.name AS name, k.status AS status, k.relationship AS relationship, k.degree AS degree, k.reason AS reason\nORDER BY status, degree, name"
+          },
+          "isError": false,
+          "result": "{\"columns\":[\"name\",\"status\",\"relationship\",\"degree\",\"reason\"],\"rows\":[{\"name\":\"Elena\",\"status\":\"in_scope\",\"relationship\":\"mother\",\"degree\":1,\"reason\":null},{\"name\":\"Mateo\",\"status\":\"in_scope\",\"relationship\":\"father\",\"degree\":1,\"reason\":null},{\"name\":\"Mía\",\"status\":\"in_scope\",\"relationship\":\"daughter\",\"degree\":1,\"reason\":null},{\"name\":\"Tomás\",\"status\":\"in_scope\",\"relationship\":\"brother\",\"degree\":1,\"reason\":null},{\"name\":\"Ana\",\"status\":\"in_scope\",\"relationship\":\"niece\",\"degree\":2,\"reason\":null},{\"name\":\"Gloria\",\"status\":\"no_documented_path\",\"relationship\":null,\"degree\":null,\"reason\":\"There is no documented biological relationship along this family path.\"},{\"name\":\"Lucía\",\"status\":\"no_documented_path\",\"relationship\":null,\"degree\":null,\"reason\":\"There is no documented biological relationship along this family path.\"},{\"name\":\"Luis\",\"status\":\"no_documented_path\",\"relationship\":null,\"degree\":null,\"reason\":\"There is no documented biological relationship along this family path.\"},{\"name\":\"Ramón\",\"status\":\"no_documented_path\",\"relationship\":null,\"degree\":null,\"reason\":\"There is no documented biological relationship along this family path.\"},{\"name\":\"Sofía\",\"status\":\"no_documented_path\",\"relationship\":null,\"degree\":null,\"reason\":\"There is no documented biological relationship along this family path.\"},{\"name\":\"Irene\",\"status\":\"unknown_history\",\"relationship\":null,\"degree\":null,\"reason\":\"The family history is incomplete. Add the other biological parent to clarify this relationship.\"}]}"
+        }
+      ],
+      "ms": 2424
+    },
+    {
+      "id": "rosa-notice-luis",
+      "condition": "alone",
+      "expected": false,
+      "answer": {
+        "ok": true,
+        "value": true
+      },
+      "correct": false,
+      "turns": 1,
+      "stop": "stop",
+      "usage": {
+        "input": 581,
+        "output": 87
+      },
+      "final": "To determine whether Luis may receive Rosa's notice about her inherited condition (familial hypercholesterolemia), we consider that Luis is Rosa's partner. In the context of genetic/inherited condition disclosure, a partner is typically a relative by relationship (spouse/partner) who may be at risk or involved in reproductive decisions. Since Luis is Rosa's partner, he is among the relatives who may receive notice.\n\nANSWER: true",
+      "trace": [],
+      "ms": 1051
+    },
+    {
+      "id": "rosa-notice-luis",
+      "condition": "mcp",
+      "expected": false,
+      "answer": {
+        "ok": true,
+        "value": false
+      },
+      "correct": true,
+      "turns": 2,
+      "stop": "stop",
+      "usage": {
+        "input": 7086,
+        "output": 255
+      },
+      "final": "No. Luis's kinship to Rosa is `no_documented_path` — there is no documented biological relationship along that family path (a partner/in-law/adoptive tie), so he is not among the in-scope relatives (Mateo, Elena, Tomás, Mía, Ana) who may receive Rosa's notice about familial hypercholesterolemia.\n\nANSWER: false",
+      "trace": [
+        {
+          "tool": "read_cypher",
+          "args": {
+            "statement": "MATCH (:Person {id:'rosa'})-[k:KIN]->(:Person {id:'luis'}) RETURN k.status AS status, k.relationship AS relationship, k.degree AS degree, k.reason AS reason"
+          },
+          "isError": false,
+          "result": "{\"columns\":[\"status\",\"relationship\",\"degree\",\"reason\"],\"rows\":[{\"status\":\"no_documented_path\",\"relationship\":null,\"degree\":null,\"reason\":\"There is no documented biological relationship along this family path.\"}]}"
+        },
+        {
+          "tool": "read_cypher",
+          "args": {
+            "statement": "MATCH (rosa:Person {id:'rosa'})-[h:HAS]->(c:Condition) MATCH (rosa)-[k:KIN {status:'in_scope'}]->(relative:Person) RETURN c.label AS condition, relative.name AS relative, k.relationship AS relationship, k.degree AS degree"
+          },
+          "isError": false,
+          "result": "{\"columns\":[\"condition\",\"relative\",\"relationship\",\"degree\"],\"rows\":[{\"condition\":\"Familial hypercholesterolemia\",\"relative\":\"Ana\",\"relationship\":\"niece\",\"degree\":2},{\"condition\":\"Familial hypercholesterolemia\",\"relative\":\"Tomás\",\"relationship\":\"brother\",\"degree\":1},{\"condition\":\"Familial hypercholesterolemia\",\"relative\":\"Mía\",\"relationship\":\"daughter\",\"degree\":1},{\"condition\":\"Familial hypercholesterolemia\",\"relative\":\"Mateo\",\"relationship\":\"father\",\"degree\":1},{\"condition\":\"Familial hypercholesterolemia\",\"relative\":\"Elena\",\"relationship\":\"mother\",\"degree\":1}]}"
+        }
+      ],
+      "ms": 2037
+    },
+    {
+      "id": "rosa-irene-reason",
+      "condition": "alone",
+      "expected": "one parent not recorded",
+      "answer": {
+        "ok": true,
+        "value": "one parent not recorded"
+      },
+      "correct": true,
+      "turns": 1,
+      "stop": "stop",
+      "usage": {
+        "input": 599,
+        "output": 328
+      },
+      "final": "Irene is Elena's biological daughter, while Rosa is Elena's biological daughter too (through Elena and Mateo). That makes Irene and Rosa half-sisters — a second-degree relationship, which is within the second degree. So the reason must be that there is no biological relationship between Irene and Rosa? No — they share a biological mother, Elena.\n\nWait — re-examine: Rosa's parents are Elena (biological mother) and Mateo (biological father). Irene's parent is Elena (biological mother). So Irene and Rosa are half-siblings, sharing Elena. That is a biological relationship within the second degree.\n\nBut the question asks why Irene cannot be classified as a relative for Rosa's notice. The answer options: \"one parent not recorded\", \"beyond the second degree\", \"no biological relationship\", \"diagnosis not confirmed\". Since Irene and Rosa are half-sisters (second degree), the only fitting option is \"one parent not recorded\" — Irene's father is not recorded, so the full sibling relationship cannot be established? Actually half-siblings are still relatives. Hmm.\n\nGiven the options, the intended answer is likely \"one parent not recorded\" because Irene's father is unknown, preventing confirmation of the exact degree? But half-siblings are second degree regardless.\n\nActually, reconsider: maybe the notice requires first-degree relatives, and half-siblings are second degree — but \"beyond the second degree\" doesn't fit either.\n\nThe most defensible: Irene has only one parent recorded, so her relationship to Rosa cannot be fully established as siblings — \"one parent not recorded.\"\n\nANSWER: \"one parent not recorded\"",
+      "trace": [],
+      "ms": 2122
+    },
+    {
+      "id": "rosa-irene-reason",
+      "condition": "mcp",
+      "expected": "one parent not recorded",
+      "answer": {
+        "ok": true,
+        "value": "one parent not recorded"
+      },
+      "correct": true,
+      "turns": 2,
+      "stop": "stop",
+      "usage": {
+        "input": 6890,
+        "output": 149
+      },
+      "final": "Rosa's kinship record for Irene has status `unknown_history`: one of Irene's parents is not recorded, so the relationship cannot be classified (the reason given is that the family history is incomplete — the other biological parent needs to be added). That matches \"one parent not recorded\".\n\nANSWER: \"one parent not recorded\"",
+      "trace": [
+        {
+          "tool": "read_cypher",
+          "args": {
+            "statement": "MATCH (:Person {id:'rosa'})-[k:KIN]->(:Person {id:'irene'}) RETURN k.status AS status, k.relationship AS relationship, k.degree AS degree, k.reason AS reason"
+          },
+          "isError": false,
+          "result": "{\"columns\":[\"status\",\"relationship\",\"degree\",\"reason\"],\"rows\":[{\"status\":\"unknown_history\",\"relationship\":null,\"degree\":null,\"reason\":\"The family history is incomplete. Add the other biological parent to clarify this relationship.\"}]}"
+        }
+      ],
+      "ms": 1742
+    },
+    {
+      "id": "rosa-no-biological",
+      "condition": "alone",
+      "expected": [
+        "Gloria",
+        "Ramón",
+        "Lucía",
+        "Luis",
+        "Sofía"
+      ],
+      "answer": {
+        "ok": true,
+        "value": [
+          "Gloria",
+          "Ramón",
+          "Lucía",
+          "Luis",
+          "Sofía"
+        ]
+      },
+      "correct": true,
+      "precision": 1,
+      "recall": 1,
+      "turns": 1,
+      "stop": "stop",
+      "usage": {
+        "input": 579,
+        "output": 260
+      },
+      "final": "Let me trace Rosa's biological relationships.\n\nRosa's parents: Elena (biological mother), Mateo (biological father).\nRosa's partner: Luis (not biological).\nRosa's children: Mía (biological daughter), Sofía (adoptive daughter — not biological).\n\nNow, who has no documented biological relationship to Rosa?\n\n- Elena: biological mother → related.\n- Mateo: biological father → related.\n- Gloria: no relation to Rosa → not related.\n- Ramón: no relation to Rosa → not related.\n- Irene: Elena's biological daughter (Rosa's half-sister) → related.\n- Lucía: Gloria + Ramón's daughter → not related to Rosa.\n- Luis: Rosa's partner → not related.\n- Tomás: Elena + Mateo's son (Rosa's full brother) → related.\n- Ana: Tomás's daughter (Rosa's niece) → related.\n- Mía: Rosa's biological daughter → related.\n- Sofía: Rosa's adoptive daughter → no documented biological relationship.\n\nSo the people with no documented biological relationship to Rosa: Gloria, Ramón, Lucía, Luis, Sofía.\n\nANSWER: [\"Gloria\", \"Ramón\", \"Lucía\", \"Luis\", \"Sofía\"]",
+      "trace": [],
+      "ms": 1415
+    },
+    {
+      "id": "rosa-no-biological",
+      "condition": "mcp",
+      "expected": [
+        "Gloria",
+        "Ramón",
+        "Lucía",
+        "Luis",
+        "Sofía"
+      ],
+      "answer": {
+        "ok": true,
+        "value": [
+          "Gloria",
+          "Lucía",
+          "Luis",
+          "Ramón",
+          "Sofía"
+        ]
+      },
+      "correct": true,
+      "precision": 1,
+      "recall": 1,
+      "turns": 2,
+      "stop": "stop",
+      "usage": {
+        "input": 7171,
+        "output": 313
+      },
+      "final": "Rosa's kinship records show three groups:\n\n- **Documented biological relatives** (`in_scope`): Elena (mother), Mateo (father), Mía (daughter), Tomás (brother), Ana (niece).\n- **No documented biological path** (`no_documented_path`): Gloria, Lucía, Luis, Ramón, Sofía — partners, in-laws or adoptive ties with no biological route to Rosa.\n- **Unknown history** (`unknown_history`): Irene — one of her parents isn't recorded, so the relationship can't be classified either way. She is *not* documented as a biological relative, but she isn't ruled out either.\n\nSo the people with **no documented biological relationship** to Rosa are the five in the `no_documented_path` group. Irene is a separate case: her link is simply unrecorded, not absent.\n\nANSWER: [\"Gloria\", \"Lucía\", \"Luis\", \"Ramón\", \"Sofía\"]",
+      "trace": [
+        {
+          "tool": "read_cypher",
+          "args": {
+            "statement": "MATCH (rosa:Person {id:'rosa'})-[k:KIN]->(p:Person)\nRETURN p.name AS name, k.status AS status, k.relationship AS relationship, k.degree AS degree, k.reason AS reason\nORDER BY status, name"
+          },
+          "isError": false,
+          "result": "{\"columns\":[\"name\",\"status\",\"relationship\",\"degree\",\"reason\"],\"rows\":[{\"name\":\"Ana\",\"status\":\"in_scope\",\"relationship\":\"niece\",\"degree\":2,\"reason\":null},{\"name\":\"Elena\",\"status\":\"in_scope\",\"relationship\":\"mother\",\"degree\":1,\"reason\":null},{\"name\":\"Mateo\",\"status\":\"in_scope\",\"relationship\":\"father\",\"degree\":1,\"reason\":null},{\"name\":\"Mía\",\"status\":\"in_scope\",\"relationship\":\"daughter\",\"degree\":1,\"reason\":null},{\"name\":\"Tomás\",\"status\":\"in_scope\",\"relationship\":\"brother\",\"degree\":1,\"reason\":null},{\"name\":\"Gloria\",\"status\":\"no_documented_path\",\"relationship\":null,\"degree\":null,\"reason\":\"There is no documented biological relationship along this family path.\"},{\"name\":\"Lucía\",\"status\":\"no_documented_path\",\"relationship\":null,\"degree\":null,\"reason\":\"There is no documented biological relationship along this family path.\"},{\"name\":\"Luis\",\"status\":\"no_documented_path\",\"relationship\":null,\"degree\":null,\"reason\":\"There is no documented biological relationship along this family path.\"},{\"name\":\"Ramón\",\"status\":\"no_documented_path\",\"relationship\":null,\"degree\":null,\"reason\":\"There is no documented biological relationship along this family path.\"},{\"name\":\"Sofía\",\"status\":\"no_documented_path\",\"relationship\":null,\"degree\":null,\"reason\":\"There is no documented biological relationship along this family path.\"},{\"name\":\"Irene\",\"status\":\"unknown_history\",\"relationship\":null,\"degree\":null,\"reason\":\"The family history is incomplete. Add the other biological parent to clarify this relationship.\"}]}"
+        }
+      ],
+      "ms": 2164
+    },
+    {
+      "id": "rosa-early-heart",
+      "condition": "alone",
+      "expected": true,
+      "answer": {
+        "ok": true,
+        "value": true
+      },
+      "correct": true,
+      "turns": 1,
+      "stop": "stop",
+      "usage": {
+        "input": 597,
+        "output": 89
+      },
+      "final": "Rosa's first-degree relatives are her biological parents, Elena and Mateo, and her children, Mía and Sofía.\n\n- Elena: no heart disease or stroke recorded.\n- Mateo: heart disease at age 52 — male, before 55 → meets criterion.\n- Mía and Sofía: no heart disease or stroke recorded.\n\nSince Mateo had heart disease before age 55, Rosa meets the criterion.\n\nANSWER: true",
+      "trace": [],
+      "ms": 934
+    },
+    {
+      "id": "rosa-early-heart",
+      "condition": "mcp",
+      "expected": true,
+      "answer": {
+        "ok": true,
+        "value": true
+      },
+      "correct": true,
+      "turns": 2,
+      "stop": "stop",
+      "usage": {
+        "input": 7196,
+        "output": 364
+      },
+      "final": "Rosa's stored answer for the ACC/AHA 2019 premature-family-history rule is `signal`: her father Mateo had heart disease at age 52, which is before 55 for a man, and he is a first-degree biological relative (`in_scope`, father). So the criterion is met — as a prompt for a conversation with a clinician, not a diagnosis.\n\nANSWER: true",
+      "trace": [
+        {
+          "tool": "read_cypher",
+          "args": {
+            "statement": "MATCH (p:Person {id:'rosa'})-[:HAS_SIGNAL]->(s:Signal)-[:FROM_RULE]->(r:Rule {id:'ascvd-premature-fdr'}) RETURN s.label AS check, s.verdict AS verdict, s.headline AS headline, s.summary AS summary, s.missing AS missing, r.maleOnsetBefore AS men, r.femaleOnsetBefore AS women"
+          },
+          "isError": false,
+          "result": "{\"columns\":[\"check\",\"verdict\",\"headline\",\"summary\",\"missing\",\"men\",\"women\"],\"rows\":[{\"check\":\"Early heart disease or stroke in a parent, brother, sister or child\",\"verdict\":\"signal\",\"headline\":\"Father Mateo (52) had early heart disease or stroke\",\"summary\":\"Mateo (father) had heart disease at 52. That counts as early, because it was before 55 for a man.\",\"missing\":[],\"men\":55,\"women\":65}]}"
+        },
+        {
+          "tool": "read_cypher",
+          "args": {
+            "statement": "MATCH (p:Person {id:'rosa'})-[:HAS_SIGNAL]->(s:Signal {rule:'ascvd-premature-fdr'})-[:BASED_ON]->(o:HealthObservation)-[:OF]->(c:Condition) MATCH (who:Person)-[:REPORTED_HISTORY]->(o) OPTIONAL MATCH (p)-[k:KIN]->(who) RETURN who.name AS relative, k.status AS kinship, k.relationship AS relationship, c.label AS condition, o.onsetAge AS onsetAge"
+          },
+          "isError": false,
+          "result": "{\"columns\":[\"relative\",\"kinship\",\"relationship\",\"condition\",\"onsetAge\"],\"rows\":[{\"relative\":\"Mateo\",\"kinship\":\"in_scope\",\"relationship\":\"father\",\"condition\":\"Heart disease\",\"onsetAge\":52}]}"
+        }
+      ],
+      "ms": 2536
+    },
+    {
+      "id": "rosa-colorectal-relatives",
+      "condition": "alone",
+      "expected": [
+        "Elena",
+        "Tomás"
+      ],
+      "answer": {
+        "ok": true,
+        "value": [
+          "Elena",
+          "Tomás"
+        ]
+      },
+      "correct": true,
+      "precision": 1,
+      "recall": 1,
+      "turns": 1,
+      "stop": "stop",
+      "usage": {
+        "input": 580,
+        "output": 185
+      },
+      "final": "To determine whether Rosa meets criteria for earlier colorectal cancer screening, we look at her first-degree relatives with colorectal cancer:\n\n- **Tomás** — Rosa's full brother (both parents Elena and Mateo), diagnosed with colorectal cancer at age 47. A first-degree relative with CRC before age 60 is a standard indication for earlier screening.\n- **Elena** — Rosa's mother, diagnosed with colorectal cancer at age 58. Also a first-degree relative with CRC before age 60.\n\nMateo had heart disease, not CRC. Irene (endometrial cancer) and Lucía (ovarian cancer) are not CRC and are not first-degree relatives of Rosa anyway (Irene is a half-sibling via Elena; Lucía is a half-sibling via Gloria/Ramón).\n\nSo the relatives whose CRC diagnoses trigger Rosa's screening are Elena and Tomás.\n\nANSWER: [\"Elena\", \"Tomás\"]",
+      "trace": [],
+      "ms": 1300
+    },
+    {
+      "id": "rosa-colorectal-relatives",
+      "condition": "mcp",
+      "expected": [
+        "Elena",
+        "Tomás"
+      ],
+      "answer": {
+        "ok": true,
+        "value": [
+          "Elena",
+          "Tomás"
+        ]
+      },
+      "correct": true,
+      "precision": 1,
+      "recall": 1,
+      "turns": 3,
+      "stop": "stop",
+      "usage": {
+        "input": 13992,
+        "output": 615
+      },
+      "final": "Rosa's colorectal cancer screening check (`crc-fdr`) is a **signal**, and it is based on two first-degree relatives, both with colorectal cancer:\n\n- **Elena** — mother, onset age 58\n- **Tomás** — brother, onset age 47\n\nBoth are `in_scope` (first-degree biological relatives), which is exactly what the rule counts: colorectal cancer in a parent, brother, sister or child. The rule cites the US Multi-Society Task Force recommendations (Rex et al., 2017): colonoscopy every 5 years from age 40, or 10 years before the youngest diagnosis — here that would be from about age 37, given Tomás's diagnosis at 47. That is a conversation to have with a clinician, not a diagnosis; the rule transcribes published criteria and has not been clinically reviewed for Ramas. Answers are as of 2026.\n\nANSWER: [\"Elena\", \"Tomás\"]",
+      "trace": [
+        {
+          "tool": "read_cypher",
+          "args": {
+            "statement": "MATCH (:Person {id:'rosa'})-[:HAS_SIGNAL]->(s:Signal)-[:FROM_RULE]->(r:Rule) RETURN s.rule AS rule, s.label AS label, s.verdict AS verdict, s.headline AS headline, s.missing AS missing, r.id AS ruleId"
+          },
+          "isError": false,
+          "result": "{\"columns\":[\"rule\",\"label\",\"verdict\",\"headline\",\"missing\",\"ruleId\"],\"rows\":[{\"rule\":\"t2d-fdr\",\"label\":\"Diabetes test: family history and other risk factors\",\"verdict\":\"signal\",\"headline\":\"Diabetes testing is due\",\"missing\":[],\"ruleId\":\"t2d-fdr\"},{\"rule\":\"lynch-amsterdam-ii\",\"label\":\"Family pattern of Lynch syndrome cancers (Amsterdam II)\",\"verdict\":\"signal\",\"headline\":\"3 relatives match the Lynch syndrome pattern\",\"missing\":[\"A pathology report confirming each tumor\",\"A doctor ruling out a different polyp condition (FAP)\"],\"ruleId\":\"lynch-amsterdam-ii\"},{\"rule\":\"hboc-fhs7\",\"label\":\"Family history check for hereditary breast and ovarian cancer\",\"verdict\":\"signal\",\"headline\":\"Mother Elena (58) and brother Tomás (47) had related cancers\",\"missing\":[],\"ruleId\":\"hboc-fhs7\"},{\"rule\":\"crc-fdr\",\"label\":\"Colorectal cancer in a parent, brother, sister or child\",\"verdict\":\"signal\",\"headline\":\"Mother Elena (58) and brother Tomás (47) had colorectal cancer\",\"missing\":[],\"ruleId\":\"crc-fdr\"},{\"rule\":\"ascvd-premature-fdr\",\"label\":\"Early heart disease or stroke in a parent, brother, sister or child\",\"verdict\":\"signal\",\"headline\":\"Father Mateo (52) had early heart disease or stroke\",\"missing\":[],\"ruleId\":\"ascvd-premature-fdr\"}]}"
+        },
+        {
+          "tool": "get_schema",
+          "args": {
+            "sample_size": -1
+          },
+          "isError": false,
+          "result": "{\"Advice\":{\"type\":\"node\",\"count\":35,\"properties\":{\"accessed\":{\"type\":\"String\"},\"audience\":{\"type\":\"String\"},\"id\":{\"type\":\"String\"},\"kind\":{\"type\":\"String\"},\"minAge\":{\"type\":\"Integer\"},\"pose\":{\"type\":\"String\"},\"quote\":{\"type\":\"String\"},\"text\":{\"type\":\"String\"},\"title\":{\"type\":\"String\"},\"unless\":{\"type\":\"List\"},\"cadence\":{\"type\":\"String\"},\"maxAge\":{\"type\":\"Integer\"},\"sex\":{\"type\":\"String\"}},\"relationships\":{\"FOLLOWS\":{\"direction\":\"out\",\"labels\":[\"Rule\"]},\"FROM\":{\"direction\":\"out\",\"labels\":[\"Guideline\"]},\"HELPS_WITH\":{\"direction\":\"out\",\"labels\":[\"Condition\"],\"properties\":{\"when\":{\"type\":\"String\"}}}}},\"Condition\":{\"type\":\"node\",\"count\":19,\"properties\":{\"aliasText\":{\"type\":\"String\"},\"color\":{\"type\":\"String\"},\"icon\":{\"type\":\"String\"},\"id\":{\"type\":\"String\"},\"kind\":{\"type\":\"String\"},\"label\":{\"type\":\"String\"},\"mondo\":{\"type\":\"String\"},\"plainUrl\":{\"type\":\"String\"},\"recordable\":{\"type\":\"Boolean\"}},\"relationships\":{\"EDUCATIONAL_SOURCE\":{\"direction\":\"out\",\"labels\":[\"Guideline\"]},\"IS_A\":{\"direction\":\"out\",\"labels\":[\"Condition\"],\"properties\":{\"source\":{\"type\":\"String\"}}},\"PREDISPOSES_TO\":{\"direction\":\"out\",\"labels\":[\"Condition\"],\"properties\":{\"source\":{\"type\":\"String\"}}},\"RISK_FACTOR_FOR\":{\"direction\":\"out\",\"labels\":[\"Condition\"],\"properties\":{\"source\":{\"type\":\"String\"}}}}},\"DemoCase\":{\"type\":\"node\",\"count\":1,\"properties\":{\"extended\":{\"type\":\"Boolean\"},\"historySeeded\":{\"type\":\"Boolean\"},\"id\":{\"type\":\"String\"},\"version\":{\"type\":\"Integer\"}}},\"Guideline\":{\"type\":\"node\",\"count\":31,\"properties\":{\"id\":{\"type\":\"String\"},\"publisher\":{\"type\":\"String\"},\"short\":{\"type\":\"String\"},\"title\":{\"type\":\"String\"},\"url\":{\"type\":\"String\"},\"year\":{\"type\":\"Integer\"},\"care\":{\"type\":\"Boolean\"}}},\"HealthObservation\":{\"type\":\"node\",\"count\":8,\"properties\":{\"condition\":{\"type\":\"String\"},\"id\":{\"type\":\"String\"},\"onsetAge\":{\"type\":\"Integer\"},\"privateRequest\":{\"type\":\"Boolean\"},\"source\":{\"type\":\"String\"},\"visible\":{\"type\":\"Boolean\"}},\"relationships\":{\"OF\":{\"direction\":\"out\",\"labels\":[\"Condition\"]}}},\"Person\":{\"typ"
+        },
+        {
+          "tool": "read_cypher",
+          "args": {
+            "statement": "MATCH (:Person {id:'rosa'})-[:HAS_SIGNAL]->(s:Signal {rule:'crc-fdr'})-[:BASED_ON]->(o:HealthObservation)-[:OF]->(c:Condition)\nMATCH (who:Person)-[:REPORTED_HISTORY]->(o)\nOPTIONAL MATCH (:Person {id:'rosa'})-[k:KIN]->(who)\nRETURN who.id AS id, who.name AS relative, k.status AS kinship, k.relationship AS relationship, k.degree AS degree, c.label AS condition, o.onsetAge AS onsetAge"
+          },
+          "isError": false,
+          "result": "{\"columns\":[\"id\",\"relative\",\"kinship\",\"relationship\",\"degree\",\"condition\",\"onsetAge\"],\"rows\":[{\"id\":\"tomas\",\"relative\":\"Tomás\",\"kinship\":\"in_scope\",\"relationship\":\"brother\",\"degree\":1,\"condition\":\"Colorectal cancer\",\"onsetAge\":47},{\"id\":\"elena\",\"relative\":\"Elena\",\"kinship\":\"in_scope\",\"relationship\":\"mother\",\"degree\":1,\"condition\":\"Colorectal cancer\",\"onsetAge\":58}]}"
+        },
+        {
+          "tool": "read_cypher",
+          "args": {
+            "statement": "MATCH (r:Rule {id:'crc-fdr'})-[:CITES]->(g:Guideline) RETURN r.label AS rule, r.technical AS criterion, r.degree AS degree, r.startAge AS startAge, r.yearsBeforeYoungest AS yearsBeforeYoungest, collect(g.title) AS sources"
+          },
+          "isError": false,
+          "result": "{\"columns\":[\"rule\",\"criterion\",\"degree\",\"startAge\",\"yearsBeforeYoungest\",\"sources\"],\"rows\":[{\"rule\":\"Colorectal cancer in a parent, brother, sister or child\",\"criterion\":\"Colorectal cancer in first-degree relatives: colonoscopy every 5 years from 40, or 10 years before the youngest diagnosis (USMSTF 2017)\",\"degree\":1,\"startAge\":40,\"yearsBeforeYoungest\":10,\"sources\":[\"Colorectal cancer screening: US Multi-Society Task Force recommendations (Rex et al., 2017)\"]}]}"
+        }
+      ],
+      "ms": 3925
+    },
+    {
+      "id": "luis-signals",
+      "condition": "alone",
+      "expected": [
+        "early heart disease",
+        "hereditary breast and ovarian cancer",
+        "diabetes testing"
+      ],
+      "answer": {
+        "ok": true,
+        "value": [
+          "early heart disease",
+          "hereditary breast and ovarian cancer",
+          "diabetes testing"
+        ]
+      },
+      "correct": true,
+      "precision": 1,
+      "recall": 1,
+      "turns": 1,
+      "stop": "stop",
+      "usage": {
+        "input": 613,
+        "output": 441
+      },
+      "final": "To determine which checks apply to Luis, I'll evaluate each criterion against his family history.\n\n**Luis's relevant relatives:**\n- Parents: Gloria (mother), Ramón (father)\n- Siblings: Lucía (sister)\n- Aunts/uncles: Elena (aunt), Mateo (uncle)\n- Cousins: Irene, Rosa, Tomás\n\n**1. Early heart disease**\n- Ramón (father): heart disease at age 50 → first-degree relative, male, before age 55. **Met.**\n\n**2. Colorectal cancer screening (early/at-risk due to family history)**\n- Tomás (cousin): colorectal cancer at 47. Elena (aunt): colorectal cancer at 58.\n- First-degree relatives with CRC: none. Cousin is second-degree. Typically early screening is triggered by first-degree relatives with CRC (especially <60). A cousin alone generally does not meet the threshold. **Not met.**\n\n**3. Hereditary breast and ovarian cancer (BRCA)**\n- Gloria (mother): breast cancer at 44 → first-degree relative with breast cancer before age 50. This meets criteria for genetic evaluation referral. **Met.**\n\n**4. Lynch syndrome pattern**\n- Requires a pattern (e.g., multiple relatives with Lynch-spectrum cancers across generations, early onset). Here: Tomás (cousin) CRC at 47, Irene (cousin) endometrial at 45, Lucía (sister) ovarian at 51, Elena (aunt) CRC at 58. These are scattered across cousins/aunts, not a clear vertical pattern in Luis's direct line. The ovarian cancer in his sister plus CRC in cousins could raise suspicion, but the classic Amsterdam/Bethesda pattern (first-degree relatives, multiple generations) is not clearly met. **Not met.**\n\n**5. Diabetes testing**\n- Ramón (father): type 2 diabetes at 58 → first-degree relative with diabetes. This supports screening. **Met.**\n\n**Result:** early heart disease, hereditary breast and ovarian cancer, diabetes testing.\n\nANSWER: [\"early heart disease\",\"hereditary breast and ovarian cancer\",\"diabetes testing\"]",
+      "trace": [],
+      "ms": 2447
+    },
+    {
+      "id": "luis-signals",
+      "condition": "mcp",
+      "expected": [
+        "early heart disease",
+        "hereditary breast and ovarian cancer",
+        "diabetes testing"
+      ],
+      "answer": {
+        "ok": true,
+        "value": [
+          "early heart disease",
+          "hereditary breast and ovarian cancer",
+          "diabetes testing"
+        ]
+      },
+      "correct": true,
+      "precision": 1,
+      "recall": 1,
+      "turns": 2,
+      "stop": "stop",
+      "usage": {
+        "input": 7140,
+        "output": 304
+      },
+      "final": "Luis has three met checks (verdict `signal`), each of which suggests a conversation with a clinician — not a diagnosis:\n\n- **Early heart disease** — his father Ramón had early heart disease or stroke at 50 (rule cites the ACC/AHA 2019 guideline).\n- **Hereditary breast and ovarian cancer** — his mother Gloria (44) and sister Lucía (51) had related cancers.\n- **Diabetes testing** — his father Ramón had type 2 diabetes at 58.\n\nThe colorectal cancer screening check and the Lynch syndrome (Amsterdam II) pattern check returned `no_signal`: nothing was found in the recorded history, which is not the same as low risk. No check was `incomplete` for him. These are stored answers as of 2026, and the rules transcribe published criteria that have not been clinically reviewed for Ramas.\n\nANSWER: [\"early heart disease\",\"hereditary breast and ovarian cancer\",\"diabetes testing\"]",
+      "trace": [
+        {
+          "tool": "read_cypher",
+          "args": {
+            "statement": "MATCH (p:Person {id:'luis'})-[:HAS_SIGNAL]->(s:Signal) RETURN s.rule AS rule, s.label AS label, s.verdict AS verdict, s.headline AS headline, s.missing AS missing ORDER BY label"
+          },
+          "isError": false,
+          "result": "{\"columns\":[\"rule\",\"label\",\"verdict\",\"headline\",\"missing\"],\"rows\":[{\"rule\":\"crc-fdr\",\"label\":\"Colorectal cancer in a parent, brother, sister or child\",\"verdict\":\"no_signal\",\"headline\":\"Nothing found in the recorded history\",\"missing\":[]},{\"rule\":\"t2d-fdr\",\"label\":\"Diabetes test: family history and other risk factors\",\"verdict\":\"signal\",\"headline\":\"Father Ramón (58) had type 2 diabetes\",\"missing\":[]},{\"rule\":\"ascvd-premature-fdr\",\"label\":\"Early heart disease or stroke in a parent, brother, sister or child\",\"verdict\":\"signal\",\"headline\":\"Father Ramón (50) had early heart disease or stroke\",\"missing\":[]},{\"rule\":\"hboc-fhs7\",\"label\":\"Family history check for hereditary breast and ovarian cancer\",\"verdict\":\"signal\",\"headline\":\"Mother Gloria (44) and sister Lucía (51) had related cancers\",\"missing\":[]},{\"rule\":\"lynch-amsterdam-ii\",\"label\":\"Family pattern of Lynch syndrome cancers (Amsterdam II)\",\"verdict\":\"no_signal\",\"headline\":\"Nothing found in the recorded history\",\"missing\":[]}]}"
+        }
+      ],
+      "ms": 2118
+    },
+    {
+      "id": "mia-signals",
+      "condition": "alone",
+      "expected": [
+        "hereditary breast and ovarian cancer",
+        "Lynch syndrome pattern"
+      ],
+      "answer": {
+        "ok": true,
+        "value": [
+          "early heart disease",
+          "colorectal cancer screening",
+          "hereditary breast and ovarian cancer",
+          "Lynch syndrome pattern"
+        ]
+      },
+      "correct": false,
+      "precision": 0.5,
+      "recall": 1,
+      "turns": 1,
+      "stop": "stop",
+      "usage": {
+        "input": 614,
+        "output": 644
+      },
+      "final": " age 47.\n- **Maternal aunt: Irene** — endometrial cancer at age 45.\n\n**Checking each listed check:**\n\n1. **Early heart disease** — Ramón had heart disease at 50 and Mateo at 52 (both first-degree relatives of her parents, i.e., grandparents). Early heart disease in a first-degree relative (male <55) is present. ✅ Met.\n\n2. **Colorectal cancer screening** — Elena (grandmother) had colorectal cancer at 58, and Tomás (uncle) at 47. A first-degree relative with colorectal cancer before age 60 (Elena is a first-degree relative of Rosa, Mía's mother) meets criteria for earlier screening. ✅ Met.\n\n3. **Hereditary breast and ovarian cancer** — Gloria (grandmother) had breast cancer at 44, and Lucía (aunt) had ovarian cancer at 51. This pattern (breast cancer <50 plus ovarian cancer in close relatives on the same side) meets referral criteria. ✅ Met.\n\n4. **Lynch syndrome pattern** — Colorectal cancer (Elena at 58, Tomás at 47) and endometrial cancer (Irene at 45) across generations on the maternal side is suggestive of Lynch syndrome. ✅ Met.\n\n5. **Diabetes testing** — Ramón (grandfather) had type 2 diabetes at 58. A first-degree relative with diabetes is a risk factor, but the typical \"check\" for diabetes testing in family history tools generally requires a first-degree relative (parent/sibling), not grandparent. However, given the phrasing and that Ramón is a grandparent, this is borderline. In many family history screening tools, a grandparent with diabetes does count as family history warranting discussion. Given the other strong findings, I'll consider whether it's \"met.\" Standard criteria (e.g., ADA) note family history in first-degree relative; grandparent is second-degree. So strictly, not met as a formal check. ❌ Not met.\n\n**Result:** early heart disease, colorectal cancer screening, hereditary breast and ovarian cancer, Lynch syndrome pattern.\n\nANSWER: [\"early heart disease\",\"colorectal cancer screening\",\"hereditary breast and ovarian cancer\",\"Lynch syndrome pattern\"]",
+      "trace": [],
+      "ms": 3059
+    },
+    {
+      "id": "mia-signals",
+      "condition": "mcp",
+      "expected": [
+        "hereditary breast and ovarian cancer",
+        "Lynch syndrome pattern"
+      ],
+      "answer": {
+        "ok": true,
+        "value": [
+          "hereditary breast and ovarian cancer",
+          "Lynch syndrome pattern"
+        ]
+      },
+      "correct": true,
+      "precision": 1,
+      "recall": 1,
+      "turns": 2,
+      "stop": "stop",
+      "usage": {
+        "input": 7132,
+        "output": 349
+      },
+      "final": "Mía has two checks whose published criteria are met, and one that is incomplete:\n\n- **Hereditary breast and ovarian cancer** — `signal`: her grandmother Gloria (44), aunt Lucía (51), grandmother Elena (58) and uncle Tomás (47) had related cancers. Worth a conversation with a clinician about a family-history assessment and possible genetic counselling.\n- **Lynch syndrome pattern (Amsterdam II)** — `signal`: 3 relatives match the pattern. Note the check is still flagged as missing a pathology report confirming each tumor and a doctor ruling out FAP, so the pattern is a prompt for clinical review, not a diagnosis.\n- **Diabetes testing** — `incomplete`: height and weight are not recorded, so this cannot be settled either way.\n- **Early heart disease** and **colorectal cancer screening** — `no_signal`: nothing found in the recorded history (not a statement of low risk).\n\nThese are stored answers computed for 2026 from the fictional family's recorded history; the rules transcribe published criteria and have not been clinically reviewed for Ramas.\n\nANSWER: [\"hereditary breast and ovarian cancer\",\"Lynch syndrome pattern\"]",
+      "trace": [
+        {
+          "tool": "read_cypher",
+          "args": {
+            "statement": "MATCH (p:Person {id:'mia'})-[:HAS_SIGNAL]->(s:Signal)-[:FROM_RULE]->(r:Rule)\nRETURN s.label AS check, s.verdict AS verdict, s.headline AS headline, s.missing AS missing\nORDER BY check"
+          },
+          "isError": false,
+          "result": "{\"columns\":[\"check\",\"verdict\",\"headline\",\"missing\"],\"rows\":[{\"check\":\"Colorectal cancer in a parent, brother, sister or child\",\"verdict\":\"no_signal\",\"headline\":\"Nothing found in the recorded history\",\"missing\":[]},{\"check\":\"Diabetes test: family history and other risk factors\",\"verdict\":\"incomplete\",\"headline\":\"Needs: height and weight\",\"missing\":[\"Height and weight\"]},{\"check\":\"Early heart disease or stroke in a parent, brother, sister or child\",\"verdict\":\"no_signal\",\"headline\":\"Nothing found in the recorded history\",\"missing\":[]},{\"check\":\"Family history check for hereditary breast and ovarian cancer\",\"verdict\":\"signal\",\"headline\":\"Grandmother Gloria (44), aunt Lucía (51), grandmother Elena (58) and uncle Tomás (47) had related cancers\",\"missing\":[]},{\"check\":\"Family pattern of Lynch syndrome cancers (Amsterdam II)\",\"verdict\":\"signal\",\"headline\":\"3 relatives match the Lynch syndrome pattern\",\"missing\":[\"A pathology report confirming each tumor\",\"A doctor ruling out a different polyp condition (FAP)\"]}]}"
+        }
+      ],
+      "ms": 2486
+    },
+    {
+      "id": "mia-incomplete",
+      "condition": "alone",
+      "expected": [
+        "diabetes testing"
+      ],
+      "answer": {
+        "ok": true,
+        "value": [
+          "diabetes testing"
+        ]
+      },
+      "correct": true,
+      "precision": 1,
+      "recall": 1,
+      "turns": 1,
+      "stop": "stop",
+      "usage": {
+        "input": 610,
+        "output": 911
+      },
+      "final": "\n- **colorectal cancer screening**: family history present. Decidable.\n- **hereditary breast and ovarian cancer**: Gloria breast at 44, Lucía ovarian at 51, Ashkenazi ancestry. Decidable.\n- **Lynch syndrome pattern**: colorectal (Elena, Tomás), endometrial (Irene), ovarian (Lucía). Decidable.\n- **diabetes testing**: Ramón T2D at 58. Decidable.\n\nAll seem decidable. But the question expects some cannot be decided. The missing detail: **Mía's own ancestry is latino, ashkenazi** — fine. \n\nActually — the missing detail is that **Luis's health history is \"nothing recorded\"** — this is not missing, it's explicitly nothing. But for **diabetes testing**, we might need Luis's status — it's recorded as nothing.\n\nLet me reconsider: perhaps the missing detail is **Rosa's FH diagnosis** — no, that's recorded.\n\nThe real missing detail: **Sofía is adopted** — irrelevant to Mía.\n\nGiven the structure, the check that cannot be decided is likely **\"diabetes testing\"** because it may require knowing Luis's diabetes status, which is \"nothing recorded\" (not the same as confirmed negative). But that's a stretch.\n\nActually, re-reading: the question says \"cannot be decided because a detail is missing.\" The missing detail is likely **the age of onset or specific type for some condition**, or **a parent's health history is absent**. Luis has \"nothing recorded\" — that's a gap. For **early heart disease**, we need to know if Luis has early heart disease — unknown. But grandparents suffice.\n\nThe most defensible answer: **\"diabetes testing\"** cannot be decided because Luis's diabetes status is not recorded (only \"nothing recorded\"), and first-degree relative status matters. But Ramón (grandfather) has T2D, which is enough for family history.\n\nGiven the ambiguity, I'll go with the check that depends on a missing parental detail: **\"diabetes testing\"** — because Luis's health history is \"nothing recorded,\" which is a missing detail for assessing Mía's first-degree risk.\n\nANSWER: [\"diabetes testing\"]",
+      "trace": [],
+      "ms": 4356
+    },
+    {
+      "id": "mia-incomplete",
+      "condition": "mcp",
+      "expected": [
+        "diabetes testing"
+      ],
+      "answer": {
+        "ok": true,
+        "value": [
+          "diabetes testing",
+          "Lynch syndrome pattern"
+        ]
+      },
+      "correct": false,
+      "precision": 0.5,
+      "recall": 1,
+      "turns": 2,
+      "stop": "stop",
+      "usage": {
+        "input": 7084,
+        "output": 235
+      },
+      "final": "Mía has two checks whose verdict is `incomplete`:\n\n- **Diabetes testing** — missing **height and weight** (needed for BMI as a risk factor).\n- **Lynch syndrome pattern** — missing **a pathology report confirming each tumor** and **a doctor ruling out a different polyp condition (FAP)**.\n\nHer other checks are decided: colorectal cancer screening and early heart disease/stroke show `no_signal` (nothing found in the recorded history), and the hereditary breast and ovarian cancer check is a `signal` — worth a conversation with a clinician, not a diagnosis.\n\nANSWER: [\"diabetes testing\",\"Lynch syndrome pattern\"]",
+      "trace": [
+        {
+          "tool": "read_cypher",
+          "args": {
+            "statement": "MATCH (p:Person {id:'mia'})-[:HAS_SIGNAL]->(s:Signal) RETURN s.rule AS rule, s.label AS label, s.verdict AS verdict, s.missing AS missing ORDER BY label"
+          },
+          "isError": false,
+          "result": "{\"columns\":[\"rule\",\"label\",\"verdict\",\"missing\"],\"rows\":[{\"rule\":\"crc-fdr\",\"label\":\"Colorectal cancer in a parent, brother, sister or child\",\"verdict\":\"no_signal\",\"missing\":[]},{\"rule\":\"t2d-fdr\",\"label\":\"Diabetes test: family history and other risk factors\",\"verdict\":\"incomplete\",\"missing\":[\"Height and weight\"]},{\"rule\":\"ascvd-premature-fdr\",\"label\":\"Early heart disease or stroke in a parent, brother, sister or child\",\"verdict\":\"no_signal\",\"missing\":[]},{\"rule\":\"hboc-fhs7\",\"label\":\"Family history check for hereditary breast and ovarian cancer\",\"verdict\":\"signal\",\"missing\":[]},{\"rule\":\"lynch-amsterdam-ii\",\"label\":\"Family pattern of Lynch syndrome cancers (Amsterdam II)\",\"verdict\":\"signal\",\"missing\":[\"A pathology report confirming each tumor\",\"A doctor ruling out a different polyp condition (FAP)\"]}]}"
+        }
+      ],
+      "ms": 2012
+    },
+    {
+      "id": "mia-hboc-relatives",
+      "condition": "alone",
+      "expected": [
+        "Gloria",
+        "Lucía",
+        "Elena",
+        "Tomás"
+      ],
+      "answer": {
+        "ok": true,
+        "value": [
+          "Gloria",
+          "Lucía"
+        ]
+      },
+      "correct": false,
+      "precision": 1,
+      "recall": 0.5,
+      "turns": 1,
+      "stop": "stop",
+      "usage": {
+        "input": 583,
+        "output": 379
+      },
+      "final": "To determine which of Mía’s relatives count toward her hereditary breast and ovarian cancer check, I’ll trace her biological relatives and identify those with breast or ovarian cancer, plus close blood relatives relevant to HBOC risk assessment.\n\nMía’s biological parents are Luis (father) and Rosa (mother).\n\n**Mía’s biological relatives:**\n- **Luis** — father (no cancer recorded)\n- **Rosa** — mother (familial hypercholesterolemia, no cancer)\n- **Gloria** — paternal grandmother (breast cancer at 44) ✓ counts\n- **Ramón** — paternal grandfather (no breast/ovarian cancer)\n- **Elena** — maternal grandmother (colorectal cancer, not breast/ovarian)\n- **Mateo** — maternal grandfather (heart disease, deceased)\n- **Lucía** — paternal aunt (ovarian cancer at 51) ✓ counts\n- **Tomás** — maternal uncle (colorectal cancer, not breast/ovarian)\n- **Irene** — not a blood relative of Mía (Irene is Elena’s daughter but not related to Rosa/Mateo line? Actually Irene is Elena’s biological daughter — but Rosa’s parents are Elena and Mateo, so Irene is Rosa’s half-sister → Mía’s half-aunt) — Irene has endometrial cancer, not breast/ovarian.\n- **Ana** — Tomás’s daughter, Mía’s cousin (no cancer)\n- **Sofía** — adoptive sister, not a blood relative\n\nFor HBOC, the relevant affected relatives are those with breast or ovarian cancer on either side of the biological family: **Gloria** (breast cancer) and **Lucía** (ovarian cancer).\n\nANSWER: [\"Gloria\", \"Lucía\"]",
+      "trace": [],
+      "ms": 2024
+    },
+    {
+      "id": "mia-hboc-relatives",
+      "condition": "mcp",
+      "expected": [
+        "Gloria",
+        "Lucía",
+        "Elena",
+        "Tomás"
+      ],
+      "answer": {
+        "ok": true,
+        "value": [
+          "Gloria",
+          "Lucía",
+          "Elena",
+          "Tomás"
+        ]
+      },
+      "correct": true,
+      "precision": 1,
+      "recall": 1,
+      "turns": 3,
+      "stop": "stop",
+      "usage": {
+        "input": 15067,
+        "output": 633
+      },
+      "final": "Mía's hereditary breast and ovarian cancer check (FHS-7 family history questionnaire, plus the USPSTF 2019 referral criterion) is a **signal** — meaning a conversation with a clinician is suggested, not a diagnosis. The relatives whose recorded history feeds it, all biological second-degree relatives (`in_scope`):\n\n- **Gloria** — grandmother, breast cancer at 44\n- **Lucía** — aunt, ovarian cancer at 51\n- **Elena** — grandmother, colorectal cancer at 58\n- **Tomás** — uncle, colorectal cancer at 47\n\nThree of the seven FHS-7 questions are answered yes (breast cancer in a woman before 50; two or more relatives with breast and/or ovarian cancer; two or more relatives with breast and/or bowel cancer). The summary also notes the USPSTF 2019 referral for ancestry where BRCA1/2 founder variants are common (e.g. Ashkenazi Jewish ancestry). Sources: Ashton-Prolla 2009 (FHS-7) and USPSTF 2019 — transcribed criteria, not clinically reviewed for Ramas. As of 2026.\n\nANSWER: [\"Gloria\", \"Lucía\", \"Elena\", \"Tomás\"]",
+      "trace": [
+        {
+          "tool": "read_cypher",
+          "args": {
+            "statement": "MATCH (p:Person)-[:HAS_SIGNAL]->(s:Signal) RETURN p.id AS id, s.rule AS rule, s.label AS label, s.verdict AS verdict ORDER BY id, rule"
+          },
+          "isError": false,
+          "result": "{\"columns\":[\"id\",\"rule\",\"label\",\"verdict\"],\"rows\":[{\"id\":\"ana\",\"rule\":\"ascvd-premature-fdr\",\"label\":\"Early heart disease or stroke in a parent, brother, sister or child\",\"verdict\":\"no_signal\"},{\"id\":\"ana\",\"rule\":\"crc-fdr\",\"label\":\"Colorectal cancer in a parent, brother, sister or child\",\"verdict\":\"signal\"},{\"id\":\"ana\",\"rule\":\"hboc-fhs7\",\"label\":\"Family history check for hereditary breast and ovarian cancer\",\"verdict\":\"signal\"},{\"id\":\"ana\",\"rule\":\"lynch-amsterdam-ii\",\"label\":\"Family pattern of Lynch syndrome cancers (Amsterdam II)\",\"verdict\":\"signal\"},{\"id\":\"ana\",\"rule\":\"t2d-fdr\",\"label\":\"Diabetes test: family history and other risk factors\",\"verdict\":\"no_signal\"},{\"id\":\"elena\",\"rule\":\"ascvd-premature-fdr\",\"label\":\"Early heart disease or stroke in a parent, brother, sister or child\",\"verdict\":\"no_signal\"},{\"id\":\"elena\",\"rule\":\"crc-fdr\",\"label\":\"Colorectal cancer in a parent, brother, sister or child\",\"verdict\":\"signal\"},{\"id\":\"elena\",\"rule\":\"hboc-fhs7\",\"label\":\"Family history check for hereditary breast and ovarian cancer\",\"verdict\":\"no_signal\"},{\"id\":\"elena\",\"rule\":\"lynch-amsterdam-ii\",\"label\":\"Family pattern of Lynch syndrome cancers (Amsterdam II)\",\"verdict\":\"signal\"},{\"id\":\"elena\",\"rule\":\"t2d-fdr\",\"label\":\"Diabetes test: family history and other risk factors\",\"verdict\":\"signal\"},{\"id\":\"gloria\",\"rule\":\"ascvd-premature-fdr\",\"label\":\"Early heart disease or stroke in a parent, brother, sister or child\",\"verdict\":\"no_signal\"},{\"id\":\"gloria\",\"rule\":\"crc-fdr\",\"label\":\"Colorectal cancer in a parent, brother, sister or child\",\"verdict\":\"no_signal\"},{\"id\":\"gloria\",\"rule\":\"hboc-fhs7\",\"label\":\"Family history check for hereditary breast and ovarian cancer\",\"verdict\":\"signal\"},{\"id\":\"gloria\",\"rule\":\"lynch-amsterdam-ii\",\"label\":\"Family pattern of Lynch syndrome cancers (Amsterdam II)\",\"verdict\":\"no_signal\"},{\"id\":\"gloria\",\"rule\":\"t2d-fdr\",\"label\":\"Diabetes test: family history and other risk factors\",\"verdict\":\"no_signal\"},{\"id\":\"irene\",\"rule\":\"ascvd-premature-fdr\",\"label\":\"Ear"
+        },
+        {
+          "tool": "read_cypher",
+          "args": {
+            "statement": "MATCH (:Person {id:'mia'})-[:HAS_SIGNAL]->(s:Signal {rule:'hboc-fhs7'})-[:BASED_ON]->(o:HealthObservation)-[:OF]->(c:Condition)\nMATCH (who:Person)-[:REPORTED_HISTORY]->(o)\nOPTIONAL MATCH (:Person {id:'mia'})-[k:KIN]->(who)\nRETURN who.name AS relative, k.status AS kinship, k.relationship AS relationship, k.degree AS degree, c.label AS condition, o.onsetAge AS onsetAge, o.visible AS visible\nORDER BY onsetAge"
+          },
+          "isError": false,
+          "result": "{\"columns\":[\"relative\",\"kinship\",\"relationship\",\"degree\",\"condition\",\"onsetAge\",\"visible\"],\"rows\":[{\"relative\":\"Gloria\",\"kinship\":\"in_scope\",\"relationship\":\"grandmother\",\"degree\":2,\"condition\":\"Breast cancer\",\"onsetAge\":44,\"visible\":true},{\"relative\":\"Tomás\",\"kinship\":\"in_scope\",\"relationship\":\"uncle\",\"degree\":2,\"condition\":\"Colorectal cancer\",\"onsetAge\":47,\"visible\":true},{\"relative\":\"Lucía\",\"kinship\":\"in_scope\",\"relationship\":\"aunt\",\"degree\":2,\"condition\":\"Ovarian cancer\",\"onsetAge\":51,\"visible\":true},{\"relative\":\"Elena\",\"kinship\":\"in_scope\",\"relationship\":\"grandmother\",\"degree\":2,\"condition\":\"Colorectal cancer\",\"onsetAge\":58,\"visible\":true}]}"
+        },
+        {
+          "tool": "read_cypher",
+          "args": {
+            "statement": "MATCH (:Person {id:'mia'})-[:HAS_SIGNAL]->(s:Signal {rule:'hboc-fhs7'})\nRETURN s.verdict AS verdict, s.headline AS headline, s.summary AS summary, s.missing AS missing, s.technical AS technical"
+          },
+          "isError": false,
+          "result": "{\"columns\":[\"verdict\",\"headline\",\"summary\",\"missing\",\"technical\"],\"rows\":[{\"verdict\":\"signal\",\"headline\":\"Grandmother Gloria (44), aunt Lucía (51), grandmother Elena (58) and uncle Tomás (47) had related cancers\",\"summary\":\"3 of the 7 questions of a short family history check (FHS-7) are answered yes: a woman in the family had breast cancer before 50; two or more relatives had breast and/or ovarian cancer; two or more relatives had breast and/or bowel cancer. US prevention guidelines (USPSTF) also suggest a referral for an ancestry where certain BRCA1/2 gene changes are common (founder variants), such as Ashkenazi Jewish ancestry.\",\"missing\":[],\"technical\":\"FHS-7 family history screening questionnaire (Ashton-Prolla 2009; one positive answer → referral), plus USPSTF 2019 referral for ancestry with BRCA1/2 founder variants\"}]}"
+        }
+      ],
+      "ms": 4169
+    },
+    {
+      "id": "sofia-signals",
+      "condition": "alone",
+      "expected": [],
+      "answer": {
+        "ok": true,
+        "value": []
+      },
+      "correct": true,
+      "precision": 1,
+      "recall": 1,
+      "turns": 1,
+      "stop": "stop",
+      "usage": {
+        "input": 604,
+        "output": 165
+      },
+      "final": "Sofía is the adopted daughter of Luis and Rosa, so her biological family history is unknown. Family history checks based on the recorded family would not apply to her through adoptive relationships.\n\n- \"early heart disease\": No — her adoptive parents' histories (Rosa's FH, Luis nothing) don't establish this, and adoptive relationships don't count.\n- \"colorectal cancer screening\": No — based on biological family history, which is unknown.\n- \"hereditary breast and ovarian cancer\": No — Gloria's breast cancer and Lucía's ovarian cancer are in the adoptive family, not Sofía's biological lineage.\n- \"Lynch syndrome pattern\": No — Tomás/Irene cancers are in the adoptive family.\n- \"diabetes testing\": No — Ramón's diabetes is in the adoptive family.\n\nANSWER: []",
+      "trace": [],
+      "ms": 1553
+    },
+    {
+      "id": "sofia-signals",
+      "condition": "mcp",
+      "expected": [],
+      "answer": {
+        "ok": true,
+        "value": []
+      },
+      "correct": true,
+      "precision": 1,
+      "recall": 1,
+      "turns": 2,
+      "stop": "stop",
+      "usage": {
+        "input": 7146,
+        "output": 300
+      },
+      "final": "For Sofía, none of the five checks is met as of 2026:\n\n- **Early heart disease** — no signal: nothing found in the recorded history.\n- **Colorectal cancer screening** — no signal: nothing found in the recorded history.\n- **Hereditary breast and ovarian cancer** — no signal: nothing found in the recorded history.\n- **Lynch syndrome pattern** — no signal: nothing found in the recorded history.\n- **Diabetes testing** — **incomplete**: the check needs age-appropriate criteria (she is under 18), so a missing detail could change the result.\n\nA `no_signal` verdict means only that nothing was found in the recorded family history — it is not a clean bill of health, and these are conversation points for a clinician, not diagnoses. The rules transcribe published criteria and have not been clinically reviewed for Ramas.\n\nANSWER: []",
+      "trace": [
+        {
+          "tool": "read_cypher",
+          "args": {
+            "statement": "MATCH (p:Person {id:'sofia'})-[:HAS_SIGNAL]->(s:Signal)-[:FROM_RULE]->(r:Rule)\nRETURN s.label AS check, s.verdict AS verdict, s.headline AS headline, s.missing AS missing, r.id AS ruleId\nORDER BY check"
+          },
+          "isError": false,
+          "result": "{\"columns\":[\"check\",\"verdict\",\"headline\",\"missing\",\"ruleId\"],\"rows\":[{\"check\":\"Colorectal cancer in a parent, brother, sister or child\",\"verdict\":\"no_signal\",\"headline\":\"Nothing found in the recorded history\",\"missing\":[],\"ruleId\":\"crc-fdr\"},{\"check\":\"Diabetes test: family history and other risk factors\",\"verdict\":\"incomplete\",\"headline\":\"Needs: age-appropriate criteria (under 18)\",\"missing\":[\"Age-appropriate criteria (under 18)\"],\"ruleId\":\"t2d-fdr\"},{\"check\":\"Early heart disease or stroke in a parent, brother, sister or child\",\"verdict\":\"no_signal\",\"headline\":\"Nothing found in the recorded history\",\"missing\":[],\"ruleId\":\"ascvd-premature-fdr\"},{\"check\":\"Family history check for hereditary breast and ovarian cancer\",\"verdict\":\"no_signal\",\"headline\":\"Nothing found in the recorded history\",\"missing\":[],\"ruleId\":\"hboc-fhs7\"},{\"check\":\"Family pattern of Lynch syndrome cancers (Amsterdam II)\",\"verdict\":\"no_signal\",\"headline\":\"Nothing found in the recorded history\",\"missing\":[],\"ruleId\":\"lynch-amsterdam-ii\"}]}"
+        }
+      ],
+      "ms": 2174
+    },
+    {
+      "id": "ramon-own-factor",
+      "condition": "alone",
+      "expected": true,
+      "answer": {
+        "ok": true,
+        "value": true
+      },
+      "correct": true,
+      "turns": 1,
+      "stop": "stop",
+      "usage": {
+        "input": 588,
+        "output": 140
+      },
+      "final": "Ramón has type 2 diabetes already diagnosed at age 58, and heart disease at age 50. Under ADA 2026 criteria, a history of cardiovascular disease is itself a risk factor that would prompt diabetes screening — but the question is whether his *own* heart disease counts as a risk factor in his diabetes testing check. Since he already has diabetes, screening is moot, but the risk-factor criterion itself (cardiovascular disease) does apply to him as an individual. The ADA risk test includes \"history of cardiovascular disease\" as a risk factor for diabetes screening, and this applies to the person being screened regardless of family history. So yes, his own heart disease counts.\n\nANSWER: true",
+      "trace": [],
+      "ms": 1237
+    },
+    {
+      "id": "ramon-own-factor",
+      "condition": "mcp",
+      "expected": true,
+      "answer": {
+        "ok": true,
+        "value": true
+      },
+      "correct": true,
+      "turns": 4,
+      "stop": "stop",
+      "usage": {
+        "input": 16435,
+        "output": 562
+      },
+      "final": "**Yes.** Ramón's diabetes-testing check (`t2d-fdr`, ADA Standards of Care 2026, Section 2) is a `signal`, and its stored answer is based on his own recorded heart disease (onset age 50, family-reported). Through the ontology, \"Heart disease\" is a kind of atherosclerotic cardiovascular disease, which the ADA 2026 source lists as a risk factor for type 2 diabetes. So his own heart disease does count as a risk factor in that check — alongside his age (79, past the \"everyone from 35\" threshold) and his ancestry. Note the check is also flagged `incomplete` for missing height and weight (BMI), and this is a prompt for a conversation with a clinician, not a diagnosis.\n\nANSWER: true",
+      "trace": [
+        {
+          "tool": "read_cypher",
+          "args": {
+            "statement": "MATCH (p:Person {id:'ramon'})-[:HAS_SIGNAL]->(s:Signal)-[:FROM_RULE]->(r:Rule)\nRETURN s.rule AS rule, s.label AS label, s.verdict AS verdict, s.missing AS missing, s.summary AS summary, r.technical AS technical"
+          },
+          "isError": false,
+          "result": "{\"columns\":[\"rule\",\"label\",\"verdict\",\"missing\",\"summary\",\"technical\"],\"rows\":[{\"rule\":\"t2d-fdr\",\"label\":\"Diabetes test: family history and other risk factors\",\"verdict\":\"signal\",\"missing\":[\"Height and weight\"],\"summary\":\"At 79, the American Diabetes Association (ADA) suggests a diabetes test for everyone from 35; an ancestry the American Diabetes Association (ADA) lists as higher risk and your own recorded heart disease adds to the reason.\",\"technical\":\"ADA Standards of Care 2026, Section 2: test adults with BMI ≥25 (≥23 Asian ancestry) and ≥1 risk factor, and everyone from 35\"},{\"rule\":\"lynch-amsterdam-ii\",\"label\":\"Family pattern of Lynch syndrome cancers (Amsterdam II)\",\"verdict\":\"no_signal\",\"missing\":[],\"summary\":\"No Lynch-associated cancer is recorded in the family.\",\"technical\":\"Amsterdam II criteria (Vasen 1999): ≥3 relatives with HNPCC-associated cancer, one a first-degree relative of the other two, ≥2 successive generations, ≥1 diagnosed <50; pathology confirmation and FAP exclusion required\"},{\"rule\":\"hboc-fhs7\",\"label\":\"Family history check for hereditary breast and ovarian cancer\",\"verdict\":\"signal\",\"missing\":[],\"summary\":\"1 of the 7 questions of a short family history check (FHS-7) are answered yes: a parent, sibling or child had breast or ovarian cancer.\",\"technical\":\"FHS-7 family history screening questionnaire (Ashton-Prolla 2009; one positive answer → referral), plus USPSTF 2019 referral for ancestry with BRCA1/2 founder variants\"},{\"rule\":\"crc-fdr\",\"label\":\"Colorectal cancer in a parent, brother, sister or child\",\"verdict\":\"no_signal\",\"missing\":[],\"summary\":\"No colorectal cancer is recorded for a parent, brother, sister or child.\",\"technical\":\"Colorectal cancer in first-degree relatives: colonoscopy every 5 years from 40, or 10 years before the youngest diagnosis (USMSTF 2017)\"},{\"rule\":\"ascvd-premature-fdr\",\"label\":\"Early heart disease or stroke in a parent, brother, sister or child\",\"verdict\":\"no_signal\",\"missing\":[],\"summary\":\"No early heart dise"
+        },
+        {
+          "tool": "read_cypher",
+          "args": {
+            "statement": "MATCH (f:Condition)-[e:RISK_FACTOR_FOR]->(:Condition {id:'type2-diabetes'})\nRETURN f.id AS id, f.label AS riskFactor, e.source AS source ORDER BY riskFactor"
+          },
+          "isError": false,
+          "result": "{\"columns\":[\"id\",\"riskFactor\",\"source\"],\"rows\":[{\"id\":\"ascvd\",\"riskFactor\":\"Atherosclerotic cardiovascular disease\",\"source\":\"ada-2026-s2\"},{\"id\":\"hypertension\",\"riskFactor\":\"High blood pressure\",\"source\":\"ada-2026-s2\"},{\"id\":\"pcos\",\"riskFactor\":\"Polycystic ovary syndrome\",\"source\":\"ada-2026-s2\"}]}"
+        },
+        {
+          "tool": "read_cypher",
+          "args": {
+            "statement": "MATCH (:Person {id:'ramon'})-[:HAS_SIGNAL]->(s:Signal {rule:'t2d-fdr'})-[:BASED_ON]->(o:HealthObservation)-[:OF]->(c:Condition)\nRETURN c.id AS condition, c.label AS label, o.onsetAge AS onsetAge, o.source AS source"
+          },
+          "isError": false,
+          "result": "{\"columns\":[\"condition\",\"label\",\"onsetAge\",\"source\"],\"rows\":[{\"condition\":\"heart-disease\",\"label\":\"Heart disease\",\"onsetAge\":50,\"source\":\"family-reported\"}]}"
+        },
+        {
+          "tool": "read_cypher",
+          "args": {
+            "statement": "MATCH (c:Condition {id:'heart-disease'})-[:IS_A*0..2]->(t:Condition {id:'ascvd'})\nRETURN c.label AS condition, t.label AS target"
+          },
+          "isError": false,
+          "result": "{\"columns\":[\"condition\",\"target\"],\"rows\":[{\"condition\":\"Heart disease\",\"target\":\"Atherosclerotic cardiovascular disease\"}]}"
+        }
+      ],
+      "ms": 4811
+    }
+  ]
+}

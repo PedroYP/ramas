@@ -9,6 +9,14 @@ Sixteen questions about Rosa’s fictional family. Each crosses at least two lay
 
 Every answer ends with a line `ANSWER: <json>` and is scored exactly: names and check names ignore case and accents; numbers, booleans and choices must match.
 
+## Results
+
+| Model | LLM alone | LLM + Relate MCP |
+| --- | ---: | ---: |
+| DeepSeek `deepseek-chat` (December 10, 2026) | 11/16 | **15/16** |
+
+Alone, the model makes the errors the graph prevents: it puts Rosa’s partner Luis, Luis’s sister Lucía and Irene (whose father is not recorded) on her notice list, answers that Luis may receive it, gives Mía signals she does not have, misses two of her four relatives behind the breast and ovarian cancer check, and miscounts the FHS-7 answers. With the MCP server it reads the stored verdicts. Its one miss lists the Lynch syndrome pattern among Mía’s undecided checks: that signal is met, and its `missing` field lists what a clinician confirms, not a missing input. Every answer, token count and Cypher statement is in [`runs/`](runs/), and [`RESULTS.md`](RESULTS.md) is regenerated from them.
+
 ## Run it with any provider
 
 The runner uses plain HTTP and no SDK. It speaks the OpenAI-compatible Chat Completions API (DeepSeek, OpenAI, OpenRouter, Ollama and others) and Anthropic’s Messages API. The key is read from the environment and is never printed or saved. A `.env` file in the repository root is ignored by Git.
