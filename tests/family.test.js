@@ -6,6 +6,7 @@ import {evaluateKinship} from '../src/family/policy.js';
 import {FamilyRepository} from '../src/family/repository.js';
 import {FamilyWorkspaces} from '../src/family/workspaces.js';
 import {KINSHIP_PATHS, query} from '../src/family/queries.js';
+import {relationText, uncertainSibling} from '../src/ui/stage/graph-stage.js';
 
 await init({module_or_path:await readFile(new URL(import.meta.resolve('@relate/relate-wasm/relate_bg.wasm')))});
 
@@ -383,4 +384,16 @@ test('a sibling joins through the parents already recorded, as a full or half si
   // With only one recorded parent, Ramas cannot tell a half sibling from a full one, so it asks for more history.
   assert.equal(state.excluded.find(person => person.id === half).code, 'unknown_history');
   assert.equal(state.people.find(person => person.id === full).birthYear, 1990);
+});
+
+test('relatives read through a nearer person, and a sibling with an unrecorded parent reads as sister or half-sister', async t => {
+  const {repo} = await fixture(t);
+  const state = repo.getState();
+  const person = id => state.people.find(item => item.id === id);
+  assert.equal(relationText(person('irene'), state, true), 'Elena’s daughter · Rosa’s sister or half-sister (father not recorded)');
+  assert.equal(relationText(person('irene'), state), 'Elena’s daughter');
+  assert.equal(uncertainSibling(person('tomas'), state), null);
+  assert.equal(relationText(person('gloria'), state, true), 'Luis’s mother · Rosa’s mother-in-law');
+  // The kinship rule itself is unchanged: Irene still waits for her father to be recorded.
+  assert.equal(state.excluded.find(item => item.id === 'irene').code, 'unknown_history');
 });

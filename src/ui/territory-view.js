@@ -44,23 +44,3 @@ export function renderPublication(data) {
     <div class="table-scroll"><table><caption class="sr-only">Publication by sector, week, syndrome and count</caption><thead><tr><th>Sector</th><th>Week</th><th>Syndrome</th><th>Count</th></tr></thead><tbody>${data.sectors.map(s=>`<tr><th scope="row">${e(s.name)}</th><td>${e(data.week)}</td><td>${e(syndromeLabels[data.syndrome] || data.syndrome)}</td><td>${s.count===null?'Suppressed':e(s.count)}</td></tr>`).join('')}</tbody></table></div>
     <div class="dialog-actions"><button class="primary-button" data-action="close-dialog">Done</button></div>`;
 }
-
-const englishDate = new Intl.DateTimeFormat('en', { dateStyle:'long', timeZone:'UTC' });
-function formatDate(isoDate) {
-  const date = new Date(isoDate + 'T00:00:00Z');
-  return Number.isNaN(date.getTime()) ? isoDate : englishDate.format(date);
-}
-
-export function renderHousehold(state, expanded) {
-  if (!state) return '';
-  return `<section class="panel household"><button class="household-summary" data-action="household" aria-controls="household-body" aria-expanded="${expanded}">
-    <span class="title-with-icon"><span class="line-icon">${icon('home',20)}</span><span><strong>Household log</strong><small>Synthetic household · stored on this device</small></span></span>${icon('chevron',20)}</button>
-    ${expanded ? `<div id="household-body" class="household-body"><p>Local entries for ${e(formatDate(state.date))}. This household’s week is stored separately from the historical map release.</p>
-    ${state.entries.map(entry=>`<div class="household-row"><h3>${e(entry.label)}</h3><div class="symptoms" role="group" aria-label="Symptoms for ${e(entry.label)}">
-      <button data-action="symptom" data-id="${e(entry.memberId)}" data-value="well" aria-pressed="${Array.isArray(entry.syndromes) && !entry.syndromes.length}">Feeling well</button>
-      ${Object.entries(syndromeLabels).map(([id,label])=>`<button data-action="symptom" data-id="${e(entry.memberId)}" data-value="${id}" aria-pressed="${entry.syndromes?.includes(id)===true}">${label}</button>`).join('')}
-      ${Array.isArray(entry.syndromes) ? `<button class="text-button" data-action="clear-member" data-id="${e(entry.memberId)}">Clear entry</button>`:'<span class="micro">No entry</span>'}
-    </div></div>`).join('')}
-    <div class="household-total"><strong>Local weekly count</strong> · ${state.weekCounts.filter(row=>row.count>0).map(row=>e(syndromeLabels[row.syndrome] || row.syndrome)+' '+e(row.count)).join(' · ') || 'No symptoms logged'}</div></div>` : ''}
-  </section>`;
-}

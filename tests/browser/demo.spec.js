@@ -1,5 +1,4 @@
 import { expect, test } from '@playwright/test';
-import { openSection } from './helpers.js';
 
 // People appear in the graph and in the side list; the tests act on the graph.
 const selector = (action, id) => (action === 'person' ? '.genealogy ' : '') + '[data-action="' + action + '"]' + (id ? '[data-id="' + id + '"]' : '');
@@ -73,7 +72,8 @@ test('legacy bookmarks open the equivalent English network', async ({ page }) =>
     await page.goto('/#' + legacy);
     await expect(page).toHaveURL(new RegExp('#' + canonical + '$'));
     await expect(page.getByRole('heading', { level:1, name:heading })).toBeVisible();
-    await expect(page.locator('.main-nav [aria-current="page"]')).toHaveAttribute('data-nav',canonical);
+    // Community network is reachable by its address but is no longer in the menu.
+    if (canonical === 'family') await expect(page.locator('.main-nav [aria-current="page"]')).toHaveAttribute('data-nav',canonical);
   }
 });
 
@@ -121,7 +121,7 @@ test('Rosa authorizes a chosen recipient and can withdraw the simulated delivery
   await expect(modal.getByText('No notices have been authorized for this person.')).toBeVisible();
 });
 
-test('removing a shared-place edge preserves counts, and household data stays on the device', async ({ page }) => {
+test('removing a shared-place edge preserves counts and writes nothing to a server', async ({ page }) => {
   const writes = [];
   page.on('request', req => { if (!['GET', 'HEAD'].includes(req.method())) writes.push(req.url()); });
   await page.goto('/#territory');
@@ -139,13 +139,6 @@ test('removing a shared-place edge preserves counts, and household data stays on
   await page.locator(selector('publication')).click();
   await expect(page.getByRole('dialog')).toContainText('Riverside');
   await page.keyboard.press('Escape');
-  await page.locator(selector('household')).click();
-  const fever = page.locator(selector('symptom', 'ana') + '[data-value="febrile"]');
-  await fever.click();
-  await expect(fever).toHaveAttribute('aria-pressed', 'true');
-  await page.reload();
-  await page.locator(selector('household')).click();
-  await expect(fever).toHaveAttribute('aria-pressed', 'true');
   expect(writes).toEqual([]);
 });
 
@@ -189,7 +182,7 @@ test('both workspaces are usable on a narrow screen', async ({ page }) => {
   await expect(page.locator(selector('consent'))).toBeVisible();
   const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
   expect(await fits()).toBe(true);
-  await openSection(page, 'territory');
+  await page.goto('/#territory');
   await expect(page.locator(selector('comparison', 'removed'))).toBeVisible();
   expect(await fits()).toBe(true);
 });

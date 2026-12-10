@@ -1,5 +1,5 @@
 import { escape as e, icon } from './icons.js';
-import { ancestryLabels, conditionsOf, relationText, renderCypher, renderSignals, renderStage, statusOf } from './stage/graph-stage.js';
+import { ancestryLabels, conditionsOf, relationText, renderCypher, renderSignals, renderStage, statusOf, uncertainSibling } from './stage/graph-stage.js';
 import { conditionGlyph, glyph, STATUS_GLYPH } from './stage/glyphs.js';
 import { conditionLabel } from '../family/catalog.js';
 import { ageOf, bodyMassIndex } from '../family/editor.js';
@@ -68,6 +68,10 @@ function personTab(state, selected, route) {
     message = 'This family path is outside the branches ' + owner.name + ' permits for outreach.';
     if (candidate) message += ' ' + person.name + ' is eligible through another permitted path. ' + owner.name + ' decides whether to share a notice.';
   } else if (candidate) message = 'This path makes ' + person.name + ' eligible for an educational notice. ' + owner.name + ' decides whether to share it.';
+  else if (excluded?.code === 'unknown_history' && uncertainSibling(person, state)) {
+    const sibling = uncertainSibling(person, state);
+    message = `${person.name} is ${sibling.owner}’s ${sibling.kin}. Either way, ${sibling.owner} would be sharing with a close blood relative, but Ramas waits until the ${sibling.missing} is recorded before suggesting a notice.`;
+  }
   else message = excluded?.reason || 'The available history does not establish an eligible relationship for this family outreach.';
   const approved = (state.notices || []).filter(item => item.status === 'approved').length;
   const relationLine = index ? 'Index person' : relationship ? owner.name + '’s ' + relationship.relationship : relationText(person, state, true);

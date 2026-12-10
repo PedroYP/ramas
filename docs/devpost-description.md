@@ -7,7 +7,7 @@ Your family history is a graph. Ramas keeps it on your device, finds which relat
 Rosa has familial hypercholesterolemia (FH). Most people with FH are undiagnosed. Cascade testing, which starts when a diagnosed person tells their relatives, is how families find it, and the CDC lists FH, hereditary breast and ovarian cancer and Lynch syndrome as its three Tier 1 genomic applications. Two things block it:
 
 - Nobody knows exactly whom to tell. A search that follows parent links in either direction reaches Rosa’s partner Luis through their daughter, and it cannot tell her niece from a step-relative.
-- Families carry more than one story, from both sides. Ana’s father had colorectal cancer at 47; her grandmother at 58; a great-aunt endometrial cancer at 45. Luis’s mother had breast cancer at 44 and his father a heart attack at 50. Guidelines turn that history into concrete questions for a clinician, but only if someone connects the right relatives to the right criteria.
+- Families carry more than one story, from both sides. Ana’s father had colorectal cancer at 47; her grandmother at 58; an aunt, whose father is not recorded, endometrial cancer at 45. Luis’s mother had breast cancer at 44 and his father a heart attack at 50. Guidelines turn that history into concrete questions for a clinician, but only if someone connects the right relatives to the right criteria.
 
 ## What Ramas does
 

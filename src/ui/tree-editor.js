@@ -27,13 +27,6 @@ export function renderHome(state, familyError) {
     <aside class="home-example"><div class="home-example-top"><span class="section-label">${icon('book',14)} Guided example</span><strong>Rosa’s family</strong></div>
       ${examplePedigree()}<a class="example-link" href="#visit" data-nav="visit">Prepare for a clinical visit ${icon('arrow',16)}</a>
     </aside>
-  </section>
-  <section aria-labelledby="public-health-title">
-    <h2 class="section-label" id="public-health-title">Public health view</h2>
-    <div class="home-destinations">
-      ${[['household','home','Household log','Record symptoms on this device and review the household’s weekly counts.'],
-         ['territory','map','Community map','See why two sectors with a fever signal lead to the same market.']].map(([id,symbol,label,copy])=>`<a class="home-card panel" href="#${id}" data-nav="${id}"><span class="line-icon">${icon(symbol,20)}</span><h3>${label}</h3><p>${copy}</p><span class="home-card-arrow">${icon('arrow',18)}</span></a>`).join('')}
-    </div>
   </section>`;
 }
 

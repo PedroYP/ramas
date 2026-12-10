@@ -40,7 +40,7 @@ Recruit three people who have not seen the walkthrough. Give each participant th
 2. What is unknown about Irene, and what conclusion can you draw from that?
 3. After changing the parent link and restoring it, what can Ana read in the inbox? What action would restore access?
 4. Reading Ana’s brief, whose history is reported? What would you want to clarify at the visit? What does the brief tell you about whether Ana herself has FH?
-5. Open the community fever report for week 46. What draws your attention to Central Market? Try removing its connection to Lookout. What changed, which numbers stayed the same, and what would you investigate next?
+5. Open the community fever report for week 46 at `/#territory` (a secondary demo, outside the main menu). What draws your attention to Central Market? Try removing its connection to Lookout. What changed, which numbers stayed the same, and what would you investigate next?
 
 Record each answer as **independent**, **after prompting**, or **incorrect or unclear**, alongside the participant’s words. Expected understanding includes two paths to one relative, explicit authorization, uncertainty about incomplete parentage, renewed authorization after withdrawal, and a relative’s history that leaves Ana’s own status undetermined. Report counts out of three with examples of misunderstandings. This small exercise informs wording and interaction design. A separate qualified reviewer can record concerns about clinical interpretation and the source mapping above.
 

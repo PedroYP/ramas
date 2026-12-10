@@ -138,6 +138,22 @@ export function connectionOf(person, state) {
   return {text:`${byId.get(best.anchor).name}’s ${best.term}`, inLaw:inLaw && owner ? `${owner.name}’s ${inLaw}` : null};
 }
 
+// Someone who shares a recorded biological parent with the index person, where one of
+// the two lacks the other parent: a sister or half-sister, and the record cannot tell which.
+export function uncertainSibling(person, state) {
+  if (!person || person.id === state.profile) return null;
+  const byId = new Map(state.people.map(item => [item.id, item]));
+  const bio = id => state.edges.filter(edge => edge.child === id && edge.kind === 'biological').map(edge => edge.parent);
+  const mine = bio(person.id), theirs = bio(state.profile);
+  if (!mine.some(id => theirs.includes(id))) return null;
+  if (mine.length === 2 && theirs.length === 2) return null;
+  const known = byId.get(mine[0]);
+  const missing = mine.length === 2 ? 'other parent' : known?.sex === 'f' ? 'father' : known?.sex === 'm' ? 'mother' : 'other parent';
+  const owner = byId.get(state.profile);
+  const kin = word(person.sex, 'sister or half-sister', 'brother or half-brother', 'sibling or half-sibling');
+  return {missing, kin, owner:owner?.name ?? 'the index person', text:`${owner?.name ?? 'the index person'}’s ${kin} (${missing} not recorded)`};
+}
+
 // The words used under a node (short) and in the person panel (long).
 export function relationText(person, state, long = false) {
   if (person.id === state.profile) return 'Index person';
@@ -146,6 +162,8 @@ export function relationText(person, state, long = false) {
   if (!GENERIC.has(role)) return long && owner ? `${owner.name}’s ${role}` : role;
   const link = connectionOf(person, state);
   if (!link) return role;
+  const sibling = uncertainSibling(person, state);
+  if (long && sibling) return `${link.text} · ${sibling.text}`;
   return long && link.inLaw ? `${link.text} · ${link.inLaw}` : link.text;
 }
 

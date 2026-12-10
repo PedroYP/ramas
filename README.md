@@ -8,7 +8,7 @@ Your family history is a graph. Ramas keeps it on your device, finds which relat
 
 ## Use case
 
-Rosa has familial hypercholesterolemia (FH). Her niece Ana should hear about it; her partner Luis should not, even though a search that follows parent links in either direction reaches him through their daughter Mía. Most families also carry other history: Ana’s father Tomás had colorectal cancer at 47, her grandmother Elena at 58, her great-aunt Irene endometrial cancer at 45. On Luis’s side, his mother Gloria had breast cancer at 44, his sister Lucía ovarian cancer at 51 and his father Ramón a heart attack at 50, so Mía inherits history from both sides. Sofía, Rosa and Luis’s adopted daughter, inherits none of it. Guidelines turn that history into concrete questions for a clinician, but only if someone connects the right relatives to the right criteria.
+Rosa has familial hypercholesterolemia (FH). Her niece Ana should hear about it; her partner Luis should not, even though a search that follows parent links in either direction reaches him through their daughter Mía. Most families also carry other history: Ana’s father Tomás had colorectal cancer at 47, her grandmother Elena at 58, her aunt Irene, Elena’s daughter whose father is not recorded, endometrial cancer at 45. On Luis’s side, his mother Gloria had breast cancer at 44, his sister Lucía ovarian cancer at 51 and his father Ramón a heart attack at 50, so Mía inherits history from both sides. Sofía, Rosa and Luis’s adopted daughter, inherits none of it. Guidelines turn that history into concrete questions for a clinician, but only if someone connects the right relatives to the right criteria.
 
 Ramas answers two questions for each person in a family:
 
@@ -75,6 +75,7 @@ Open http://127.0.0.1:4173/#family in Chrome or Edge. A fresh profile opens Rosa
 - **Trace a signal:** choose **Trace through the layers** on a signal to follow it from the rule through the ontology and the history entry to the relative, with the Cypher clause lit as it runs.
 - **Layers 3D:** open **Layers 3D** to separate the same graph into its four stacked layers.
 - **Offline:** once **Ready to open offline** appears, the app keeps working without a network.
+- **Public health view (secondary demo):** http://127.0.0.1:4173/#territory opens a separate, person-free weekly graph of sectors and shared places. It is kept outside the main menu because it is not part of the family use case; it shows Relate's directory store mode.
 
 ### Full app with exchange and live map
 
@@ -124,7 +125,7 @@ The servers expose only `get_schema` and `read_cypher`; answers come from the gr
 
   Each vignette changes one layer at a time (an adoptive link, an age at onset, an ontology link, a rule threshold) and checks that the answer changes. [Signal tests](tests/signals.test.js) · [Rules, thresholds and sources](docs/clinical-rules.md)
 - **Speed.** On a 200-person tree, the relationship query took 18.5 ms at the 95th percentile, including worker transport. [Method](eval/family-validation.md#browser-timings)
-- **Public health view.** A household can log symptoms on its device; the public graph receives only sector counts with at least five cases and five households. The shared-place query named the injected place in 132 of 288 simulated event weeks. Removing the place link removes the explanation while the counts stay fixed. [Territorial evaluation](eval/territory/README.md)
+- **Public health view (secondary demo, at [`/#territory`](#setup-and-run)).** The public graph receives only sector counts with at least five cases and five households. The shared-place query named the injected place in 132 of 288 simulated event weeks. Removing the place link removes the explanation while the counts stay fixed. [Territorial evaluation](eval/territory/README.md)
 
 ```sh
 npm test

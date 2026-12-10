@@ -7,7 +7,8 @@ test('a new family can correct a relationship, withdraw ineligible outreach and 
   await page.goto('/');
   await expect(page.getByRole('heading', {level:1})).toHaveText('Who should hear from Rosa?');
   await expect(page.locator('.home-actions .primary-button')).toHaveText('Explore Rosa’s example');
-  await expect(page.getByRole('region', {name:'Public health view'}).getByRole('link', {name:/Community map/})).toBeVisible();
+  // The home page leads to the family graph and the clinical visit only.
+  await expect(page.locator('.home-card')).toHaveCount(0);
   expect(await fitsScreen(page)).toBe(true);
   await page.getByRole('button', {name:'Create a family tree'}).click();
   const modal = page.getByRole('dialog');
@@ -60,66 +61,6 @@ test('a new family can correct a relationship, withdraw ineligible outreach and 
   await page.getByRole('group',{name:'Families',exact:true}).getByRole('button',{name:/Devon’s family/}).click();
   await expect(page.locator('.genealogy .person-node')).toHaveCount(2);
   expect(await fitsScreen(page)).toBe(true);
-});
-
-test('households can schedule, correct and reopen their own daily entries on mobile', async ({page,context}) => {
-  const writes = [];
-  page.on('request', request => { if (!['GET','HEAD'].includes(request.method())) writes.push(request.url()); });
-  await page.setViewportSize({width:360,height:800});
-  await page.goto('/');
-  await page.locator('.home-card[data-nav="household"]').click();
-  const log = page.locator('ramas-household');
-  await log.getByLabel('Household name').fill('River');
-  await log.getByRole('button',{name:'Create household'}).click();
-  const riverId = await log.getByLabel('Current household').inputValue();
-  await log.getByLabel('Member name').fill('Alex');
-  await log.getByRole('button',{name:'Add member'}).click();
-  const alex = log.getByRole('group',{name:'Symptoms for Alex'});
-  const fever = alex.getByRole('button',{name:'Fever',exact:true});
-  const participation = log.getByLabel('Participation mode');
-  const day = log.getByLabel('Date',{exact:true});
-  await expect(fever).toBeDisabled();
-  await participation.selectOption('seasonal');
-  await log.getByLabel('From',{exact:true}).fill('2025-01-01');
-  await log.getByLabel('Through',{exact:true}).fill('2025-12-31');
-  await log.getByRole('button',{name:'Save participation'}).click();
-  await day.fill('2025-02-03');
-  await fever.click();
-  await expect(fever).toHaveAttribute('aria-pressed','true');
-  await day.fill('2025-02-04');
-  await expect(fever).toHaveAttribute('aria-pressed','false');
-  await fever.click();
-  const feverCount = log.locator('.log-counts > div').filter({hasText:'Fever'}).locator('strong');
-  await expect(feverCount).toHaveText('1');
-  await alex.getByRole('button',{name:'Feeling well'}).click();
-  await expect(feverCount).toHaveText('1');
-  await day.fill('2025-02-03');
-  await alex.getByRole('button',{name:'Clear entry'}).click();
-  await expect(feverCount).toHaveText('0');
-  await expect(alex).toContainText('No entry');
-  await log.getByText('Add another household',{exact:true}).click();
-  await log.getByLabel('Household name').fill('Hill');
-  await log.getByRole('button',{name:'Create household'}).click();
-  await expect(alex).toHaveCount(0);
-  await expect(log.getByLabel('Current household').locator('option:checked')).toHaveText('Hill');
-  await log.getByLabel('Current household').selectOption(riverId);
-  await participation.selectOption('signal');
-  await expect(log.locator('[name="sector"]')).toBeVisible();
-  await log.getByRole('button',{name:'Save participation'}).click();
-  await log.getByRole('button',{name:'Open alert week'}).click();
-  await expect(day).toHaveValue('2026-11-15');
-  await expect(fever).toBeEnabled();
-  await participation.selectOption('paused');
-  await log.getByRole('button',{name:'Save participation'}).click();
-  await expect(fever).toBeDisabled();
-  await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
-  await context.setOffline(true);
-  await page.reload();
-  await day.fill('2025-02-04');
-  await expect(alex.getByRole('button',{name:'Feeling well'})).toHaveAttribute('aria-pressed','true');
-  await expect(fever).toBeDisabled();
-  expect(await fitsScreen(page)).toBe(true);
-  expect(writes).toEqual([]);
 });
 
 test('map layers, archived releases and weekly scenarios work together', async ({page}) => {

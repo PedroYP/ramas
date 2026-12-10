@@ -12,7 +12,7 @@ Start the browser demo with the [setup instructions](../README.md#setup-and-run)
 | 90–105 s | Open **Layers 3D**, choose **3 Disease ontology** and click **Lynch syndrome**. | The same graph as four layers. A single layer is seen from straight above with the others hidden; zoom toward the cursor, and every node opens a cited card in plain words and for clinicians |
 | 105–120 s | Right-click Mía and choose **Brother or sister**, or open **Review recipients**, authorize Ana and open her inbox. | The example is editable (Reset case restores it), and the index person decides who receives a notice |
 
-The **?** button starts a guided tour. The **Clinical visit** workspace prepares a brief with the family relationship, source and age at onset, with relatives’ names hidden by default. The **Community network** shows the public health counterpart: a sealed weekly graph of sectors and shared places that never contains a person.
+The **?** button starts a guided tour. The **Clinical visit** workspace prepares a brief with the family relationship, source and age at onset, with relatives’ names hidden by default. A secondary demo at `/#territory`, outside the menu, shows the public health counterpart: a sealed weekly graph of sectors and shared places that never contains a person.
 
 ## Inspect the evidence independently
 
@@ -53,4 +53,4 @@ MATCH (r:Rule {id:'lynch-amsterdam-ii'})-[:COUNTS]->(c:Condition)<-[:OF]-(o:Heal
 RETURN p.name AS person, c.label AS cancer, o.onsetAge AS onset ORDER BY onset
 ```
 
-The files contain fictional family history and published aggregates only. Real family trees and household diaries stay in each browser.
+The files contain fictional family history and published aggregates only. Real family trees stay in each browser.

@@ -1,4 +1,5 @@
-import { SYNDROMES } from './household.js';
+// The four syndrome groups the weekly public release reports.
+export const SYNDROMES = ['febrile', 'respiratory', 'gastrointestinal', 'rash'];
 
 function isPublicSector(sector) {
   if (!sector || typeof sector.id !== 'string' || typeof sector.name !== 'string') return false;

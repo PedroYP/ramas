@@ -5,7 +5,6 @@ import './care/sharing.js';
 import { showRecipient } from './care/recipient.js';
 import { createFamilyClient } from './family/client.js';
 import { createTerritoryClient } from './territory.js';
-import { createHouseholdClient } from './household.js';
 import { mountApp } from './ui/app.js';
 
 const recipientView = location.hash.startsWith('#access/');
@@ -17,7 +16,7 @@ if (recipientView) {
   void showRecipient();
 } else {
   const family = createFamilyClient();
-  mountApp({ family, territory:createTerritoryClient(), household:createHouseholdClient() });
+  mountApp({ family, territory:createTerritoryClient() });
   // A discarded or back-cached document must release the worker's exclusive OPFS handles.
   window.addEventListener('pagehide', () => family.close(), {once:true});
   window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });

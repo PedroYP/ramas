@@ -2,7 +2,6 @@ import './styles.css';
 import './editor.css';
 import './stage/stage.css';
 import './theme.css';
-import './personal-household.js';
 import { escape as e, icon, mark } from './icons.js';
 import { activeRoute, renderConsent, renderFamily, renderNotice } from './family-view.js';
 import { conditionLabel } from '../family/catalog.js';
@@ -10,19 +9,20 @@ import { conditionsOf, relationText, statusOf } from './stage/graph-stage.js';
 import { attachNodeCards } from './stage/node-card.js';
 import { ghostLine, placeMenu, renderNodeMenu } from './stage/context-menu.js';
 import { cut, intro, leak, pulseRoute, stop as stopPulse, traceSignal } from './stage/pulse.js';
-import { renderHousehold, renderPublication, renderTerritory } from './territory-view.js';
+import { renderPublication, renderTerritory } from './territory-view.js';
 import { renderHome, renderTreeEditor } from './tree-editor.js';
 import { conditionValues, filterConditions, localMatches, renderConditionEditor } from './condition-editor.js';
 import { renderLearn } from './learn-view.js';
 import { createTour } from './tour.js';
 
-const screenTitles = {home:'Home', family:'Family network', visit:'Clinical visit', household:'Household log', territory:'Community network'};
+// Also the list of routes. Community network stays reachable at #territory but is not in the menu.
+const screenTitles = {home:'Home', family:'Family network', visit:'Clinical visit', territory:'Community network'};
 const treeForms = ['create-tree','add-relative','link-people','edit-history','edit-person','edit-parent'];
 const VIEW_ACTIONS = new Set(['panel-tab','signal-open','learn','learn-back','menu','menu-close','tour','stage-backdrop','sheet','toggle-details','connect-cancel']);
 
-export function mountApp({ family, territory, household }) {
+export function mountApp({ family, territory }) {
   const app = document.querySelector('#app');
-  const legacyScreens = new Map([['#familia','#family'],['#territorio','#territory']]);
+  const legacyScreens = new Map([['#familia','#family'],['#territorio','#territory'],['#household','#home']]);
   function readScreen() {
     const canonicalHash = legacyScreens.get(location.hash);
     if (canonicalHash) history.replaceState(history.state,'',canonicalHash);
@@ -34,7 +34,7 @@ export function mountApp({ family, territory, household }) {
   let familyLoading = false, territoryLoading = false, busy = false;
   let selectedPerson = 'ana', selectedSector = 'riverside', comparison = false;
   let routeIndex = null;
-  let openHousehold = false, modal = '', modalTrigger = '', alertText = '';
+  let modal = '', modalTrigger = '', alertText = '';
   let offlineReady = false, offlineFailed = false;
   let inbox = {muted:false,notices:[]}, inboxOwner = '', wording = 'condition';
   // The graph stage: view mode, the selected person's signals, the naive comparison and the 3D layers.
@@ -63,8 +63,6 @@ export function mountApp({ family, territory, household }) {
       <nav class="main-nav" aria-label="Workspaces">
         <a href="#family" data-nav="family">${icon('family',18)}<span><b>Family network</b><small>The graph, signals and notices</small></span></a>
         <a href="#visit" data-nav="visit">${icon('book',18)}<span><b>Clinical visit</b><small>Prepare a brief for a clinician</small></span></a>
-        <a href="#household" data-nav="household">${icon('home',18)}<span><b>Household log</b><small>Daily symptoms on this device</small></span></a>
-        <a href="#territory" data-nav="territory">${icon('map',18)}<span><b>Community network</b><small>Public weekly signals, never people</small></span></a>
       </nav>
       <div class="drawer-extra"><span class="drawer-label">Guided tours</span>
         <button class="secondary-button" type="button" data-action="tour" data-id="family">${icon('family',15)} The family graph</button>
@@ -130,7 +128,6 @@ export function mountApp({ family, territory, household }) {
       const owner = familyData.people.find(person=>person.id===familyData.profile);
       return `<h1 class="sr-only">${owner?e(owner.name)+'’s ':'Your '}family network</h1>`;
     }
-    if (screen === 'household') return `<div class="hero"><div class="hero-copy"><span class="eyebrow"><i></i> Household</span><h1>Household <em>log</em></h1><p>Record how household members feel and review their weekly symptom counts.</p></div></div>`;
     const owner = familyData?.people.find(person=>person.id===familyData.profile);
     if (screen === 'visit') return `<div class="hero"><div class="hero-copy"><span class="eyebrow"><i></i> Visit preparation</span><h1>Clinical <em>visit</em></h1><p>Choose the family context to share with a clinician.</p></div>
       ${owner?`<div class="hero-context"><span class="synthetic-tag">${icon('family',14)} ${e(owner.name)}’s ${familyData.workspace==='personal'?'tree':'example'}</span></div>`:''}</div>`;
@@ -186,13 +183,8 @@ export function mountApp({ family, territory, household }) {
         component = 'ramas-sharing';
       } else component = 'ramas-visit';
     }
-    if (screen === 'household') component = 'ramas-household';
     if (screen === 'territory') {
       content = publication ? renderTerritory(publication,selectedSector,comparison) + '<ramas-community-scenario></ramas-community-scenario>' : loadingOrError(territoryError,'retry-territory');
-    }
-    if (screen === 'territory' && household) {
-      try { content += renderHousehold(household.getState(),openHousehold); }
-      catch { content += '<p class="error-message" role="alert">The household log is unavailable on this device.</p>'; }
     }
     const reset = '';
     let offline = '';
@@ -223,7 +215,7 @@ export function mountApp({ family, territory, household }) {
     if (extensionEl && !home) extensionEl.remove();
     else if (extensionEl && extensionEl.parentElement !== home) home.append(extensionEl);
     const extension = extensionEl;
-    if (extension && component !== 'ramas-household' && extensionState !== familyData) {
+    if (extension && extensionState !== familyData) {
       extensionState = familyData;
       extension.context = {family, state:familyData};
     }
@@ -447,7 +439,7 @@ export function mountApp({ family, territory, household }) {
     if(type==='condition') body.innerHTML=renderConditionEditor(familyData,conditionTarget.person,conditionTarget.observation);
     if(type==='confirm') body.innerHTML=`<span class="section-label">${icon('info',15)} Please confirm</span><h2 id="dialog-title">${e(pending.title)}</h2><p>${e(pending.text)}</p>
       <div class="dialog-actions"><button class="secondary-button" data-action="close-dialog">Cancel</button><button class="primary-button danger" data-action="confirm-ok">${e(pending.label)}</button></div>`;
-    if(type==='reset') body.innerHTML=`<span class="section-label">${icon('refresh',15)} Family case</span><h2 id="dialog-title">Reset this case?</h2><p>This restores Ana’s biological link and withdraws notices from this synthetic family case. Your household log is kept.</p><div class="dialog-actions"><button class="secondary-button" data-action="close-dialog">Cancel</button><button class="primary-button" data-action="confirm-reset">Reset case</button></div>`;
+    if(type==='reset') body.innerHTML=`<span class="section-label">${icon('refresh',15)} Family case</span><h2 id="dialog-title">Reset this case?</h2><p>This restores Ana’s biological link and withdraws notices from this synthetic family case.</p><div class="dialog-actions"><button class="secondary-button" data-action="close-dialog">Cancel</button><button class="primary-button" data-action="confirm-reset">Reset case</button></div>`;
     if(type==='inbox') {
       const name=familyData.people.find(p=>p.id===inboxOwner)?.name || '';
       body.innerHTML=`<span class="section-label">${icon('mail',15)} Simulated recipient profile</span><h2 id="dialog-title">${e(name)}’s inbox</h2><p>These controls apply to this recipient’s inbox on this device.</p>
@@ -770,7 +762,6 @@ export function mountApp({ family, territory, household }) {
     if(action==='consent-back'){showModal('consent');return;}
     if(action==='publication'){showModal('publication','publication');return;}
     if(action==='reset-case'){showModal('reset','reset-case');return;}
-    if(action==='household'){openHousehold=!openHousehold;paint();return;}
     if(action==='comparison'){
       comparison=id==='removed';paint();
       announce(comparison?'Link removed from this copy of the map. Counts are unchanged.':'Original connection restored.');return;
@@ -812,15 +803,6 @@ export function mountApp({ family, territory, household }) {
         case 'confirm-reset':
           familyData=await family.reset();selectedPerson='ana';routeIndex=null;activeSignal=null;
           await loadStage({traversals:true});dialog.close();paint();announce('Family case reset.');break;
-        case 'clear-member':
-          household.clear(id);paint();announce('Today’s entry cleared.');break;
-        case 'symptom': {
-          const current=household.getState().entries.find(item=>item.memberId===id)?.syndromes ?? [];
-          if(value==='well') household.record(id,[]);
-          else if(current.includes(value) && current.length===1) household.clear(id);
-          else household.record(id,current.includes(value)?current.filter(s=>s!==value):[...current,value]);
-          paint();announce('Household log updated on this device.');break;
-        }
       }
     });
   });

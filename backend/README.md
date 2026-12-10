@@ -20,7 +20,7 @@ npm run build
 python -m backend.ramas serve --web dist --port 8787
 ```
 
-Open [Ramas on this computer](http://127.0.0.1:8787/). The combined server identifies the weekly API in its web page. **Community network** uses the live publication when connected and the packaged report after offline installation. The server binds to loopback and accepts a private runtime directory outside the public build. The API-only command above is available for a separate frontend.
+Open [Ramas on this computer](http://127.0.0.1:8787/). The combined server identifies the weekly API in its web page. **Community network** (at `/#territory`, outside the main menu) uses the live publication when connected and the packaged report after offline installation. The server binds to loopback and accepts a private runtime directory outside the public build. The API-only command above is available for a separate frontend.
 
 `seed` stages eight synthetic cohorts and seals the demo week. `export` queries the sealed graph and atomically writes `public/data/publication.json`. Select a separate runtime directory with `python -m backend.ramas --data PATH seed`. The repository includes a native Relate directory at `backend/stores/2026-W46_febrile`. On a clean startup, the API generates and seals the same week before the first read. If an operator has already started staging that week, the API returns 404 until publication.
 
