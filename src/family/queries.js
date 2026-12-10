@@ -78,6 +78,17 @@ RETURN rule.id AS rule, subject.id AS relative, subject.sex AS sex,
        history.onsetAge AS onsetAge, [n IN nodes(ontology) | n.id] AS ontology
 ORDER BY rule, observation`;
 
+// The subject's own recorded conditions that the ontology lists as a risk factor for
+// what a signal rule counts, for rules whose node says they read them (usesOwnRiskFactors) (through IS_A, so a heart attack counts as cardiovascular
+// disease). Which conditions are risk factors is data in the graph, not code.
+export const OWN_RISK_FACTORS = `
+MATCH (rule:Rule {tier:'signal', usesOwnRiskFactors:true})-[:COUNTS]->(target:Condition)<-[factorOf:RISK_FACTOR_FOR]-(factor:Condition)
+MATCH (factor)<-[:IS_A*0..2]-(condition:Condition)<-[:OF]-(history:HealthObservation)<-[:REPORTED_HISTORY]-(subject:Person {id:$subject})
+WHERE coalesce(history.privateRequest, false) = false
+RETURN rule.id AS rule, target.id AS target, factor.id AS factor, condition.id AS condition,
+       history.id AS observation, history.onsetAge AS onsetAge, factorOf.source AS source
+ORDER BY rule, factor, observation`;
+
 export const RULES = `
 MATCH (rule:Rule)
 OPTIONAL MATCH (rule)-[:CITES]->(g:Guideline)
@@ -87,7 +98,7 @@ ORDER BY rule.id`;
 
 export const CONDITIONS = `
 MATCH (c:Condition)
-OPTIONAL MATCH (c)-[r:IS_A|PREDISPOSES_TO]->(target:Condition)
+OPTIONAL MATCH (c)-[r:IS_A|PREDISPOSES_TO|RISK_FACTOR_FOR]->(target:Condition)
 RETURN c.id AS id, c.label AS label, c.kind AS kind, c.mondo AS mondo,
        collect(CASE WHEN target IS NULL THEN null ELSE {type:type(r), to:target.id, source:r.source} END) AS links
 ORDER BY id`;

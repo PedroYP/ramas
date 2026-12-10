@@ -44,6 +44,10 @@ export const CONDITION_CATALOG = [
     aliases:['malignant pancreatic neoplasm']},
   {id:'prostate-cancer', plainUrl:'https://medlineplus.gov/prostatecancer.html', icon:'ribbon', color:'#7fc8f8', label:'Prostate cancer', kind:'disease', mondo:'MONDO:0008315',
     aliases:['prostate carcinoma']},
+  {id:'hypertension', plainUrl:'https://medlineplus.gov/highbloodpressure.html', icon:'gauge', color:'#ff8a5c', label:'High blood pressure', kind:'disease', mondo:'MONDO:0005044',
+    aliases:['hypertension', 'HBP', 'raised blood pressure', 'hypertensive disorder']},
+  {id:'pcos', plainUrl:'https://medlineplus.gov/polycysticovarysyndrome.html', icon:'flower', color:'#f28ab2', label:'Polycystic ovary syndrome', kind:'disease', mondo:'MONDO:0008487',
+    aliases:['PCOS', 'polycystic ovaries']},
   {id:'ascvd', plainUrl:'https://medlineplus.gov/atherosclerosis.html', icon:'heart', color:'#ff4d6d', label:'Atherosclerotic cardiovascular disease', kind:'group', mondo:'MONDO:1060134',
     aliases:['ASCVD'], recordable:false},
 ].map(item => ({recordable:true, ...item}));
@@ -96,8 +100,10 @@ export const GUIDELINES = [
     url:'https://www.ncbi.nlm.nih.gov/books/NBK1211/'},
 ];
 
-// A syndrome PREDISPOSES_TO the conditions its source lists. IS_A groups the
-// events a rule counts together. Each relationship names the guideline it rests on.
+// A syndrome PREDISPOSES_TO the conditions its source lists (an inherited cause).
+// IS_A groups the events a rule counts together. RISK_FACTOR_FOR is weaker: a
+// condition the guideline lists as raising the chance of another, not causing it.
+// Each relationship names the guideline it rests on.
 export const ONTOLOGY = [
   {from:'heart-disease', type:'IS_A', to:'ascvd', source:'acc-aha-2019'},
   {from:'stroke', type:'IS_A', to:'ascvd', source:'acc-aha-2019'},
@@ -108,6 +114,12 @@ export const ONTOLOGY = [
   ...['colorectal-cancer', 'endometrial-cancer', 'ovarian-cancer', 'stomach-cancer', 'small-bowel-cancer',
     'urothelial-cancer', 'pancreatic-cancer', 'prostate-cancer']
     .map(to => ({from:'lynch', type:'PREDISPOSES_TO', to, source:'genereviews-lynch'})),
+  // ACC/AHA 2019: high LDL cholesterol, diabetes and high blood pressure are major ASCVD risk factors.
+  ...['high-cholesterol', 'type2-diabetes', 'hypertension']
+    .map(from => ({from, type:'RISK_FACTOR_FOR', to:'ascvd', source:'acc-aha-2019'})),
+  // ADA 2026, Section 2 (Table 2.3): risk factors that, with overweight, call for a diabetes test.
+  ...['hypertension', 'ascvd', 'pcos']
+    .map(from => ({from, type:'RISK_FACTOR_FOR', to:'type2-diabetes', source:'ada-2026-s2'})),
 ];
 
 // Tier 1 rules start an index person's cascade: optional, consent-based notices to
@@ -149,7 +161,7 @@ export const RULES = [
   {id:'t2d-fdr', tier:'signal', label:'Diabetes test: family history and other risk factors',
     technical:'ADA Standards of Care 2026, Section 2: test adults with BMI ≥25 (≥23 Asian ancestry) and ≥1 risk factor, and everyone from 35',
     counts:['type2-diabetes'], cites:['ada-2026-s2'],
-    params:{degree:1, bmiAtLeast:25, bmiAtLeastAsianAncestry:23, everyoneFromAge:35},
+    params:{degree:1, bmiAtLeast:25, bmiAtLeastAsianAncestry:23, everyoneFromAge:35, usesOwnRiskFactors:true},
     action:'Ask a clinician about a diabetes blood test. The American Diabetes Association suggests one for adults with overweight and a risk factor, and for everyone from age 35.'},
 ].map(rule => ({version:1, review:REVIEW_STATUS, counts:[], ...rule}));
 
@@ -190,7 +202,7 @@ SET n.label = c.label, n.kind = c.kind, n.mondo = c.mondo, n.aliasText = c.alias
   `UNWIND ${list(GUIDELINES)} AS g
 MERGE (n:Guideline {id:g.id})
 SET n.title = g.title, n.short = g.short, n.publisher = g.publisher, n.year = g.year, n.url = g.url`,
-  ...['IS_A', 'PREDISPOSES_TO'].map(type => `UNWIND ${list(ONTOLOGY.filter(edge => edge.type === type)
+  ...['IS_A', 'PREDISPOSES_TO', 'RISK_FACTOR_FOR'].map(type => `UNWIND ${list(ONTOLOGY.filter(edge => edge.type === type)
     .map(({from, to, source}) => ({from, to, source})))} AS e
 MATCH (a:Condition {id:e.from}), (b:Condition {id:e.to})
 MERGE (a)-[r:${type}]->(b)

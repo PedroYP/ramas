@@ -14,8 +14,8 @@ const DEMO = {
 const R = 21;
 // Rows sit far enough apart for the full-width stage to use its height.
 const ROW = 175;
-const CARDIO = new Set(['fh', 'high-cholesterol', 'heart-disease', 'stroke']);
-const METABOLIC = new Set(['type2-diabetes']);
+const CARDIO = new Set(['fh', 'high-cholesterol', 'heart-disease', 'stroke', 'hypertension']);
+const METABOLIC = new Set(['type2-diabetes', 'pcos']);
 
 export function categoryOf(condition) {
   return CARDIO.has(condition) ? 'cardio' : METABOLIC.has(condition) ? 'metabolic' : 'onco';
@@ -368,6 +368,7 @@ function clinicianNotes(signal, open) {
   const sources = (signal.guidelines || []).filter(item => item.url?.startsWith('https://'));
   return `<details class="clinician-notes" data-clinician="${e(signal.id)}" ${open ? 'open' : ''}><summary>${icon('book', 12)} For clinicians</summary>
     ${signal.technical ? `<p><b>Criterion:</b> ${e(signal.technical)}</p>` : ''}
+    ${signal.ownFactors?.length ? `<p><b>Own risk factors (RISK_FACTOR_FOR in the ontology):</b> ${e([...new Set(signal.ownFactors.map(item => item.conditionLabel + (item.onsetAge != null ? ' since ' + item.onsetAge : '')))].join(', '))}</p>` : ''}
     ${rows.join('')}
     ${sources.length ? `<p class="clinician-label">Sources</p><ul class="clinician-sources">${sources.map(item => `<li><a href="${e(item.url)}" target="_blank" rel="noopener noreferrer">${e(item.title)}</a></li>`).join('')}</ul>` : ''}
     <p class="readout-note">Rule version ${e(signal.version ?? 1)} · transcribed from the published criterion, not clinically reviewed for Ramas.</p></details>`;

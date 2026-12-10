@@ -1,6 +1,7 @@
 // A small visual vocabulary. Cancers use the awareness-ribbon colors patient
 // organizations use; diabetes uses the IDF blue circle; heart disease a heart;
-// stroke a brain; cholesterol a droplet; hereditary syndromes a DNA helix.
+// stroke a brain; cholesterol a droplet; high blood pressure a gauge; hereditary
+// syndromes a DNA helix.
 // People carry a badge for their role in the cascade.
 import { CONDITION_CATALOG } from '../../family/catalog.js';
 
@@ -17,6 +18,8 @@ const PATHS = {
   outside:'<circle cx="12" cy="12" r="8.4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 12h8" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>',
   adoptive:'<path d="M12 19.5s-6.6-4-6.6-8.9A3.8 3.8 0 0 1 12 8a3.8 3.8 0 0 1 6.6 2.6c0 4.9-6.6 8.9-6.6 8.9Z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 10.8v5M9.5 13.3h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
   rings:'<circle cx="9.3" cy="12.5" r="5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="14.7" cy="12.5" r="5" fill="none" stroke="currentColor" stroke-width="1.8"/>',
+  gauge:'<path d="M4.2 16a8 8 0 1 1 15.6 0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="m12 15.5 4-5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="15.5" r="1.8"/>',
+  flower:'<circle cx="12" cy="7.2" r="3.2"/><circle cx="16.6" cy="10.6" r="3.2"/><circle cx="14.8" cy="16" r="3.2"/><circle cx="9.2" cy="16" r="3.2"/><circle cx="7.4" cy="10.6" r="3.2"/><circle cx="12" cy="12.2" r="2.6" fill="#07110e"/>',
   memorial:'<path d="M7 20V9.5a5 5 0 0 1 10 0V20M5 20h14M12 9v5M10 11h4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>',
 };
 

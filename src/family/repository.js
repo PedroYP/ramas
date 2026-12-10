@@ -2,7 +2,7 @@ import {CATALOG_STATEMENTS, RECORDABLE_CONDITIONS, RULES as RULE_CATALOG, condit
 import {ageOf, bodyMassIndex, identityFields, prepareLink, observationFields, profileFields} from './editor.js';
 import {evaluateKinship} from './policy.js';
 import {
-  CASE_EVIDENCE, CONDITION_SEARCH, CONDITIONS, EDGES, KINSHIP_PATHS, OWN_HISTORY, PARTNERS, PEOPLE, RULES,
+  CASE_EVIDENCE, CONDITION_SEARCH, CONDITIONS, EDGES, KINSHIP_PATHS, OWN_HISTORY, OWN_RISK_FACTORS, PARTNERS, PEOPLE, RULES,
   SIGNAL_EVIDENCE, UNDIRECTED_PATHS, query,
 } from './queries.js';
 import {CONDITION_LABEL, DEMO_EXTENSION_QUERIES, DEMO_HISTORY_QUERY, FAMILY_CASE_VERSION, GUIDELINE_TITLE, SEED_QUERY} from './seed.js';
@@ -140,7 +140,7 @@ export class FamilyRepository {
       adoptiveOnly:parents.length > 0 && parents.every(edge => edge.kind === 'adoptive'),
     };
     const signals = evaluateSignals({
-      subject, people, edges, relationships, rows, own:query(this.db, OWN_HISTORY, params),
+      subject, people, edges, relationships, rows, own:query(this.db, OWN_HISTORY, params), ownFactors:query(this.db, OWN_RISK_FACTORS, params),
       rules:query(this.db, RULES), conditions:query(this.db, CONDITIONS), person:context,
     });
     return {subject, signals, context, rows, query:SIGNAL_EVIDENCE.trim(), params, rowCount:rows.length, elapsedMs};

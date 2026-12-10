@@ -40,6 +40,10 @@ const CONDITION_TEXT = {
     'It can be part of inherited conditions such as HBOC (BRCA2 especially) and Lynch syndrome.'],
   'prostate-cancer':['Cancer of the prostate, a gland in men below the bladder.',
     'Prostate cancer in several relatives, or at a young age, can be part of HBOC (BRCA2 especially) or Lynch syndrome.'],
+  'hypertension':['Blood pressure that stays high (130/80 or more, or needing treatment). It strains the heart and arteries without causing symptoms for years.',
+    'It often runs in families. It is a major risk factor for heart attack and stroke, and the American Diabetes Association lists it as a reason to test for diabetes in adults with overweight.'],
+  'pcos':['A common hormonal condition in women that can cause irregular periods, extra hair growth and cysts on the ovaries.',
+    'It is linked to insulin resistance, so the American Diabetes Association lists it as a reason to test for diabetes in women with overweight. It also tends to run in families.'],
   'ascvd':['A group name for illnesses caused by plaque in the arteries: heart attack, angina, stroke and narrowed leg arteries.',
     'Ramas does not record this group directly. It counts heart disease and stroke as members of it, which is how the ACC/AHA guideline reads family history.'],
 };
@@ -95,8 +99,8 @@ const LAYER_TEXT = [
     plain:'What each person has been diagnosed with, at what age and how we know it. Each entry links to one condition in the catalog.',
     pro:'Observations keep source (self, family, record), onset age and visibility. Private requests stay out of every rule.',
     cypher:'MATCH (p:Person)-[:REPORTED_HISTORY]->(o:HealthObservation)-[:OF]->(c:Condition)'},
-  {title:'Layer 3 · Disease ontology', nodes:'Condition', links:'IS_A, PREDISPOSES_TO',
-    plain:'How conditions relate. Heart disease is a kind of cardiovascular disease (IS_A); Lynch syndrome raises the chance of colorectal cancer (PREDISPOSES_TO).',
+  {title:'Layer 3 · Disease ontology', nodes:'Condition', links:'IS_A, PREDISPOSES_TO, RISK_FACTOR_FOR',
+    plain:'How conditions relate. Heart disease is a kind of cardiovascular disease (IS_A); Lynch syndrome, an inherited cause, raises the chance of colorectal cancer (PREDISPOSES_TO); high blood pressure is a risk factor for heart disease and diabetes (RISK_FACTOR_FOR).',
     pro:'Conditions carry MONDO identifiers. Each ontology edge names the guideline it rests on, so rules count groups through IS_A instead of hard-coded lists.',
     cypher:'MATCH (c:Condition)-[:IS_A*0..1]->(counted:Condition)<-[:COUNTS]-(r:Rule)'},
   {title:'Layer 4 · Rules and guidelines', nodes:'Rule, Guideline', links:'COUNTS, TRIGGERED_BY, CITES',
@@ -127,8 +131,12 @@ export function explain(key) {
     const [what, family] = CONDITION_TEXT[id] ?? ['', ''];
     const parents = ONTOLOGY.filter(edge => edge.to === id).map(edge => ({type:edge.type, other:conditionById.get(edge.from)?.label, source:edge.source}));
     const children = ONTOLOGY.filter(edge => edge.from === id).map(edge => ({type:edge.type, other:conditionById.get(edge.to)?.label, source:edge.source}));
+    // A rule uses a condition it counts, one that IS_A something it counts, or one the
+    // ontology lists as a risk factor for something it counts.
     const usedBy = RULES.filter(rule => rule.counts.includes(id) || rule.triggeredBy === id
-      || ONTOLOGY.some(edge => edge.type === 'IS_A' && edge.from === id && rule.counts.includes(edge.to)));
+      || ONTOLOGY.some(edge => edge.type === 'IS_A' && edge.from === id && rule.counts.includes(edge.to))
+      || (rule.params?.usesOwnRiskFactors && ONTOLOGY.some(edge => edge.type === 'RISK_FACTOR_FOR' && rule.counts.includes(edge.to)
+        && (edge.from === id || ONTOLOGY.some(link => link.type === 'IS_A' && link.from === id && link.to === edge.from)))));
     const cited = [...new Set([...parents, ...children].map(edge => edge.source))].map(ref => guidelineById.get(ref)).filter(Boolean);
     return {kind:'condition', id, title:item.label, glyph:id, what, family,
       pro:[item.mondo ? `Disease ontology ID (MONDO): ${item.mondo}.` : 'A group of conditions: it is not recorded directly.',
@@ -136,7 +144,9 @@ export function explain(key) {
         sentence('Raised by', parents.filter(edge => edge.type === 'PREDISPOSES_TO')),
         sentence('Includes', parents.filter(edge => edge.type === 'IS_A')),
         sentence('Predisposes to', children.filter(edge => edge.type === 'PREDISPOSES_TO'), true),
-        sentence('Counted as', children.filter(edge => edge.type === 'IS_A'))].filter(Boolean),
+        sentence('Counted as', children.filter(edge => edge.type === 'IS_A')),
+        sentence('Risk factors for it:', parents.filter(edge => edge.type === 'RISK_FACTOR_FOR'), true),
+        sentence('A risk factor for', children.filter(edge => edge.type === 'RISK_FACTOR_FOR'), true)].filter(Boolean),
       ramas:usedBy.length ? `Ramas reads it in: ${usedBy.map(rule => rule.label).join('; ')}.` : 'No rule in Ramas counts it yet. It still shows in visit briefs.',
       sources:[...(item.plainUrl ? [source('Plain-language overview', item.plainUrl)] : []), ...cited.map(g => source(g.title, g.url)),
         source('Family history and inheritance · MedlinePlus', MEDLINE_FAMILY)]};

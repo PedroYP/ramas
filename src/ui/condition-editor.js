@@ -7,8 +7,8 @@ import { conditionGlyph } from './stage/glyphs.js';
 const GROUPS = [
   ['Cancers', ['breast-cancer', 'ovarian-cancer', 'colorectal-cancer', 'endometrial-cancer', 'stomach-cancer',
     'pancreatic-cancer', 'prostate-cancer', 'small-bowel-cancer', 'urothelial-cancer']],
-  ['Heart, brain and circulation', ['heart-disease', 'stroke', 'high-cholesterol']],
-  ['Metabolism', ['type2-diabetes']],
+  ['Heart, brain and circulation', ['heart-disease', 'stroke']],
+  ['Risk factors (they raise the chance of other conditions)', ['hypertension', 'high-cholesterol', 'type2-diabetes', 'pcos']],
   ['Inherited conditions confirmed by a genetic test', ['fh', 'hboc', 'lynch']],
 ];
 

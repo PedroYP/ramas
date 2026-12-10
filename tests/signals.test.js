@@ -310,3 +310,44 @@ test('every condition, rule, guideline and layer has a cited explanation', async
   }
   assert.equal(explain('condition:unknown'), null);
 });
+
+test('a person’s own risk factors, read from the ontology, count toward the ADA diabetes test', async t => {
+  const {repo, history} = await personal(t);
+  const year = new Date().getFullYear();
+  // No relative with diabetes and no higher-risk ancestry: nothing to check.
+  await repo.updatePerson({id:'index', name:'Index', sex:'f', birthYear:year - 30, heightCm:165, weightKg:74});
+  assert.equal(signal(repo.getSignals('index'), 't2d-fdr').verdict, 'no_signal');
+  // High blood pressure is a risk factor (RISK_FACTOR_FOR in the graph); with a BMI of 27 the test is due.
+  await history('index', 'hypertension', 28);
+  const pressure = signal(repo.getSignals('index'), 't2d-fdr');
+  assert.equal(pressure.verdict, 'signal');
+  assert.equal(pressure.detail.reason, 'bmi');
+  assert.match(pressure.headline, /^Your high blood pressure: a diabetes test is due$/);
+  assert.match(pressure.summary, /your own recorded high blood pressure/);
+  assert.deepEqual(pressure.ownFactors.map(item => [item.factor, item.source]), [['hypertension', 'ada-2026-s2']]);
+  // Below the BMI threshold and under 35, a risk factor alone is not enough.
+  await repo.updatePerson({id:'index', name:'Index', sex:'f', weightKg:60});
+  assert.equal(signal(repo.getSignals('index'), 't2d-fdr').verdict, 'no_signal');
+  // Unknown age and weight: incomplete, never a guess.
+  await repo.updatePerson({id:'index', name:'Index', sex:'f', birthYear:'', heightCm:'', weightKg:''});
+  const unknown = signal(repo.getSignals('index'), 't2d-fdr');
+  assert.equal(unknown.verdict, 'incomplete');
+  assert.deepEqual(unknown.missing, ['Year of birth', 'Height and weight']);
+});
+
+test('heart disease of one’s own counts as a cardiovascular risk factor through IS_A, and a child is referred to other criteria', async t => {
+  const {repo, history} = await personal(t);
+  const year = new Date().getFullYear();
+  await repo.updatePerson({id:'index', name:'Index', sex:'m', birthYear:year - 40});
+  await history('index', 'heart-disease', 38);
+  const heart = signal(repo.getSignals('index'), 't2d-fdr');
+  assert.equal(heart.verdict, 'signal');
+  assert.equal(heart.detail.reason, 'age');
+  assert.deepEqual(heart.ownFactors.map(item => [item.condition, item.factor]), [['heart-disease', 'ascvd']]);
+  await repo.updatePerson({id:'index', name:'Index', sex:'m', birthYear:year - 15});
+  assert.equal(signal(repo.getSignals('index'), 't2d-fdr').verdict, 'incomplete');
+  // The ontology carries the new relationship type with its guideline.
+  const edges = query(repo.db, "MATCH (a:Condition)-[r:RISK_FACTOR_FOR]->(b:Condition) RETURN a.id AS from, b.id AS to, r.source AS source ORDER BY from, to");
+  assert.deepEqual(edges.map(edge => edge.from + '>' + edge.to), [
+    'ascvd>type2-diabetes', 'high-cholesterol>ascvd', 'hypertension>ascvd', 'hypertension>type2-diabetes', 'pcos>type2-diabetes', 'type2-diabetes>ascvd']);
+});

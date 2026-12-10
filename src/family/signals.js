@@ -203,15 +203,19 @@ function amsterdam(rule, items, edges) {
 // ADA 2026: test adults with overweight or obesity (BMI 25+, or 23+ with Asian ancestry)
 // who have a risk factor such as a first-degree relative with diabetes or a high-risk
 // ancestry, and everyone from 35. Children follow different criteria.
-function diabetes(rule, items, person) {
+function diabetes(rule, items, person, own = []) {
   const fdr = firstDegreeItems(items);
   const {age, bmi, ancestry = []} = person;
   const asian = ancestry.includes('asian');
   const threshold = asian ? rule.bmiAtLeastAsianAncestry : rule.bmiAtLeast;
   const highRisk = ancestry.some(id => HIGH_RISK_ANCESTRY.has(id));
-  const factors = [...(fdr.length ? ['a parent, brother, sister or child with type 2 diabetes'] : []), ...(highRisk ? ['an ancestry the American Diabetes Association (ADA) lists as higher risk'] : [])];
-  if (!fdr.length && !highRisk) {
-    return {verdict:'no_signal', evidence:[], missing:[], summary:`No type 2 diabetes is recorded for a parent, brother, sister or child. The American Diabetes Association (ADA) suggests a test for every adult from age ${rule.everyoneFromAge}.`};
+  // The person's own risk factors come from the ontology (RISK_FACTOR_FOR type 2 diabetes).
+  const ownLabels = [...new Set(own.map(item => item.conditionLabel.toLowerCase()))];
+  const factors = [...(fdr.length ? ['a parent, brother, sister or child with type 2 diabetes'] : []),
+    ...(highRisk ? ['an ancestry the American Diabetes Association (ADA) lists as higher risk'] : []),
+    ...(ownLabels.length ? [`your own recorded ${join(ownLabels)}`] : [])];
+  if (!fdr.length && !highRisk && !ownLabels.length) {
+    return {verdict:'no_signal', evidence:[], missing:[], summary:`No risk factor the American Diabetes Association (ADA) lists is recorded: no type 2 diabetes in a parent, brother, sister or child, and no high blood pressure, heart disease or polycystic ovary syndrome of your own. The ADA suggests a test for every adult from age ${rule.everyoneFromAge}.`};
   }
   if (age !== null && age < 18) {
     return {verdict:'incomplete', evidence:fdr, missing:['Age-appropriate criteria (under 18)'],
@@ -235,22 +239,24 @@ function diabetes(rule, items, person) {
 
 const sentenceCase = text => text.charAt(0).toUpperCase() + text.slice(1);
 
-export function evaluateSignals({subject, people, edges, relationships, rows, own = [], rules, conditions = [], person = {}}) {
+export function evaluateSignals({subject, people, edges, relationships, rows, own = [], ownFactors = [], rules, conditions = [], person = {}}) {
   const labels = new Map(conditions.map(condition => [condition.id, condition.label]));
   const subjectSex = people.find(person => person.id === subject)?.sex ?? 'unspecified';
   const items = collect(rows, own, {people, relationships, subject, labels});
   const ruleById = new Map(rules.map(entry => [entry.rule.id, entry]));
   return ORDER.filter(id => ruleById.has(id)).map(id => {
     const {rule, guidelines} = ruleById.get(id);
+    const mineFactors = ownFactors.filter(item => item.rule === id)
+      .map(item => ({...item, conditionLabel:labels.get(item.condition) ?? item.condition}));
     const mine = items.filter(item => item.rule === id);
     const familyOnly = mine.filter(item => !item.self);
     const result = id === 'ascvd-premature-fdr' ? ascvd(rule, familyOnly)
       : id === 'crc-fdr' ? colorectal(rule, familyOnly)
       : id === 'hboc-fhs7' ? fhs7(rule, familyOnly, subjectSex, person.ancestry)
       : id === 'lynch-amsterdam-ii' ? amsterdam(rule, mine, edges)
-      : diabetes(rule, familyOnly, {age:person.age ?? null, bmi:person.bmi ?? null, ancestry:person.ancestry ?? []});
+      : diabetes(rule, familyOnly, {age:person.age ?? null, bmi:person.bmi ?? null, ancestry:person.ancestry ?? []}, mineFactors);
     return {id, tier:'signal', label:rule.label, technical:rule.technical ?? null, action:rule.action, review:rule.review, version:rule.version,
-      guidelines, notes:[], ...result, ...plain(id, result)};
+      guidelines, notes:[], ownFactors:mineFactors, ...result, ...plain(id, result, id === 't2d-fdr' ? mineFactors : [])};
   });
 }
 
@@ -264,7 +270,7 @@ function join(list) {
 }
 
 // A one-line headline and a short action for the collapsed card, in plain language.
-function plain(id, result) {
+function plain(id, result, own = []) {
   const evidence = (result.evidence || []).filter(item => !item.self);
   const named = join(people(evidence));
   const missing = result.missing?.[0];
@@ -291,7 +297,8 @@ function plain(id, result) {
         actionShort:'Ask about genetic counseling'};
     }
     default:
-      return {headline:evidence.length ? capital(named) + ' had type 2 diabetes' : 'Diabetes testing is due',
+      return {headline:evidence.length ? capital(named) + ' had type 2 diabetes'
+        : own.length ? `Your ${join([...new Set(own.map(item => item.conditionLabel.toLowerCase()))])}: a diabetes test is due` : 'Diabetes testing is due',
         actionShort:'Ask about a diabetes test'};
   }
 }

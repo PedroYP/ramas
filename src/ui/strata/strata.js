@@ -19,7 +19,7 @@ const COLORS = {
 const LAYERS = [
   {title:'1 · Family', detail:'PARENT_OF · PARTNER_OF', color:COLORS.bio},
   {title:'2 · Recorded history', detail:'REPORTED_HISTORY · OF', color:COLORS.cardio},
-  {title:'3 · Disease ontology', detail:'IS_A · PREDISPOSES_TO', color:COLORS.onto},
+  {title:'3 · Disease ontology', detail:'IS_A · PREDISPOSES_TO · RISK_FACTOR_FOR', color:COLORS.onto},
   {title:'4 · Rules and guidelines', detail:'COUNTS · TRIGGERED_BY · CITES', color:COLORS.rule},
 ];
 const SPREAD = [0, -5.6, -11.2, -16.8];
@@ -308,7 +308,9 @@ export function mountStrata(host, initial) {
         const target = positions.get('c:' + link.to);
         if (!target) continue;
         const mid = local.clone().lerp(target.local, 0.5).add(new THREE.Vector3(0, 0.6, 0));
-        add(2, tube([local, mid, target.local], COLORS.onto, link.type === 'IS_A' ? 0.03 : 0.018, 0.55), ['c:' + item.id, 'c:' + link.to]);
+        // Risk factors are weaker links than causes: a dashed amber line.
+        add(2, link.type === 'RISK_FACTOR_FOR' ? dashed([local, mid, target.local], COLORS.rule)
+          : tube([local, mid, target.local], COLORS.onto, link.type === 'IS_A' ? 0.03 : 0.018, 0.55), ['c:' + item.id, 'c:' + link.to]);
       }
     }
     for (const item of rules) {
