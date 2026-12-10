@@ -17,7 +17,7 @@ The launcher `scripts/relate-mcp.mjs` only locates the Relate CLI: `RAMAS_RELATE
 relate serve --database :memory: --load https://github.com/PedroYP/ramas/raw/main/stores/family-demo.rl --mcp stdio
 ```
 
-The server offers two tools: `get_schema`, and `read_cypher` with the argument `statement`. Writes are refused. `relate skill install --agent claude-code` and `relate agent-context` add Relate’s own Cypher guide.
+Relate copies the remote file to the temporary folder first; if Windows reports “access denied”, point `TMP` at a writable folder. The server offers two tools: `get_schema`, and `read_cypher` with the argument `statement`. Writes are refused. `relate skill install --agent claude-code` and `relate agent-context` add Relate’s own Cypher guide.
 
 ## The graph
 
@@ -27,7 +27,8 @@ The server offers two tools: `get_schema`, and `read_cypher` with the argument `
 | History | `HealthObservation {id, onsetAge, source, visible}` | `(Person)-[:REPORTED_HISTORY]->(HealthObservation)-[:OF]->(Condition)` |
 | Ontology | `Condition {id, label, mondo, kind}` | `IS_A`, `PREDISPOSES_TO {source}` (an inherited syndrome), `RISK_FACTOR_FOR {source}` (a guideline risk factor) |
 | Rules | `Rule {id, label, technical, action, thresholds…}`, `Guideline {title, url, year}` | `COUNTS`, `CITES`, `TRIGGERED_BY` |
-| Stored answers | `Signal {rule, label, verdict, headline, action, summary, missing, technical, asOfYear}` | `(Person)-[:HAS_SIGNAL]->(Signal)-[:FROM_RULE]->(Rule)`, `(Signal)-[:BASED_ON]->(HealthObservation)`, `(Person)-[:KIN {status, relationship, degree, path, reason}]->(Person)` |
+| Care | `Advice {title, text, kind, audience, cadence, minAge, maxAge, sex, unless}`, `Guideline` | `(Advice)-[:FROM]->(Guideline)`, `(Advice)-[:HELPS_WITH {when}]->(Condition)`, `(Advice)-[:FOLLOWS]->(Rule)` |
+| Stored answers | `Signal {rule, label, verdict, headline, action, summary, missing, technical, asOfYear}` | `(Person)-[:HAS_SIGNAL]->(Signal)-[:FROM_RULE]->(Rule)`, `(Signal)-[:BASED_ON]->(HealthObservation)`, `(Person)-[:KIN {status, relationship, degree, path, reason}]->(Person)`, `(Person)-[:RECOMMENDED {score, basis, why}]->(Advice)` |
 
 - **The stored answers are computed by the app’s own engine**, the same code that runs in the browser, for the year 2026, and checked against WASM by `npm run inspect:family`. Read them rather than re-applying a rule.
 - **`verdict`** is `signal` (a published criterion is met), `incomplete` (a missing detail could change it; `missing` says which) or `no_signal` (nothing in the recorded history).
@@ -109,6 +110,14 @@ RETURN s.label AS syndrome, e.source AS source
 ORDER BY syndrome
 ```
 
+Which care advice suits Ramón best, why, and on what source? (`basis` is `diagnosis`, `family`, `risk`, `relative` or `everyone`.)
+
+```cypher
+MATCH (:Person {id:'ramon'})-[r:RECOMMENDED]->(a:Advice)-[:FROM]->(g:Guideline)
+RETURN a.title AS advice, r.basis AS basis, r.why AS why, g.short AS source, g.url AS url
+ORDER BY r.score DESC, advice LIMIT 5
+```
+
 Which conditions do guidelines list as risk factors for type 2 diabetes?
 
 ```cypher
@@ -145,6 +154,7 @@ For the live computation instead of the stored answer, `stores/family-signals.cy
 
 ## How to answer
 
+- Care advice is general, from the cited source, and for the living: present it as something to talk over with a clinician, never as a personal prescription.
 - Say what a signal suggests: **a conversation with a clinician**. Never present it as a diagnosis, and never say "low risk": a `no_signal` means nothing was found in the recorded history.
 - Name the source the rule cites. The rules transcribe published criteria and have **not been clinically reviewed** for Ramas.
 - When a check is `incomplete`, say which detail is missing.

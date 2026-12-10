@@ -564,3 +564,30 @@ abbr.term:hover, abbr.term:focus-visible {background:#2ef2d01f; outline:none; te
 .filiation-preview p {margin:6px 0 2px}
 .filiation-preview ul {margin:2px 0 6px; padding-left:18px}
 .filiation-preview small {display:flex; gap:6px; align-items:center; color:var(--dim)}
+
+/* Care carousel: one card of advice at a time beside the details */
+.care-carousel {justify-content:flex-start; gap:10px}
+.care-card {display:grid; justify-items:center; gap:7px; text-align:center; animation:care-in .35s ease-out}
+.care-card b {font:600 17px/1.2 Georgia,serif; color:#f2fbf7}
+.care-card p {color:var(--text); font-size:13px; line-height:1.5; margin:0}
+.care-mascot {width:150px; height:150px}
+.care-basis {font-size:10px; letter-spacing:.07em; text-transform:uppercase; padding:2px 9px; border-radius:999px; border:1px solid var(--rim2); color:var(--dim)}
+.basis-diagnosis .care-basis {color:var(--bio); border-color:#2ef2d066}
+.basis-family .care-basis {color:var(--rule); border-color:#ffc44766}
+.basis-risk .care-basis {color:#ff8a5c; border-color:#ff8a5c66}
+.care-cadence {display:inline-flex; gap:5px; align-items:center; color:var(--dim); font-size:11.5px}
+.care-why {list-style:none; margin:0; padding:0; display:grid; gap:3px; font-size:11.5px; color:var(--dim)}
+.care-why li::before {content:'↳ '; color:var(--bio)}
+.care-carousel .source-link {font-size:11.5px}
+.panel-scene > .care-nav {display:flex; align-items:center; justify-content:center; gap:12px; font-size:12px; color:var(--dim)}
+.care-nav button {width:30px; height:30px; border-radius:50%; border:1px solid var(--rim2); background:transparent; color:var(--text); font-size:17px; line-height:1; cursor:pointer}
+.care-nav button:hover, .care-nav button:focus-visible {border-color:var(--bio); color:#fff}
+.care-note {font-size:10.5px !important; color:var(--dim); margin:0}
+@keyframes care-in {from {opacity:0; transform:translateY(6px)} to {opacity:1; transform:none}}
+@media (prefers-reduced-motion:reduce) {.care-card {animation:none}}
+@media (max-width:760px) {
+  .family-shell.panel-expanded .care-carousel {flex-direction:column; align-items:stretch}
+  .family-shell.panel-expanded .care-card {grid-template-columns:72px minmax(0,1fr); text-align:left; justify-items:start; column-gap:12px}
+  .family-shell.panel-expanded .care-card .care-mascot {grid-row:span 6; width:72px; height:72px}
+  .family-shell.panel-expanded .care-why, .family-shell.panel-expanded .care-note {display:none}
+}

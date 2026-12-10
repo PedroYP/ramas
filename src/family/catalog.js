@@ -1,3 +1,4 @@
+import { ADVICE, CARE_SOURCES } from './care-catalog.js';
 // The clinical layers of the family graph: a condition catalog, a small disease
 // ontology, the guidelines that ground each relationship and the rules that read
 // them. Everything here becomes nodes and relationships in Relate, so the rules
@@ -222,6 +223,25 @@ MERGE (r)-[:COUNTS]->(c)`,
   `UNWIND ${list(RULES.filter(rule => rule.triggeredBy).map(rule => ({rule:rule.id, condition:rule.triggeredBy})))} AS e
 MATCH (r:Rule {id:e.rule}), (c:Condition {id:e.condition})
 MERGE (r)-[:TRIGGERED_BY]->(c)`,
+  // Layer 5, care: general advice from official sources, linked to the conditions it
+  // helps with and to the rules whose signals call for it.
+  `UNWIND ${list(CARE_SOURCES)} AS g
+MERGE (n:Guideline {id:g.id})
+SET n.title = g.title, n.short = g.short, n.publisher = g.publisher, n.year = g.year, n.url = g.url, n.care = true`,
+  `UNWIND ${list(ADVICE.map(({conditions, followsRules, source, ...rest}) =>
+    ({...rest, minAge:rest.minAge ?? null, maxAge:rest.maxAge ?? null, sex:rest.sex ?? null, unless:rest.unless ?? []})))} AS a
+MERGE (n:Advice {id:a.id})
+SET n += a`,
+  `UNWIND ${list(ADVICE.map(item => ({advice:item.id, source:item.source})))} AS e
+MATCH (a:Advice {id:e.advice}), (g:Guideline {id:e.source})
+MERGE (a)-[:FROM]->(g)`,
+  `UNWIND ${list(ADVICE.flatMap(item => item.conditions.map(condition => ({advice:item.id, condition:condition.id, when:condition.when}))))} AS e
+MATCH (a:Advice {id:e.advice}), (c:Condition {id:e.condition})
+MERGE (a)-[r:HELPS_WITH]->(c)
+SET r.when = e.when`,
+  `UNWIND ${list(ADVICE.flatMap(item => item.followsRules.map(rule => ({advice:item.id, rule}))))} AS e
+MATCH (a:Advice {id:e.advice}), (r:Rule {id:e.rule})
+MERGE (a)-[:FOLLOWS]->(r)`,
   // Lets people find a condition by any common name, typo-tolerant, inside Relate.
   'CREATE FULLTEXT INDEX conditionText IF NOT EXISTS FOR (c:Condition) ON EACH [c.label, c.aliasText]',
   // Older stores recorded history as a condition name only. Link it to the catalog.

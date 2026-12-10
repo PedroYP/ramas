@@ -3,11 +3,13 @@
 // automated requests with 403 while serving browsers normally; those are reported
 // as "browser only" rather than as failures. Any 404 or server error fails.
 import { CONDITION_CATALOG, GUIDELINES } from '../src/family/catalog.js';
+import { CARE_SOURCES } from '../src/family/care-catalog.js';
 import { CDC_HISTORY } from '../src/care/summary.js';
 
-const BROWSER_ONLY = [/(^|\.)cdc\.gov$/, /(^|\.)ahajournals\.org$/];
+const BROWSER_ONLY = [/(^|\.)cdc\.gov$/, /(^|\.)ahajournals\.org$/, /(^|\.)onlinelibrary\.wiley\.com$/, /(^|\.)stroke\.org$/];
 const sources = new Map();
 for (const item of GUIDELINES) sources.set(item.url, item.title);
+for (const item of CARE_SOURCES) sources.set(item.url, item.title);
 for (const item of CONDITION_CATALOG) if (item.plainUrl) sources.set(item.plainUrl, item.label + ' (plain-language page)');
 sources.set(CDC_HISTORY, 'CDC family health history');
 

@@ -150,8 +150,31 @@ function peopleMenu(state, view) {
     }).join('') || '<li class="menu-empty">No one matches.</li>'}</ul>`;
 }
 
+// Care layer: one card at a time, endlessly; the app advances it and the arrows step it.
+export function renderCareCarousel(care, index = 0) {
+  const cards = care?.cards || [];
+  if (!cards.length) return '';
+  const i = ((index % cards.length) + cards.length) % cards.length;
+  const card = cards[i];
+  return `<div class="panel-scene care-carousel" data-care-carousel aria-roledescription="carousel" aria-label="Care advice for ${e(care.name)}">
+    <article class="care-card basis-${e(card.basis)}" aria-roledescription="slide" aria-label="${i + 1} of ${cards.length}" data-care-card="${e(card.id)}">
+      ${mascot(card.pose, {size:150, className:'mascot panel-mascot care-mascot'})}
+      <span class="care-basis">${e(card.basisLabel)}</span>
+      <b>${e(card.title)}</b>
+      <p>${e(card.text)}</p>
+      ${card.cadence ? `<small class="care-cadence">${icon('clock', 12)} ${e(card.cadence.charAt(0).toUpperCase() + card.cadence.slice(1))}</small>` : ''}
+      <ul class="care-why">${card.why.slice(0, 2).map(why => `<li>${e(why)}</li>`).join('')}</ul>
+      ${card.source?.url ? `<a class="source-link" href="${e(card.source.url)}" target="_blank" rel="noopener noreferrer">${e(card.source.short || card.source.title)} ${icon('external', 12)}</a>` : ''}
+    </article>
+    <div class="care-nav"><button type="button" data-action="care-step" data-id="-1" aria-label="Previous advice">‹</button>
+      <span>${i + 1} / ${cards.length}</span><button type="button" data-action="care-step" data-id="1" aria-label="Next advice">›</button></div>
+    <p class="care-note">General advice from official sources, not a personal medical recommendation. Talk with a clinician.</p>
+  </div>`;
+}
+
 // The expanded panel gives Rami, the clay mascot, a scene that matches the open tab.
 function panelScene(state, selected, tab, view) {
+  if (view.care?.subject === selected && view.care.cards.length) return renderCareCarousel(view.care, view.careIndex);
   const name = state.people.find(item => item.id === selected)?.name ?? 'this person';
   const signals = view.signals?.subject === selected ? view.signals.signals : [];
   const raised = signals.filter(item => item.verdict === 'signal').length;

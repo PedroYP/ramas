@@ -161,3 +161,24 @@ test('the layered 3D view opens, shows one layer at a time, explains nodes and r
   await stage(page).getByRole('button', { name: 'Directed rule' }).click();
   await expect(page.locator('.genealogy .person-node')).toHaveCount(12);
 });
+
+test('the expanded details show care advice from official sources, one card at a time, with its reasons', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/#family');
+  await page.locator('.panel-expand').click();
+  const carousel = page.locator('[data-care-carousel]');
+  await expect(carousel).toBeVisible();
+  await expect(carousel).toContainText('not a personal medical recommendation');
+  await expect(carousel.locator('.care-basis')).toHaveText(/From your family history|For your diagnosis|Because of a risk factor|For your family|For everyone/);
+  await expect(carousel.locator('.care-why li').first()).not.toBeEmpty();
+  expect(await carousel.locator('.source-link').getAttribute('href')).toMatch(/^https:\/\//);
+  const counter = carousel.locator('.care-nav span');
+  const total = (await counter.textContent()).split('/')[1].trim();
+  await expect(counter).toHaveText(`1 / ${total}`);
+  await page.getByRole('button', { name: 'Next advice' }).click();
+  await expect(counter).toHaveText(`2 / ${total}`);
+  await page.getByRole('button', { name: 'Previous advice' }).click();
+  await page.getByRole('button', { name: 'Previous advice' }).click();
+  await expect(counter).toHaveText(`${total} / ${total}`);
+  await expect(page.getByRole('button', { name: 'Previous advice' })).toBeFocused();
+});

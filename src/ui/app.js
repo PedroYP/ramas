@@ -4,7 +4,7 @@ import './editor.css';
 import './stage/stage.css';
 import './theme.css';
 import { escape as e, icon, mark } from './icons.js';
-import { activeRoute, renderConsent, renderFamily, renderNotice } from './family-view.js';
+import { activeRoute, renderConsent, renderFamily, renderNotice, renderCareCarousel } from './family-view.js';
 import { conditionLabel } from '../family/catalog.js';
 import { conditionsOf, relationText, statusOf } from './stage/graph-stage.js';
 import { attachNodeCards } from './stage/node-card.js';
@@ -20,7 +20,7 @@ import { attachTerms } from './terms.js';
 // Also the list of routes. Community network stays reachable at #territory but is not in the menu.
 const screenTitles = {home:'Home', family:'Family network', visit:'Clinical visit', territory:'Community network'};
 const treeForms = ['create-tree','add-relative','link-people','edit-history','edit-person','edit-parent'];
-const VIEW_ACTIONS = new Set(['panel-tab','expand-panel','signal-open','learn','learn-back','menu','menu-close','tour','stage-backdrop','sheet','toggle-details','connect-cancel']);
+const VIEW_ACTIONS = new Set(['panel-tab','expand-panel','care-step','signal-open','learn','learn-back','menu','menu-close','tour','stage-backdrop','sheet','toggle-details','connect-cancel']);
 
 export function mountApp({ family, territory }) {
   const app = document.querySelector('#app');
@@ -46,6 +46,8 @@ export function mountApp({ family, territory }) {
   let panelTab = 'person', openSignals = new Set(), quietOpen = false, cypherOpen = false, clinicianOpen = new Set();
   // popover: the one open drop-down (families, people or legend); it closes on any click outside it.
   let peopleFilter = '', focusMode = true, popover = null, detailsHidden = false, sheet = 'half', menuOpen = false, panelExpanded = false, filiationPreview = null;
+  // The care carousel in the expanded panel: cards for the selected person, the one shown, and a pause flag.
+  let careView = null, careIndex = 0, carePaused = false, careShownAt = 0;
   let extensionEl = null;
   // The condition form and the generic confirmation share the dialog.
   let conditionTarget = {person:null, observation:null, choosePerson:false}, pending = null, searchTimer = 0;
@@ -178,7 +180,7 @@ export function mountApp({ family, territory }) {
         content = renderFamily(familyData,selectedPerson,routeIndex,{
           mode:stageMode, signals:signalView, activeSignal:signal?.id ?? null,
           evidence:signal && signal.verdict !== 'no_signal' ? signal.evidence : [], naive:naiveView, kinshipMeta,
-          tab:panelTab, learn:panelTab==='learn' && learnKey ? renderLearn(learnKey) : null, openSignals, quietOpen, cypherOpen, clinicianOpen, peopleFilter, focus:focusMode, popover, detailsHidden, sheet, expanded:panelExpanded, filiationPreview,
+          tab:panelTab, learn:panelTab==='learn' && learnKey ? renderLearn(learnKey) : null, openSignals, quietOpen, cypherOpen, clinicianOpen, peopleFilter, focus:focusMode, popover, detailsHidden, sheet, expanded:panelExpanded, filiationPreview, care:careView, careIndex,
           storage:familyData.persistence === 'opfs' ? 'Saved on this device' : familyData.persistence === 'memory' ? 'Temporary session. Reloading clears changes' : '',
           offline:offlineReady ? 'Ready to open offline.' : offlineFailed ? 'Offline reload unavailable' : '',
         });
@@ -279,7 +281,38 @@ export function mountApp({ family, territory }) {
         }
       }
       if (stageMode === 'strata' && !layersCache) layersCache = await family.getLayers();
+      if (panelExpanded) await loadCare();
     } catch (error) { alertText = error.message || 'The family signals could not be read.'; }
+  }
+  // Care advice is read when the panel opens and again when the person or the family changes.
+  async function loadCare() {
+    if (!panelExpanded || !familyData) return;
+    if (careView?.subject === selectedPerson && careView.state === familyData) return;
+    try {
+      const cards = await family.getCare(selectedPerson);
+      careView = {subject:selectedPerson, name:familyData.people.find(person => person.id === selectedPerson)?.name ?? '', cards, state:familyData};
+      careIndex = 0; careShownAt = Date.now();
+    } catch { careView = null; }
+  }
+  function stepCare(delta) {
+    if (!careView?.cards.length) return;
+    careIndex = (careIndex + delta + careView.cards.length) % careView.cards.length;
+    careShownAt = Date.now();
+    const host = work.querySelector('[data-care-carousel]');
+    if (host) host.outerHTML = renderCareCarousel(careView, careIndex);
+  }
+  // Advances on its own, unless the reader is pointing at it, focused in it, or prefers less motion.
+  setInterval(() => {
+    if (!panelExpanded || screen !== 'family' || carePaused || document.hidden || (careView?.cards.length ?? 0) < 2) return;
+    if (Date.now() - careShownAt < 6500) return;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    stepCare(1);
+  }, 1000);
+  for (const [type, paused] of [['pointerover', true], ['focusin', true], ['pointerout', false], ['focusout', false]]) {
+    app.addEventListener(type, event => {
+      const inside = node => !!node?.closest?.('[data-care-carousel]');
+      if (paused ? inside(event.target) : inside(event.target) && !inside(event.relatedTarget)) carePaused = paused;
+    });
   }
   function stageElement() { return work.querySelector('.stage'); }
   function selectionPulse() {
@@ -712,7 +745,8 @@ export function mountApp({ family, territory }) {
     }
     if(action==='stage-backdrop'){focusMode=!focusMode;paint();return;}
     if(action==='toggle-details'){detailsHidden=!detailsHidden;paint();return;}
-    if(action==='expand-panel'){panelExpanded=!panelExpanded;paint();work.querySelector('[data-action=expand-panel].panel-expand')?.focus();return;}
+    if(action==='expand-panel'){panelExpanded=!panelExpanded;if(panelExpanded) await loadCare();paint();work.querySelector('[data-action=expand-panel].panel-expand')?.focus();return;}
+    if(action==='care-step'){stepCare(Number(id));work.querySelector(`[data-action="care-step"][data-id="${id}"]`)?.focus();return;}
     if(action==='sheet'){sheet={half:'full',full:'min',min:'half'}[sheet];paint();return;}
     if(action==='new-tree'){popover=null;showModal('create-tree','new-tree');return;}
     if(action==='open-tree-id'){popover=null;await perform(async()=>showTree(await family.openTree(id)));return;}

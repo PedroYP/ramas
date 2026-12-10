@@ -47,6 +47,7 @@ export function createFamilyClient() {
     hideReviewedObservation: entry => request('hideReviewedObservation', entry),
     getRelationships: subject => request('getRelationships', subject),
     getKinship: subject => request('getKinship', subject),
+    getCare: subject => request('getCare', subject),
     inspectTraversal: mode => request('inspectTraversal', mode),
     getSignals: subject => request('getSignals', subject),
     getLayers: () => request('getLayers'),

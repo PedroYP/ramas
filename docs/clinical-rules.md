@@ -43,6 +43,50 @@ USPSTF 2019 also refers women with "an ancestry associated with BRCA1/2 gene mut
 | `lynch-amsterdam-ii` | At least three relatives with colorectal, endometrial, small intestine or upper tract urothelial cancer. One is a first-degree relative of the other two. At least two successive generations, and at least one diagnosis before 50 | `minAffected 3`, `youngOnsetBefore 50`; the counted cancers are `COUNTS` relationships | Pathology confirmation; exclusion of familial adenomatous polyposis | [Vasen et al., Gastroenterology 1999](https://pubmed.ncbi.nlm.nih.gov/10348829/) |
 | `t2d-fdr` | ADA suggests testing adults with overweight or obesity (BMI ≥25, or ≥23 with Asian ancestry) and at least one risk factor, and everyone from 35. Ramas reads three kinds of risk factor: a first-degree relative with type 2 diabetes, a higher-risk race, ethnicity or ancestry, and **the person's own recorded high blood pressure, cardiovascular disease (through `IS_A`) or polycystic ovary syndrome**, which the ontology links to type 2 diabetes with `RISK_FACTOR_FOR`. With any risk factor: **signal** from 35 or at the BMI threshold; **incomplete** when age and BMI are unknown or the person is under 18 (ADA uses separate pediatric criteria); otherwise no signal | `bmiAtLeast 25`, `bmiAtLeastAsianAncestry 23`, `everyoneFromAge 35`, `usesOwnRiskFactors true` | HDL and triglyceride values, physical inactivity, prediabetes and gestational diabetes (separate ADA testing criteria) | [ADA Standards of Care 2026, Section 2, Table 2.3](https://pmc.ncbi.nlm.nih.gov/articles/PMC12690183/) |
 
+## Layer 5: care advice
+
+Thirty-five cards of general lifestyle and health advice, each taken from an official source and checked against it on December 10, 2026, with a quotation of up to 25 words kept in the data (`src/family/care-catalog.js`). They are general advice for the living, never a personal prescription, and every card ends with a conversation with a clinician. No card names a medicine or a dose.
+
+In the graph, `(:Advice)-[:FROM]->(:Guideline)` cites the source, `(:Advice)-[:HELPS_WITH {when}]->(:Condition)` says whether it helps after a diagnosis, for a risk, or both, and `(:Advice)-[:FOLLOWS]->(:Rule)` ties a reminder to the signal that calls for it (a colonoscopy reminder follows the colorectal rule). Five Cypher statements in `src/family/queries.js` collect, for one person, every path that reaches a card, and `src/family/care.js` ranks them like a content recommender whose reasons can be shown:
+
+| Path from the person | Weight | Label on the card |
+| --- | ---: | --- |
+| Their own recorded diagnosis, widened through `IS_A` | 3 | For your diagnosis |
+| A signal from their family history (or the index person’s confirmed condition, for relatives in its cascade) | 2 | From your family history |
+| A condition of their own that guidelines list as a risk factor (`RISK_FACTOR_FOR`), or a signal reached through their own age or risk factors | 1.5 | Because of a risk factor |
+| A parent, full sibling or child with the condition (stroke and heart attack warning signs) | 1 | For your family |
+| General advice for everyone | 0.5 | For everyone |
+
+Each kind of path counts once at full weight; more paths of the same kind add 0.25. Each card keeps the age, sex and diagnosis limits its source states: routine mammograms from 40 to 74 for people assigned female at birth, balance practice from 65, adult limits from 18, and no screening card for a condition already diagnosed. An unknown age keeps only cards meant for any adult. People recorded as deceased receive none. The demo store holds every person’s ranked cards (`RECOMMENDED {score, basis, why}`) for agents.
+
+| Source | Publisher | Cards |
+| --- | --- | ---: |
+| [Physical Activity Guidelines for Americans, 2nd edition](https://odphp.health.gov/sites/default/files/2019-10/PAG_ExecutiveSummary.pdf) | U.S. Department of Health and Human Services | 3 |
+| [Top 10 Things to Know About the Second Edition of the Physical Activit](https://odphp.health.gov/our-work/nutrition-physical-activity/physical-activity-guidelines/current-guidelines/top-10-things-know) | U.S. Department of Health and Human Services | 1 |
+| [Dietary Guidelines for Americans, 2020–2025, 9th edition](https://www.dietaryguidelines.gov/sites/default/files/2021-03/Dietary_Guidelines_for_Americans-2020-2025.pdf) | U.S. Department of Agriculture and U.S. Department of Health and Human Services | 2 |
+| [Dietary Guidelines for Americans, 2020–2025](https://www.dietaryguidelines.gov/sites/default/files/2021-03/DGA_2020-2025_ExecutiveSummary_English.pdf) | U.S. Department of Agriculture and U.S. Department of Health and Human Services | 3 |
+| [DASH Eating Plan](https://www.nhlbi.nih.gov/health/dash-eating-plan) | National Heart, Lung, and Blood Institute | 1 |
+| [Following DASH](https://www.nhlbi.nih.gov/health/dash/following-dash) | National Heart, Lung, and Blood Institute | 1 |
+| [American Cancer Society guideline for diet and physical activity for c](https://acsjournals.onlinelibrary.wiley.com/doi/10.3322/caac.21591) | American Cancer Society | 3 |
+| [How to Quit Smoking](https://www.cdc.gov/tobacco/about/how-to-quit.html) | Centers for Disease Control and Prevention | 1 |
+| [Preventing Exposure to Secondhand Smoke in the Home](https://www.cdc.gov/tobacco/secondhand-smoke/home.html) | Centers for Disease Control and Prevention | 1 |
+| [Hypertension in Adults: Screening](https://www.uspreventiveservicestaskforce.org/uspstf/recommendation/hypertension-in-adults-screening/) | U.S. Preventive Services Task Force | 2 |
+| [Home Blood Pressure Monitoring](https://www.heart.org/en/health-topics/high-blood-pressure/understanding-blood-pressure-readings/monitoring-your-blood-pressure-at-home) | American Heart Association | 3 |
+| [ADA 2026 Standards of Care](https://pmc.ncbi.nlm.nih.gov/articles/PMC12690183/) | American Diabetes Association | 2 |
+| [6. Glycemic Goals, Hypoglycemia, and Hyperglycemic Crises: Standards o](https://pmc.ncbi.nlm.nih.gov/articles/PMC12690178/) | American Diabetes Association | 1 |
+| [Blood Cholesterol](https://www.nhlbi.nih.gov/health/blood-cholesterol/diagnosis) | National Heart, Lung, and Blood Institute | 2 |
+| [About Familial Hypercholesterolemia](https://www.cdc.gov/heart-disease-family-history/about/about-familial-hypercholesterolemia.html) | Centers for Disease Control and Prevention | 1 |
+| [USMSTF 2017 colorectal screening](https://pubmed.ncbi.nlm.nih.gov/28600072/) | US Multi-Society Task Force on Colorectal Cancer | 1 |
+| [Breast Cancer: Screening](https://www.uspreventiveservicestaskforce.org/uspstf/recommendation/breast-cancer-screening) | U.S. Preventive Services Task Force | 1 |
+| [Genetic Counseling for Hereditary Breast and Ovarian Cancer](https://www.cdc.gov/breast-ovarian-cancer-hereditary/genetic-counseling/index.html) | Centers for Disease Control and Prevention | 1 |
+| [Genetic Counseling for Lynch Syndrome](https://www.cdc.gov/colorectal-cancer-hereditary/genetic-counseling/index.html) | Centers for Disease Control and Prevention | 1 |
+| [Genetic Testing for Inherited Cancer Risk](https://www.cancer.gov/about-cancer/causes-prevention/genetics/genetic-testing-fact-sheet) | National Cancer Institute | 1 |
+| [CDC: sharing a family health condition](https://www.cdc.gov/cascade-testing/about/index.html) | CDC | 1 |
+| [Let’s Talk About B.E. F.A.S.T.](https://www.stroke.org/en/help-and-support/resource-library/lets-talk-about-stroke/be-fast) | American Stroke Association, a division of the American Heart Association | 1 |
+| [About Heart Attack Symptoms, Risk, and Recovery](https://www.cdc.gov/heart-disease/about/heart-attack.html) | Centers for Disease Control and Prevention | 1 |
+
+Rejected during the review: a safe weekly amount of processed meat or alcohol (the American Cancer Society sets none), turning one high office reading into a diagnosis (USPSTF asks for confirmation outside the office), twice-yearly A1C for relatives (that interval is for confirmed diabetes), a five-yearly colonoscopy for any relative with colorectal cancer (the interval depends on degree, number and age), routine mammograms for high-risk syndromes, and a universal LDL target.
+
 ## Optional person details
 
 Every person can carry details that some guidelines use. All are optional and stay on the device; an unknown value yields **incomplete**, never a guess.

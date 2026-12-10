@@ -12,6 +12,7 @@ export function buildAnswers(repo, {year = AS_OF_YEAR} = {}) {
   const people = repo.getState().people;
   const signals = [];
   const kin = [];
+  const care = [];
   for (const person of people) {
     for (const signal of repo.getSignals(person.id, {year}).signals) {
       const observations = [...new Set([...(signal.evidence || []).map(item => item.observation),
@@ -23,6 +24,9 @@ export function buildAnswers(repo, {year = AS_OF_YEAR} = {}) {
         asOfYear:year, observations,
       });
     }
+    for (const card of repo.getCare(person.id, {year})) {
+      care.push({person:person.id, advice:card.id, score:card.score, basis:card.basis, why:card.why});
+    }
     const {candidates, excluded} = repo.getKinship(person.id);
     for (const item of candidates) {
       kin.push({from:person.id, to:item.id, status:'in_scope', relationship:item.relationship, degree:item.degree, path:item.path});
@@ -32,7 +36,7 @@ export function buildAnswers(repo, {year = AS_OF_YEAR} = {}) {
         path:item.path ?? [], reason:item.reason});
     }
   }
-  return {signals, kin};
+  return {signals, kin, care};
 }
 
 // UNWIND over literal lists: the native CLI takes only scalar parameters.
@@ -42,12 +46,13 @@ function chunks(items, size) {
   return out;
 }
 
-export function answerStatements({signals, kin}) {
+export function answerStatements({signals, kin, care = []}) {
   const signalRows = signals.map(({observations, ...rest}) => ({...rest, observations}));
   return [
     // Remove answers from an earlier export before writing the current ones.
     'MATCH (s:Signal) DETACH DELETE s',
     'MATCH (:Person)-[k:KIN]->(:Person) DELETE k',
+    'MATCH (:Person)-[c:RECOMMENDED]->(:Advice) DELETE c',
     ...chunks(signalRows, 20).map(rows => `UNWIND ${cypherLiteral(rows)} AS row
 MATCH (p:Person {id:row.person}), (r:Rule {id:row.rule})
 CREATE (s:Signal {id:row.id, rule:row.rule, label:row.label, verdict:row.verdict, headline:row.headline,
@@ -61,6 +66,9 @@ CREATE (s)-[:BASED_ON]->(o)`),
     ...chunks(kin.map(row => ({...row, reason:row.reason ?? null})), 60).map(rows => `UNWIND ${cypherLiteral(rows)} AS row
 MATCH (a:Person {id:row.from}), (b:Person {id:row.to})
 CREATE (a)-[:KIN {status:row.status, relationship:row.relationship, degree:row.degree, path:row.path, reason:row.reason}]->(b)`),
+    ...chunks(care, 60).map(rows => `UNWIND ${cypherLiteral(rows)} AS row
+MATCH (p:Person {id:row.person}), (a:Advice {id:row.advice})
+CREATE (p)-[:RECOMMENDED {score:row.score, basis:row.basis, why:row.why}]->(a)`),
   ];
 }
 
@@ -77,3 +85,8 @@ export const STORED_KIN = `
 MATCH (a:Person)-[k:KIN]->(b:Person)
 RETURN a.id AS from, b.id AS to, k.status AS status, k.relationship AS relationship, k.degree AS degree, k.path AS path
 ORDER BY from, to`;
+
+export const STORED_CARE = `
+MATCH (p:Person)-[r:RECOMMENDED]->(a:Advice)
+RETURN p.id AS person, a.id AS advice, r.score AS score, r.basis AS basis, r.why AS why
+ORDER BY person, advice`;

@@ -2,15 +2,16 @@ import {CATALOG_STATEMENTS, RECORDABLE_CONDITIONS, RULES as RULE_CATALOG, condit
 import {ageOf, bodyMassIndex, identityFields, prepareLink, observationFields, profileFields} from './editor.js';
 import {evaluateKinship} from './policy.js';
 import {
-  CASE_EVIDENCE, CONDITION_SEARCH, CONDITIONS, EDGES, KINSHIP_PATHS, OWN_HISTORY, OWN_RISK_FACTORS, PARTNERS, PEOPLE, RULES,
+  CARE_ADVICE, CARE_DIAGNOSED, CARE_FAMILY, CARE_RISK_FACTORS, CARE_RULES, CASE_EVIDENCE, CONDITION_SEARCH, CONDITIONS, EDGES, KINSHIP_PATHS, OWN_HISTORY, OWN_RISK_FACTORS, PARTNERS, PEOPLE, RULES,
   SIGNAL_EVIDENCE, TOGGLE_FILIATION, UNDIRECTED_PATHS, classify, query, read, transaction,
 } from './queries.js';
 import {CONDITION_LABEL, DEMO_EXTENSION_QUERIES, DEMO_HISTORY_QUERY, FAMILY_CASE_VERSION, GUIDELINE_TITLE, SEED_QUERY} from './seed.js';
 import {evaluateSignals} from './signals.js';
+import {recommendCare} from './care.js';
 
 const MARKER = "MATCH (c:DemoCase {id:'ramas-family'}) RETURN c.version AS version, c.catalogVersion AS catalogVersion";
 // Bump when catalog.js changes so existing devices refresh their clinical layers.
-const CATALOG_VERSION = 3;
+const CATALOG_VERSION = 4;
 const CASCADE_CONDITIONS = new Map(RULE_CATALOG.filter(rule => rule.tier === 'cascade').map(rule => [rule.triggeredBy, rule]));
 const OBSERVATIONS = `MATCH (p:Person)-[:REPORTED_HISTORY]->(o:HealthObservation)
 RETURN o.id AS id, p.id AS personId, o.condition AS condition, o.source AS source,
@@ -145,6 +146,36 @@ export class FamilyRepository {
       rules:read(this.db, RULES), conditions:read(this.db, CONDITIONS), person:context,
     });
     return {subject, signals, context, rows, query:SIGNAL_EVIDENCE.trim(), params, rowCount:rows.length, elapsedMs, plan:classify(this.db, SIGNAL_EVIDENCE, params)};
+  }
+
+  // Layer 5, care: general advice from official sources, ranked by the paths that lead
+  // to it from this person (their diagnoses, their signals, risk factors, close relatives).
+  getCare(subject = this.subject, {year} = {}) {
+    const people = read(this.db, PEOPLE);
+    const row = people.find(person => person.id === subject);
+    if (!row) throw new Error('Choose someone in this tree.');
+    // Advice is for the living.
+    if (row.deceased) return [];
+    const params = {subject};
+    const signals = this.getSignals(subject, {year}).signals;
+    const kinship = this.getKinship(subject);
+    const state = this.getState();
+    const activeRules = new Map(signals.filter(item => item.verdict === 'signal').map(item => [item.id,
+      {why:item.headline, basis:(item.evidence || []).some(entry => !entry.self) ? 'family' : 'risk'}]));
+    // A relative in scope of the index person's confirmed condition is part of its cascade.
+    const index = state.people.find(person => person.id === state.profile);
+    if (state.evidence?.confirmed && state.candidates.some(person => person.id === subject)) {
+      activeRules.set(state.evidence.rule, {why:`${index?.name ?? 'A relative'} has a confirmed ${state.evidence.condition.toLowerCase()}`, basis:'family'});
+    }
+    const diagnosed = new Set(state.observations.filter(item => item.personId === subject && !item.privateRequest).map(item => item.condition));
+    if (subject === state.profile && state.evidence?.confirmed) diagnosed.add(state.evidence.conditionId);
+    const labels = new Map(read(this.db, CONDITIONS).map(item => [item.condition?.id ?? item.id, item.condition?.label ?? item.label]));
+    return recommendCare({
+      advice:read(this.db, CARE_ADVICE), diagnosedRows:read(this.db, CARE_DIAGNOSED, params), riskRows:read(this.db, CARE_RISK_FACTORS, params),
+      ruleRows:read(this.db, CARE_RULES), familyRows:read(this.db, CARE_FAMILY), activeRules,
+      firstDegree:new Map(kinship.candidates.filter(item => item.degree === 1).map(item => [item.id, {relationship:item.relationship, name:item.name}])),
+      person:{age:ageOf(row, year), sex:row.sex ?? null, diagnosed}, labels,
+    });
   }
 
   // The clinical layers as data, for the layered view and for inspection.

@@ -9,8 +9,10 @@ export const logo = (size = 30, className = 'brand-mark brand-logo') =>
 
 // Rami, the sprout mascot. Poses: wave, magnifier, doctor, graph, think.
 const POSES = new Set(['wave', 'magnifier', 'doctor', 'graph', 'think']);
+// Care cards name the activity; until a dedicated pose is rendered, a close one stands in.
+const STAND_IN = {walk:'wave', plate:'doctor', pressure:'doctor', calendar:'magnifier', limit:'think', care:'wave'};
 export function mascot(pose, {size = 150, className = 'mascot', alt = ''} = {}) {
-  const name = POSES.has(pose) ? pose : 'wave';
+  const name = POSES.has(pose) ? pose : POSES.has(STAND_IN[pose]) ? STAND_IN[pose] : 'wave';
   return `<img class="${className}" src="${brandUrl(`mascot-${name}.webp`)}" width="${size}" height="${size}" alt="${alt}" loading="lazy" decoding="async">`;
 }
 

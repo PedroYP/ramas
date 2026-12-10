@@ -63,6 +63,7 @@ The whole app is designed for people without medical training and for their fami
 - **Readable relatives.** Someone with no simple word for their tie to the index person still reads through a nearer relative: “Luis’s mother · Rosa’s mother-in-law”, “Elena’s daughter”.
 - **Guided tours and a phone layout.** Short spotlight tours explain the graph, the layers and editing; on a phone, details slide up from a bottom sheet.
 - **A visit brief.** A patient-controlled brief prepares the conversation with a clinician: the chosen history, what the family history suggests discussing with its sources, and a printable pedigree in the standard symbols genetic counselors use. Relatives’ names are hidden by default, a signal that rests on a hidden entry stays out, and links are optional, encrypted and expiring.
+- **Care advice, ranked by graph paths.** A fifth layer links 35 cards of general advice from official sources to conditions and rules. For each person, Ramas ranks them like a content recommender, by the paths that reach them (their own diagnosis, a family signal, a risk factor, a close relative’s condition), and shows why each card is there. Rami presents them one at a time.
 - **A small clay brand.** An original logo, twelve portraits by sex and age in the graph, and Rami, a sprout mascot who appears beside the details when the panel opens as a floating window. All made for Ramas in Blender from scripts in the repository.
 
 ## What we measured

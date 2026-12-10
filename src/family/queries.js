@@ -150,3 +150,43 @@ export function transaction(db, fn) {
 export const TOGGLE_FILIATION = `
 MATCH (:Person {id:'tomas'})-[e:PARENT_OF]->(:Person {id:'ana'})
 SET e.kind = CASE e.kind WHEN 'biological' THEN 'adoptive' ELSE 'biological' END`;
+
+// Layer 5, care. Each statement returns one kind of path from a person to an Advice
+// node; src/family/care.js weighs the paths and explains them.
+export const CARE_ADVICE = `
+MATCH (a:Advice)
+OPTIONAL MATCH (a)-[:FROM]->(g:Guideline)
+RETURN properties(a) AS advice, g {.id, .short, .title, .publisher, .year, .url} AS source
+ORDER BY a.id`;
+
+// A diagnosis of the person's own: a history entry, or the index person's confirmed condition.
+export const CARE_DIAGNOSED = `
+MATCH (:Person {id:$subject})-[:REPORTED_HISTORY]->(h:HealthObservation)-[:OF]->(c:Condition)-[:IS_A*0..2]->(t:Condition)<-[w:HELPS_WITH]-(a:Advice)
+WHERE coalesce(h.privateRequest, false) = false AND w.when IN ['diagnosed', 'both']
+RETURN DISTINCT a.id AS advice, c.id AS condition, t.id AS target
+UNION
+MATCH (:Person {id:$subject})-[:HAS {confirmed:true}]->(c:Condition)-[:IS_A*0..2]->(t:Condition)<-[w:HELPS_WITH]-(a:Advice)
+WHERE w.when IN ['diagnosed', 'both']
+RETURN DISTINCT a.id AS advice, c.id AS condition, t.id AS target`;
+
+// A condition of the person's own that guidelines list as a risk factor for another.
+export const CARE_RISK_FACTORS = `
+MATCH (:Person {id:$subject})-[:REPORTED_HISTORY]->(h:HealthObservation)-[:OF]->(c:Condition)-[:IS_A*0..2]->(:Condition)-[:RISK_FACTOR_FOR]->(t:Condition)<-[w:HELPS_WITH]-(a:Advice)
+WHERE coalesce(h.privateRequest, false) = false AND w.when IN ['at-risk', 'both']
+RETURN DISTINCT a.id AS advice, c.id AS condition, t.id AS target`;
+
+// What each rule calls for when it applies: advice that follows it, or that helps with
+// a condition it counts. The engine decides which rules apply to the person.
+export const CARE_RULES = `
+MATCH (r:Rule)<-[:FOLLOWS]-(a:Advice)
+RETURN r.id AS rule, a.id AS advice, null AS target
+UNION
+MATCH (r:Rule)-[:COUNTS|TRIGGERED_BY]->(:Condition)-[:IS_A*0..2]->(t:Condition)<-[w:HELPS_WITH]-(a:Advice)
+WHERE w.when IN ['at-risk', 'both']
+RETURN r.id AS rule, a.id AS advice, t.id AS target`;
+
+// Advice for the family of someone who had a condition; the engine keeps first-degree relatives.
+export const CARE_FAMILY = `
+MATCH (a:Advice {audience:'family'})-[:HELPS_WITH]->(:Condition)<-[:IS_A*0..2]-(c:Condition)<-[:OF]-(h:HealthObservation)<-[:REPORTED_HISTORY]-(r:Person)
+WHERE coalesce(h.privateRequest, false) = false
+RETURN DISTINCT a.id AS advice, r.id AS relative, c.id AS condition`;

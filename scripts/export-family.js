@@ -6,9 +6,9 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import initRelate, { RelateDb } from '@relate/relate-wasm';
 import { DEMO_STATEMENTS } from '../src/family/seed.js';
-import { KINSHIP_PATHS, OWN_RISK_FACTORS, SIGNAL_EVIDENCE, query } from '../src/family/queries.js';
+import { CARE_ADVICE, CARE_DIAGNOSED, CARE_FAMILY, CARE_RISK_FACTORS, CARE_RULES, KINSHIP_PATHS, OWN_RISK_FACTORS, SIGNAL_EVIDENCE, query } from '../src/family/queries.js';
 import { FamilyRepository } from '../src/family/repository.js';
-import { AS_OF_YEAR, STORED_KIN, STORED_SIGNALS, answerStatements, buildAnswers } from '../src/family/answers.js';
+import { AS_OF_YEAR, STORED_CARE, STORED_KIN, STORED_SIGNALS, answerStatements, buildAnswers } from '../src/family/answers.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const bundled = join(root, '.venv', process.platform === 'win32' ? 'Scripts/relate.exe' : 'bin/relate');
@@ -73,6 +73,10 @@ try {
   if (!inspect) for (const statement of statements) nativeQuery([], statement);
   const nativeStored = nativeQuery(['--read-only'], STORED_SIGNALS);
   const nativeKin = nativeQuery(['--read-only'], STORED_KIN);
+  const nativeCare = nativeQuery(['--read-only'], STORED_CARE);
+  // The care layer's path queries, for a person with signals and one with her own diagnoses.
+  const carePaths = [['rosa', CARE_DIAGNOSED], ['ramon', CARE_DIAGNOSED], ['ramon', CARE_RISK_FACTORS], [null, CARE_RULES], [null, CARE_FAMILY], [null, CARE_ADVICE]]
+    .map(([subject, statement]) => ({subject, statement, rows:nativeQuery(['--read-only', ...(subject ? ['--param', 'subject=' + subject] : [])], statement)}));
   const wasm = new RelateDb();
   try {
     for (const statement of DEMO_STATEMENTS) query(wasm, statement);
@@ -80,6 +84,10 @@ try {
     // With --inspect this also proves the packaged answers match what the engine computes today.
     assert.deepEqual(storedRows(nativeStored), storedRows(query(wasm, STORED_SIGNALS)));
     assert.deepEqual(storedRows(nativeKin), storedRows(query(wasm, STORED_KIN)));
+    assert.deepEqual(storedRows(nativeCare), storedRows(query(wasm, STORED_CARE)));
+    for (const {subject, statement, rows} of carePaths) {
+      assert.deepEqual(storedRows(rows), storedRows(query(wasm, statement, subject ? {subject} : {})));
+    }
     assert.deepEqual(sortedPaths(native), sortedPaths(query(wasm, KINSHIP_PATHS, { subject: 'rosa' })));
     for (const [subject, rows] of Object.entries(nativeSignals)) {
       assert.deepEqual(sortedRows(rows), sortedRows(query(wasm, SIGNAL_EVIDENCE, { subject })));
@@ -106,6 +114,8 @@ try {
   console.log('Verified', native.length, 'matching biological paths from Rosa in native Relate and WASM.');
   console.log('Verified', nativeFactors.ramon.length, 'matching own risk factor rows for Ramón.');
   console.log('Verified', nativeStored.length, 'stored verdicts and', nativeKin.length, 'kinship links (as of ' + AS_OF_YEAR + ') in native Relate and WASM.');
+  console.log('Verified', nativeCare.length, 'stored care recommendations and', carePaths.reduce((sum, item) => sum + item.rows.length, 0), 'care path rows in native Relate and WASM.');
+  assert(nativeCare.some(row => row.person === 'ramon' && row.advice === 'review-average-blood-sugar' && row.basis === 'diagnosis'));
   for (const row of native.filter(row => row.id === 'ana')) {
     console.log([...row.up].reverse().concat(row.down.slice(1)).join(' → '));
   }
