@@ -8,6 +8,7 @@ import { activeRoute, renderConsent, renderFamily, renderNotice, renderCareCarou
 import { conditionLabel } from '../family/catalog.js';
 import { conditionsOf, relationText, statusOf } from './stage/graph-stage.js';
 import { attachNodeCards } from './stage/node-card.js';
+import { createGraphZoom } from './stage/zoom.js';
 import { ghostLine, placeMenu, renderNodeMenu } from './stage/context-menu.js';
 import { cut, intro, leak, pulseRoute, stop as stopPulse, traceSignal } from './stage/pulse.js';
 import { renderPublication, renderTerritory } from './territory-view.js';
@@ -89,6 +90,7 @@ export function mountApp({ family, territory }) {
   <dialog id="ramas-dialog" aria-labelledby="dialog-title"><button class="dialog-x" type="button" aria-label="Close dialog" data-action="close-dialog">${icon('close',19)}</button><div id="dialog-body"></div></dialog>
   <div class="toast" role="status" aria-live="polite" hidden></div>`;
   const work = app.querySelector('#workspace');
+  const graphZoom = createGraphZoom(work);
   work.innerHTML = '<div data-region="hero"></div><div data-region="error"></div><div data-region="archive"></div><div data-region="content"></div><div data-region="extension"></div><div data-region="actions"></div>';
   const region = Object.fromEntries([...work.querySelectorAll('[data-region]')].map(el=>[el.dataset.region,el]));
   let extensionState;
@@ -266,6 +268,7 @@ export function mountApp({ family, territory }) {
     }
     if (strata && stage?.querySelector('[data-strata]')) strata.update(strataData());
     if (!stage) stopPulse();
+    graphZoom.apply();
     if (stage && !introPlayed && stageMode !== 'strata') { introPlayed = true; intro(stage); }
   }
   function disposeStrata() {

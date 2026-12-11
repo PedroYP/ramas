@@ -180,3 +180,24 @@
   .content-grid.below-stage {grid-template-columns:minmax(0,1fr)}
   .content-grid.below-stage .person-panel {grid-row:auto}
 }
+
+/* The 2D graph is a free plane: drag to move, wheel or pinch to zoom (stage/zoom.js). */
+.stage .genealogy-scroll.zoomable {overflow:hidden; position:relative; touch-action:none; cursor:grab; user-select:none; -webkit-user-select:none}
+.stage .genealogy-scroll.zoomable.panning {cursor:grabbing}
+.stage .genealogy-scroll.zoomable.panning .person-node {pointer-events:none}
+.stage .genealogy-scroll.zoomable .genealogy {width:100%; height:100%; min-width:0; min-height:0; max-height:none; max-width:none; margin:0; flex:1}
+.zoom-tools {position:absolute; right:14px; bottom:14px; z-index:3; display:flex; align-items:center; gap:3px; padding:4px; border:1px solid var(--rim2); border-radius:12px; background:#050a08e8; backdrop-filter:blur(8px)}
+.zoom-tools button {display:inline-flex; align-items:center; gap:6px; min-height:30px; padding:0 10px; border:0; border-radius:8px; background:transparent; color:#c9f9ec; font:600 12px/1 "DM Sans Variable",system-ui,sans-serif; cursor:pointer}
+.zoom-tools button[data-zoom=in], .zoom-tools button[data-zoom=out] {width:30px; padding:0; justify-content:center; font-size:18px; font-weight:500}
+.zoom-tools button:hover:not(:disabled) {background:#0f2a22}
+.zoom-tools button[aria-pressed=true] {background:#0f2a22; color:var(--bio); box-shadow:inset 0 0 0 1px #2ef2d055}
+.zoom-tools button:disabled {opacity:.35; cursor:default}
+.zoom-level {min-width:38px; text-align:center; font:600 11px/1 "DM Sans Variable",system-ui,sans-serif; color:var(--dim); font-variant-numeric:tabular-nums}
+@media (max-width:760px) {
+  .zoom-tools {top:8px; right:8px; bottom:auto}
+  .zoom-tools .zoom-text, .zoom-level {display:none}
+  .zoom-tools button {min-height:36px; min-width:36px; justify-content:center; padding:0}
+}
+
+/* 3D labels: catalog names wrap to two lines; strata.js places each one beside its node. */
+.strata-node.small {white-space:normal; max-width:10.5em; text-align:center; line-height:1.15}

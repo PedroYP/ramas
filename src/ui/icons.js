@@ -28,6 +28,8 @@ const paths = {
   edit: '<path d="m4 16 10-10 4 4L8 20l-5 1Zm10-10 2-2a2 2 0 0 1 3 0l1 1a2 2 0 0 1 0 3l-2 2"/>',
   home: '<path d="m3 11 9-8 9 8m-16-2v11h14V9m-9 11v-6h4v6"/>',
   bars: '<path d="M4 20V9h4v11m3 0V4h4v16m3 0v-7h4v7"/>',
+  expand: '<path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/><circle cx="12" cy="12" r="2"/>',
+  focus: '<path d="M4 8V5a1 1 0 0 1 1-1h3m8 0h3a1 1 0 0 1 1 1v3m0 8v3a1 1 0 0 1-1 1h-3m-8 0H5a1 1 0 0 1-1-1v-3"/><circle cx="12" cy="10" r="2.5"/><path d="M8 17a4 4 0 0 1 8 0"/>',
 };
 
 export function icon(name, size = 18) {

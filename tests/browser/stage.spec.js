@@ -131,6 +131,8 @@ test('a person card opens on keyboard focus, and a long press opens the personâ€
   const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
   const mobile = await phone.newPage();
   await mobile.goto('/#family');
+  // On a phone the graph opens framed on the selected person; "Whole family" shows everyone.
+  await mobile.getByRole('button', { name: 'Whole family' }).tap();
   const mateo = graphPerson(mobile, 'mateo');
   await mateo.tap();
   await expect(mobile.locator('#person-heading')).toHaveText('Mateo');

@@ -290,7 +290,7 @@ export function renderGraph(state, view) {
     const dir = x2 >= x1 ? 1 : -1;
     const lift = Math.min(36, Math.abs(x2 - x1) / 4);
     const mx = (x1 + x2) / 2, my = (y1 + y2) / 2 - lift / 2;
-    return `<path class="partner-line" d="M${x1 + dir * R} ${y1} Q${mx} ${(y1 + y2) / 2 - lift} ${x2 - dir * R} ${y2}"><title>Partners</title></path>
+    return `<path class="partner-line" data-left="${e(left)}" data-right="${e(right)}" d="M${x1 + dir * R} ${y1} Q${mx} ${(y1 + y2) / 2 - lift} ${x2 - dir * R} ${y2}"><title>Partners</title></path>
       ${placeGlyph('rings', '#c4b5ff', mx, my, 14, 'aria-hidden="true"')}`;
   }).join('');
   const nodes = state.people.map(person => {
@@ -311,7 +311,7 @@ export function renderGraph(state, view) {
       return placeGlyph(shape, color, (i - (list.length - 1) / 2) * 15, R + 50, 12);
     }).join('');
     const badge = STATUS_GLYPH[status.code];
-    return `<g class="${classes}" transform="translate(${x} ${y})" role="button" tabindex="0" data-action="person" data-id="${e(person.id)}"
+    return `<g class="${classes}" transform="translate(${x} ${y})" role="button" tabindex="0" data-action="person" data-id="${e(person.id)}" data-x="${x}" data-y="${y}"
       aria-pressed="${person.id === view.selected}" aria-label="View ${e(person.name)}, ${e(role)} · ${e(status.label)}${history.length ? ' · ' + e(history.map(item => conditionLabel(item.condition)).join(', ')) : ''}">
       <title>${e(person.name)} · ${e(role)} · ${e(status.label)}</title>
       <circle class="orb-halo" r="33"/>
@@ -326,8 +326,8 @@ export function renderGraph(state, view) {
       ${icons}
     </g>`;
   }).join('');
-  return `<div class="genealogy-scroll ${personal ? 'editable-canvas' : ''}" tabindex="0" role="region" aria-label="Interactive family graph. Use the keyboard to explore each person. Right-click or long-press a person for more actions.">
-    <svg class="genealogy ${focused ? 'focused' : ''}" viewBox="0 0 ${width} ${height}" role="group" aria-label="Family relationship graph" data-width="${width}" data-height="${height}">
+  return `<div class="genealogy-scroll zoomable ${personal ? 'editable-canvas' : ''}" tabindex="0" role="region" aria-label="Interactive family graph. Drag to move, scroll or pinch to zoom, plus and minus keys zoom, 0 shows the whole family. Use the keyboard to explore each person. Right-click or long-press a person for more actions.">
+    <svg class="genealogy ${focused ? 'focused' : ''}" viewBox="0 0 ${width} ${height}" role="group" aria-label="Family relationship graph" data-width="${width}" data-height="${height}" data-key="${e(state.treeId ?? state.workspace)}">
       <defs>
         <filter id="glow" filterUnits="userSpaceOnUse" x="-60" y="-60" width="${width + 120}" height="${height + 120}"><feGaussianBlur stdDeviation="2.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
         <clipPath id="orbClip"><circle r="${R - 3}"/></clipPath>
@@ -470,6 +470,15 @@ export function renderSignals(state, view) {
     <p class="readout-note">Each rule transcribes a published criterion and has not been clinically reviewed. A signal suggests a conversation with a clinician, never a diagnosis.</p>`;
 }
 
+// Zoom controls for the 2D graph; stage/zoom.js keeps their state.
+const ZOOM_TOOLS = `<div class="zoom-tools" role="group" aria-label="Zoom the family graph">
+  <button type="button" data-zoom="out" aria-label="Zoom out" title="Zoom out (−)">−</button>
+  <span class="zoom-level" aria-hidden="true"></span>
+  <button type="button" data-zoom="in" aria-label="Zoom in" title="Zoom in (+)">+</button>
+  <button type="button" data-zoom="whole" aria-pressed="false" aria-label="Whole family" title="Show everyone (0)">${icon('expand', 13)}<span class="zoom-text">Whole family</span></button>
+  <button type="button" data-zoom="fit" aria-pressed="false" aria-label="Fit selection" title="Frame the selected person and their closest relatives">${icon('focus', 13)}<span class="zoom-text">Fit selection</span></button>
+</div>`;
+
 export function renderStage(state, view) {
   const owner = state.people.find(person => person.id === state.profile);
   const mode = view.mode || 'ramas';
@@ -512,7 +521,7 @@ export function renderStage(state, view) {
         <button class="details-toggle" data-action="toggle-details" aria-pressed="${!view.detailsHidden}" aria-label="${view.detailsHidden ? 'Show' : 'Hide'} the details panel" title="${view.detailsHidden ? 'Show' : 'Hide'} details">${icon('grid', 15)}</button>
       </div>
     </header>
-    <div class="stage-canvas">${canvas}${mode === 'strata' ? '' : renderLegend(view.popover === 'legend')}</div>
+    <div class="stage-canvas">${canvas}${mode === 'strata' ? '' : renderLegend(view.popover === 'legend') + ZOOM_TOOLS}</div>
   </section>`;
 }
 
