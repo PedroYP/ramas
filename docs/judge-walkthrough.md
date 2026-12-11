@@ -1,6 +1,6 @@
 # A tour of Ramas in two and a half minutes
 
-Start the browser demo with the [setup instructions](../README.md#setup-and-run) and open the family workspace in a fresh profile. Every step can be repeated with **Reset case**.
+Open the [live demo](https://ramas-relate.pages.dev/#family) or start the browser demo with the [setup instructions](../README.md#setup-and-run), and open the family workspace in a fresh profile. Every step can be repeated with **Reset case**.
 
 | Time | Show | What it demonstrates |
 | --- | --- | --- |

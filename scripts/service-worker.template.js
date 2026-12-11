@@ -29,7 +29,13 @@ self.addEventListener('fetch', event => {
     (address.pathname === new URL(scope).pathname || address.pathname === new URL(shell).pathname);
   const key = isEntry ? shell : address.href;
   if (!urls.has(key)) return;
-  event.respondWith(caches.open(cacheName).then(async cache =>
-    (await cache.match(key)) || fetch(event.request)
-  ));
+  event.respondWith(caches.open(cacheName).then(async cache => {
+    const cached = await cache.match(key);
+    if (!cached) return fetch(event.request);
+    // Static hosts such as Cloudflare Pages answer index.html with a redirect to the
+    // folder. Chrome refuses a redirected response for a page load, so serve a copy.
+    return cached.redirected
+      ? new Response(cached.body, { status: cached.status, statusText: cached.statusText, headers: cached.headers })
+      : cached;
+  }));
 });

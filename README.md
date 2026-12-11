@@ -2,7 +2,7 @@
 
 Your family history is a graph. Ramas keeps it on your device, finds which relatives share your biology, reads their history against published screening criteria and lets you decide who hears about a hereditary condition. Four relationship layers crossed by one Cypher statement, and a fifth that turns those paths into cited care advice, running in your browser on Relate. On seven real families from published case reports, it finds the hereditary pattern the clinicians found and reaches every relative later confirmed as a carrier.
 
-[Real families](#real-families-does-ramas-find-what-clinicians-found) · [For judges](#for-judges) · [Run the family demo locally](#setup-and-run) · [Clinical rules and sources](docs/clinical-rules.md) · [Judge walkthrough](docs/judge-walkthrough.md) · [For agents](AGENTS.md)
+[Live demo](https://ramas-relate.pages.dev/#family) · [Real families](#real-families-does-ramas-find-what-clinicians-found) · [For judges](#for-judges) · [Run the family demo locally](#setup-and-run) · [Clinical rules and sources](docs/clinical-rules.md) · [Judge walkthrough](docs/judge-walkthrough.md) · [For agents](AGENTS.md)
 
 ![The same family graph separated into five layers: family, recorded history, disease ontology, rules with guidelines, and care advice. A green trace runs from the care card “When to check the colon for cancer with a colonoscopy” up through the colorectal rule, the ontology and Tomás’s history at 47 to Ana, and the card’s explanation is open with its US Multi-Society Task Force source.](docs/ramas-layers.png)
 
@@ -17,7 +17,7 @@ Ramas answers two questions for each person in a family:
 
 Ramas is built for people without medical training and for their clinicians. A caregiver can keep several family trees and a family doctor can keep a tree for each patient family, each in its own store. Every person can carry optional details that some guidelines use (year of birth, body-mass index and self-identified ancestry), and every condition, rule and guideline opens a short explanation in plain words and for clinicians, with its sources. When the details open as a floating window, Tría, the clay mascot, shows care advice for the selected person one card at a time: general advice from official sources (activity, food, blood pressure and sugar checks, screening reminders, warning signs to know), each with the path that brought it, such as “Your type 2 diabetes is recorded” or “Father Tomás (47) had colorectal cancer”. Acronyms such as FHS-7 open a one-line explanation on hover or tap. Guided tours explain the graph, the 3D layers and editing. The clinical visit workspace prepares a brief that carries the chosen history, what the family history suggests discussing with its sources, and a printable pedigree in standard symbols, with relatives’ names hidden by default.
 
-The relationships decide everything. Direction matters: inheritance only flows from a biological parent to a child, so the query climbs to a common ancestor and descends again. Edge type matters: an adoptive link carries no biological history. Completeness matters: Irene shares only one recorded parent with Rosa, so Ramas asks for more history instead of guessing. And the clinical layers matter: a heart attack counts as atherosclerotic cardiovascular disease only because the ontology says so, and a threshold applies only because a rule node holds it.
+The relationships decide everything. Direction matters: inheritance only flows from a biological parent to a child, so the query climbs to a common ancestor and descends again. Edge type matters: an adoptive link carries no biological history. Completeness matters: Irene shares only one recorded parent with Rosa, so Ramas asks for more history instead of guessing. And the clinical layers matter: a heart attack counts as atherosclerotic cardiovascular disease only because the ontology says so, and a threshold applies only because a rule node holds it. Ramas takes Michael Hunger’s idea [*Family Tree, But With the Awkward Parts*](https://github.com/jexp/relate-ideas/blob/main/Project/family-tree-but-with-the-awkward-parts.md) from `relate-ideas` into health: adoptive and uncertain sibling ties are modelled rather than flattened, and every kinship answer names its route.
 
 | Directed rule and a traced signal | Naive walk |
 | --- | --- |
@@ -77,7 +77,7 @@ Relate primitives used, and where:
 
 ## How it uses Relate
 
-- **Mode:** single file. Each family workspace and each simulated recipient inbox is its own Relate WASM database in the browser’s origin-private file system (OPFS). The inspectable example is the single file `stores/family-demo.rl`. A sealed public health release is a directory with Relate’s JSON codec. Tests, evaluations and live weekly scenarios use in-memory or temporary stores.
+- **Mode:** single file. Each family workspace and each simulated recipient inbox is its own Relate WASM database in the browser’s origin-private file system (OPFS). The inspectable example is the single file `stores/family-demo.rl`. Relate’s own MCP server reads that same file, loading it read-only into memory (`relate serve --database :memory: --load stores/family-demo.rl --mcp stdio`). A sealed public health release is a directory with Relate’s JSON codec. Tests, evaluations, `ramas-engine` and live weekly scenarios use in-memory or temporary stores.
 - **Why this mode:** a family tree is health information about other people. It stays in one file on its owner’s device and never reaches a server. Separate files for each recipient’s inbox make consent tangible: a notice exists only where it was authorized. The weekly public release is a directory so that each sealed week is a readable, diffable artifact an auditor can open read-only. In-memory stores keep 1,000-pedigree evaluations isolated and disposable.
 - **What the graph models:** five layers in the same store.
 
@@ -85,8 +85,8 @@ Relate primitives used, and where:
 | --- | --- | --- |
 | 1 · Family | `(:Person)-[:PARENT_OF {kind}]->(:Person)`, `(:Person)-[:PARTNER_OF]->(:Person)` | Biological or adoptive parentage and partners |
 | 2 · History | `(:Person)-[:REPORTED_HISTORY]->(:HealthObservation {onsetAge, source})-[:OF]->(:Condition)` | Recorded conditions with age at onset and source |
-| 3 · Ontology | `(:Condition)-[:IS_A]->(:Condition)`, `(:Condition)-[:PREDISPOSES_TO {source}]->(:Condition)` | 17 conditions with Mondo identifiers, grouped and linked to the syndromes that raise them |
-| 4 · Rules | `(:Rule)-[:COUNTS\|TRIGGERED_BY]->(:Condition)`, `(:Rule)-[:CITES]->(:Guideline)` | Eight rules whose thresholds are node properties, citing eleven guidelines |
+| 3 · Ontology | `(:Condition)-[:IS_A]->(:Condition)`, `(:Condition)-[:PREDISPOSES_TO {source}]->(:Condition)`, `(:Condition)-[:RISK_FACTOR_FOR {source}]->(:Condition)` | 19 conditions, 18 with Mondo identifiers, grouped and linked to the syndromes that raise them and to the conditions guidelines list as risk factors |
+| 4 · Rules | `(:Rule)-[:COUNTS\|TRIGGERED_BY]->(:Condition)`, `(:Rule)-[:CITES]->(:Guideline)` | Eight rules whose thresholds are node properties, citing ten published guidelines |
 | 5 · Care | `(:Advice)-[:HELPS_WITH {when}]->(:Condition)`, `(:Advice)-[:FOLLOWS]->(:Rule)`, `(:Advice)-[:FROM]->(:Guideline)` | 35 cards of general advice from official sources (HHS, USDA, NHLBI, CDC, USPSTF, ACS, AHA, ADA, NCI), ranked per person by the paths that reach them ([how](docs/clinical-rules.md#layer-5-care-advice)) |
 
 One Cypher statement crosses all four layers. It starts at a rule, widens through the ontology, finds each recorded history entry and reaches the person who has it only through biological parentage, up to a common ancestor and down again ([full statement](stores/family-signals.cypher)):
@@ -106,7 +106,7 @@ Relate capabilities in use:
 - Parameterized Cypher with variable-length paths and path functions, and an `EXISTS {}` subquery in the catalog migration.
 - A full-text index with fuzzy search over condition names (`SEARCH ... FULLTEXT INDEX`), used by the condition picker so that “colon cansr” still finds colorectal cancer.
 - The native CLI and the Python binding.
-- A read-only MCP server.
+- Relate’s own MCP server, read-only over the packaged file, and `ramas-engine`, Relate WASM in Node behind an MCP tool.
 - A directory store with the JSON codec.
 - A parity check that runs the same statements natively and in WASM.
 
@@ -114,7 +114,9 @@ Relate capabilities in use:
 
 ### Browser demo
 
-Use Node.js 22.12 or newer. No account or API key is required.
+The same build runs online at [ramas-relate.pages.dev/#family](https://ramas-relate.pages.dev/#family): open it in Chrome or Edge, no account needed. Encrypted links between profiles and the live weekly map need the [full app](#full-app-with-exchange-and-live-map).
+
+To run it locally, use Node.js 22.12 or newer. No account or API key is required.
 
 ```sh
 npm ci
@@ -162,6 +164,8 @@ The family store carries the **stored answers**: each person’s five verdicts a
 The servers expose only `get_schema` and `read_cypher` and refuse writes. [MCP walkthrough](docs/judge-walkthrough.md#ask-an-agent)
 
 A third server, `ramas-engine` (`node scripts/ramas-mcp.mjs`, no CLI needed), offers Ramas’s rules as tools for **any** family: `pedigree_format`, `evaluate_family`, and the seven published families as worked examples. Paired with a literature connector such as PubMed, an agent can find an open-access case report, build its pedigree and let Ramas check it. [How](AGENTS.md#evaluate-any-family-ramas-engine)
+
+**Keys.** Nothing above needs an API key. To repeat the [agent evaluation](eval/agent/README.md) with your own key, copy [`.env.example`](.env.example) to `.env` (ignored by Git), fill in the provider you use and run, for example, `node --env-file=.env eval/agent/run.mjs --provider anthropic`. `node eval/agent/run.mjs --check` re-scores the saved runs without a key. The optional "Create a family from text" assistant asks for its provider and key on screen and does not save the key.
 
 ## Where the data lives
 
