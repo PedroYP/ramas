@@ -98,7 +98,7 @@ Every person can carry details that some guidelines use. All are optional and st
 | Ancestry or ethnicity, self-identified | `t2d-fdr` (African American, Latino, Native American, Asian American); `hboc-fhs7` (Ashkenazi Jewish founder variants) | ADA 2026; USPSTF 2019 |
 | Sex | `ascvd-premature-fdr` (55 for men, 65 for women) and relationship labels | ACC/AHA 2019 |
 
-Ancestry is a closed, optional list with "Another ancestry". It is never inferred, and the form explains that these social categories are imperfect proxies for genetic ancestry. The rules that do not cite ancestry (ASCVD, colorectal, Amsterdam II) ignore it.
+Ancestry is a closed, optional list with "Another ancestry". It is never inferred, and the form explains that these social categories are imperfect proxies for genetic ancestry. The rules that do not cite ancestry (ASCVD, colorectal, Amsterdam II) ignore it, and so does the interface: every portrait in the graph shares one emoji-yellow skin tone.
 
 First-degree means a biological parent, a child or a full sibling with both biological parents recorded and shared. For FHS-7 questions about "relatives", Ramas counts every person reached through biological parentage to a common ancestor within three generations. Adoptive and partner relationships never carry a family history signal.
 

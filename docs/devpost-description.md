@@ -66,7 +66,7 @@ The whole app is designed for people without medical training and for their fami
 - **Care advice, ranked by graph paths.** A fifth layer links 35 cards of general advice from official sources to conditions and rules. For each person, Ramas ranks them like a content recommender, by the paths that reach them (their own diagnosis, a family signal, a risk factor, a close relative’s condition), and shows why each card is there. Tría, the mascot, presents them one at a time, acting out each card in a short loop.
 - **Real families as examples.** Seven families from published case reports open next to Rosa’s, each with a card that compares what the clinicians found with genetic testing and what Ramas finds from the history alone.
 - **A family from a few sentences.** An optional assistant turns a clinic note or a family story into a tree with the language model you choose; Ramas’s rules then read it. Agents get the same engine as an MCP tool, `ramas-engine`, to check any family they read, for example from PubMed.
-- **A small clay brand.** Tría, a mascot made of three clay nodes joined in a cycle (a tiny graph with a face), acts out each care card in one of twelve animated gestures; her front view is the logo. Twelve portraits by sex and age stand in the graph. All made for Ramas in Blender.
+- **A small clay brand.** Tría, a mascot made of three clay nodes joined in a cycle (a tiny graph with a face), acts out each care card in one of twelve animated gestures; her front view is the logo. Twelve portraits by sex and age stand in the graph, all in one emoji-yellow skin tone so that none suggests a race or ancestry. All made for Ramas in Blender.
 
 ## What we measured
 

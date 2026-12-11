@@ -1,6 +1,8 @@
 # Clay head-and-shoulders avatars for the 2D family graph: female, male and
 # "not recorded" (a sprout instead of hair) for children, young people, adults and
-# older people. Rendered square and cropped to a circle by the app.
+# older people. Rendered square and cropped to a circle by the app. The skin is the
+# emoji yellow on purpose: a portrait should not suggest anyone's race or ancestry, which
+# Ramas records only as self-identified data for the rules that ask for it.
 #   blender -b -P assets-src/blender/avatars.py -- --out var/brand
 import math
 import os
@@ -16,7 +18,7 @@ HAIR = {'child': '#5b3b28', 'young': '#3d281b', 'adult': '#4a3324', 'elder': '#d
 
 
 def build(sex, age):
-    skin = clay.clay('Skin', '#f0c19c', '#e0a77f', axis='Z', low=0.9, high=1.9, world=True)
+    skin = clay.clay('Skin', '#ffd04d', '#f5aa2c', axis='Z', low=0.9, high=1.9, world=True)
     dark = clay.clay('Eye', '#1b1714', roughness=0.25)
     blush = clay.clay('Blush', '#ff9db0', roughness=0.7)
     shirt = clay.clay('Shirt', *SHIRT[sex], axis='Z', low=0.0, high=0.9, world=True)
