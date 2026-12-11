@@ -1,4 +1,4 @@
-# A tour of Ramas in two and a quarter minutes
+# A tour of Ramas in two and a half minutes
 
 Start the browser demo with the [setup instructions](../README.md#setup-and-run) and open the family workspace in a fresh profile. Every step can be repeated with **Reset case**.
 
@@ -11,7 +11,8 @@ Start the browser demo with the [setup instructions](../README.md#setup-and-run)
 | 75–90 s | Select Luis, then Mía, then Sofía. | Luis sees his father Ramón’s heart attack at 50 and his mother Gloria’s breast cancer at 44. Mía, their daughter, sees cancers on both sides. Sofía is adopted: Ramas explains that adoptive links carry no inherited history |
 | 90–105 s | Open the details as a floating window (the button beside the tabs). Tría shows Ana’s care advice; on “When to check the colon for cancer with a colonoscopy” choose **See why in 3D**. | The fifth layer: the pulse runs from the advice card through the colorectal rule, the ontology and Tomás’s history at 47 to Ana, and the card opens with its USMSTF source. Cards are ranked by the paths that reach them |
 | 105–120 s | Choose **3 Disease ontology** and click **Lynch syndrome**. | The same graph as four layers. A single layer is seen from straight above with the others hidden; zoom toward the cursor, and every node opens a cited card in plain words and for clinicians |
-| 120–135 s | Right-click Mía and choose **Brother or sister**, or open **Review recipients**, authorize Ana and open her inbox. | The example is editable (Reset case restores it), and the index person decides who receives a notice |
+| 120–135 s | On the home page, under **Real families from published case reports**, choose **BRCA1 · China**. | A real family from a published case report: the card compares what the clinicians found with genetic testing (7 of 9 relatives carry BRCA1, and two sisters tested while healthy had cancer found within two months) with what Ramas finds from the history alone: all 7 carriers on the proband’s notice list. **Signals** shows the hereditary breast and ovarian cancer check before any test |
+| 135–150 s | Right-click Mía and choose **Brother or sister**, or open **Review recipients**, authorize Ana and open her inbox. | The example is editable (Reset case restores it), and the index person decides who receives a notice |
 
 The **?** button starts a guided tour, and the button beside the tabs opens the details as a floating window with Tría, the clay mascot. The **Clinical visit** workspace prepares a brief with the family relationship, source and age at onset, what the family history suggests discussing with its guideline links, and a printable pedigree in standard NSGC symbols (try **Print brief**). Relatives’ names are hidden by default.
 
@@ -40,7 +41,7 @@ relate query --read-only --database backend/stores/2026-W46_febrile "MATCH (s:Se
 
 ## Ask an agent
 
-`.mcp.json` registers two read-only servers, `ramas-family` and `ramas-public-health`. `scripts/relate-mcp.mjs` finds the Relate 1.6 CLI and runs its own server unchanged: `relate serve --database :memory: --load <store> --mcp stdio`. Each advertises `get_schema` and `read_cypher`. The family store also holds the stored answers (each person’s verdicts and kinship), and [AGENTS.md](../AGENTS.md) gives the recipes. Try these questions and expected answers:
+`.mcp.json` registers two read-only servers, `ramas-family` and `ramas-public-health`, and `ramas-engine`, which evaluates any family an agent gives it (ask, for example: “Use get_published_family for cai-2026 and evaluate it: which carriers does Ramas reach?”). `scripts/relate-mcp.mjs` finds the Relate 1.6 CLI and runs its own server unchanged: `relate serve --database :memory: --load <store> --mcp stdio`. Each advertises `get_schema` and `read_cypher`. The family store also holds the stored answers (each person’s verdicts and kinship), and [AGENTS.md](../AGENTS.md) gives the recipes. Try these questions and expected answers:
 
 | Question | Expected answer from the graph |
 | --- | --- |

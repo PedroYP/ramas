@@ -64,10 +64,14 @@ The whole app is designed for people without medical training and for their fami
 - **Guided tours and a phone layout.** Short spotlight tours explain the graph, the layers and editing; on a phone, details slide up from a bottom sheet.
 - **A visit brief.** A patient-controlled brief prepares the conversation with a clinician: the chosen history, what the family history suggests discussing with its sources, and a printable pedigree in the standard symbols genetic counselors use. Relatives’ names are hidden by default, a signal that rests on a hidden entry stays out, and links are optional, encrypted and expiring.
 - **Care advice, ranked by graph paths.** A fifth layer links 35 cards of general advice from official sources to conditions and rules. For each person, Ramas ranks them like a content recommender, by the paths that reach them (their own diagnosis, a family signal, a risk factor, a close relative’s condition), and shows why each card is there. Tría, the mascot, presents them one at a time, acting out each card in a short loop.
+- **Real families as examples.** Seven families from published case reports open next to Rosa’s, each with a card that compares what the clinicians found with genetic testing and what Ramas finds from the history alone.
+- **A family from a few sentences.** An optional assistant turns a clinic note or a family story into a tree with the language model you choose; Ramas’s rules then read it. Agents get the same engine as an MCP tool, `ramas-engine`, to check any family they read, for example from PubMed.
 - **A small clay brand.** Tría, a mascot made of three clay nodes joined in a cycle (a tiny graph with a face), acts out each care card in one of twelve animated gestures; her front view is the logo. Twelve portraits by sex and age stand in the graph. All made for Ramas in Blender.
 
 ## What we measured
 
+- **Seven real families from published case reports.** Four with Lynch syndrome, two with BRCA1 and one with familial hypercholesterolemia, from China, Slovenia, Japan and Italy, transcribed from open-access (CC BY) papers. Reading only the family history, as the clinicians first saw it, Ramas raises the published pattern for 6 of 7 probands (the seventh lacks a published age, and Ramas names it). Of the 33 relatives later confirmed as carriers, 30 already had a signal of their own, 25 are on the proband’s notice list, and the other 8 are reached when the notice is repeated from each confirmed carrier: none missed. In one family, two sisters tested while healthy were diagnosed with ovarian and fallopian tube cancer within two months; both were already on Ramas’s list.
+- **Agents on those families.** Given each family as text, DeepSeek alone applies the criterion correctly in 7 of 7 but lists the right relatives to notify in only 4 of 7; calling `ramas-engine`, Ramas’s rules as an MCP tool, it gets 7 of 7.
 - 1,000 synthetic pedigrees: Ramas and an independent NetworkX implementation agree on all 456,130 kinship classifications. An undirected three-hop walk adds 95,354 out-of-scope pairs (+77.2%).
 - Signal vignettes check every clinical rule, including threshold edges, unknown ages, second-degree exclusions and one change per layer.
 - The native file and WASM return identical paths, signal rows and own risk factor rows.
@@ -76,7 +80,7 @@ The whole app is designed for people without medical training and for their fami
 
 ## Built with
 
-Relate WASM 1.6.0 (OPFS, transactions, read-only statements), the Relate CLI, Python binding and read-only MCP server, Cypher, JavaScript, three.js, GSAP, Web Crypto, FastAPI, SQLite, Vite, Playwright and NetworkX. Condition identifiers come from the Mondo Disease Ontology. Astra, Codex and Claude Code assisted with design, implementation, evaluation and documentation. The running app calls no language model and needs no API key.
+Relate WASM 1.6.0 (OPFS, transactions, read-only statements), the Relate CLI, Python binding and read-only MCP server, Cypher, JavaScript, three.js, GSAP, Web Crypto, FastAPI, SQLite, Vite, Playwright and NetworkX. Condition identifiers come from the Mondo Disease Ontology. Astra, Codex and Claude Code assisted with design, implementation, evaluation and documentation. Every signal comes from deterministic rules; the only model call is an optional assistant that turns a written family history into a tree with the provider the person chooses, or a local Ollama.
 
 ## Scope
 

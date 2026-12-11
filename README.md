@@ -1,8 +1,8 @@
 # Ramas
 
-Your family history is a graph. Ramas keeps it on your device, finds which relatives share your biology, reads their history against published screening criteria and lets you decide who hears about a hereditary condition. Four relationship layers crossed by one Cypher statement, and a fifth that turns those paths into cited care advice, running in your browser on Relate.
+Your family history is a graph. Ramas keeps it on your device, finds which relatives share your biology, reads their history against published screening criteria and lets you decide who hears about a hereditary condition. Four relationship layers crossed by one Cypher statement, and a fifth that turns those paths into cited care advice, running in your browser on Relate. On seven real families from published case reports, it finds the hereditary pattern the clinicians found and reaches every relative later confirmed as a carrier.
 
-[For judges](#for-judges) · [Run the family demo locally](#setup-and-run) · [Clinical rules and sources](docs/clinical-rules.md) · [Judge walkthrough](docs/judge-walkthrough.md) · [For agents](AGENTS.md)
+[Real families](#real-families-does-ramas-find-what-clinicians-found) · [For judges](#for-judges) · [Run the family demo locally](#setup-and-run) · [Clinical rules and sources](docs/clinical-rules.md) · [Judge walkthrough](docs/judge-walkthrough.md) · [For agents](AGENTS.md)
 
 ![The same family graph separated into five layers: family, recorded history, disease ontology, rules with guidelines, and care advice. A green trace runs from the care card “When to check the colon for cancer with a colonoscopy” up through the colorectal rule, the ontology and Tomás’s history at 47 to Ana, and the card’s explanation is open with its US Multi-Society Task Force source.](docs/ramas-layers.png)
 
@@ -27,6 +27,24 @@ The relationships decide everything. Direction matters: inheritance only flows f
 | --- | --- |
 | ![Rosa’s pedigree in the visit brief: squares and circles, filled for shared conditions, a slash for her father who died, an arrow at Rosa and brackets for her adopted daughter, with relatives named only by relationship](docs/ramas-pedigree.png) | ![The details opened as a floating window: beside Ana’s signals, Tría presents one card of care advice, “Choose alcohol-free drinks for cancer prevention”, labelled From your family history, with the two reasons from her family and its American Cancer Society source](docs/ramas-expanded.png) |
 
+## Real families: does Ramas find what clinicians found?
+
+Rosa’s family is fictional. To check Ramas against reality, seven families from open-access case reports (CC BY) were transcribed fact by fact, with their sources: four with Lynch syndrome, two with BRCA1 and one with familial hypercholesterolemia, from China, Slovenia, Japan and Italy. In each, clinicians suspected a hereditary pattern and genetic testing then confirmed carriers among the relatives. Ramas reads only the family history, as the clinicians first saw it, without diagnoses made after the test; the test results are used only to score. [Results](eval/published/RESULTS.md) · [Transcriptions and sources](src/family/published/)
+
+| From the family history alone | Result |
+| --- | --- |
+| The syndrome’s published pattern, raised for the proband before any genetic test | 6 of 7 families (in the seventh the father’s age at heart disease is not published, and Ramas says so) |
+| Relatives later confirmed as carriers | 33 |
+| … who already had a signal of their own | 30 |
+| … on the proband’s notice list (first and second degree) | 25 |
+| … reached when the notice is repeated from each confirmed carrier, as cascade testing does | the other 8: **none missed** |
+
+Two cases tell the story. In [Li et al. 2019](https://doi.org/10.1186/s13053-019-0126-4), two sisters were tested while healthy; within two months one was diagnosed with stage IV ovarian cancer and the other with an occult fallopian tube cancer. Both were on Ramas’s notice list and already had a hereditary breast and ovarian cancer signal of their own. In [Jia et al. 2018](https://doi.org/10.1186/s12881-018-0605-x), the authors cite Amsterdam II, but no diagnosis came before 50: Ramas names the unmet criterion and still raises earlier colorectal screening for every sibling.
+
+The seven families open in the app next to Rosa’s, from the home page and the families menu, each with a card that compares what the clinicians found with what Ramas finds. Agents can check any family the same way through `ramas-engine`, Ramas’s rules as an MCP tool: given each family as text, **DeepSeek alone applies the criterion correctly in 7 of 7 families but lists the right relatives to notify in only 4 of 7; calling `ramas-engine`, it gets 7 of 7.** [Agents on published families](eval/agent/RESULTS-published.md)
+
+![A published family open in Ramas: the BRCA1 family from Li et al. 2019 with four generations in the graph, and the Published case card listing what the clinicians found and the seven relatives who tested positive, each marked “On the notice list” with their relationship](docs/ramas-published.png)
+
 ## For judges
 
 One command checks every claim below from a fresh clone (Node 22+, the Python 3.12 environment from [Setup](#setup-and-run) and the Relate 1.6 CLI). It ends with `judge: PASS` in about two minutes; `--browser` adds the Playwright suites and `--links` every cited source.
@@ -37,9 +55,9 @@ npm run judge
 
 | Criterion | What to look at | How it is checked |
 | --- | --- | --- |
-| **Relate and connected context** (30) | One Cypher statement crosses four layers (family, history, ontology, cited rules). Relate’s own MCP server answers from the packaged store, which also holds each person’s verdicts and kinship. Relate 1.6 transactions preview a what-if and roll it back | Native/WASM parity of paths, signals and stored answers; the thirteen [AGENTS.md](AGENTS.md) recipes through the MCP server; [LLM alone versus LLM + Relate MCP](eval/agent/README.md): DeepSeek answers 11 of 16 cross-layer questions alone and 15 of 16 through Relate’s MCP server |
-| **Functionality** (25) | An editable family graph, five published screening criteria, consent-controlled notices, a clinical visit brief with a printable pedigree, offline reload | 53 unit and scenario tests, 35 browser tests, backend tests |
-| **Usefulness** (20) | A CDC Tier 1 problem: who to tell about an inherited condition, and what a family history suggests discussing with a clinician, in plain words | 1,000 synthetic pedigrees agree with an independent NetworkX implementation on all 456,130 classifications |
+| **Relate and connected context** (30) | One Cypher statement crosses four layers (family, history, ontology, cited rules). Relate’s own MCP server answers from the packaged store, which also holds each person’s verdicts and kinship; `ramas-engine` offers Ramas’s rules on Relate WASM as an MCP tool for any family. Relate 1.6 transactions preview a what-if and roll it back | Native/WASM parity of paths, signals and stored answers; the thirteen [AGENTS.md](AGENTS.md) recipes through the MCP server; [LLM alone versus LLM + Relate MCP](eval/agent/README.md): DeepSeek answers 11 of 16 cross-layer questions alone and 15 of 16 through Relate’s MCP server, and on the [published families](eval/agent/RESULTS-published.md) 4 of 7 notice lists alone and 7 of 7 with `ramas-engine` |
+| **Functionality** (25) | An editable family graph, five published screening criteria, consent-controlled notices, a clinical visit brief with a printable pedigree, offline reload, seven published families as examples, and an optional assistant that turns a written history into a tree | 61 unit and scenario tests, 37 browser tests, backend tests |
+| **Usefulness** (20) | A CDC Tier 1 problem: who to tell about an inherited condition, and what a family history suggests discussing with a clinician, in plain words | [Seven real families](#real-families-does-ramas-find-what-clinicians-found): the published pattern in 6 of 7 before testing and all 33 confirmed carriers reached; 1,000 synthetic pedigrees agree with an independent NetworkX implementation on all 456,130 classifications |
 | **Documentation** (15) | This README, the [judge walkthrough](docs/judge-walkthrough.md), [clinical rules and sources](docs/clinical-rules.md), [AGENTS.md](AGENTS.md) | `npm run judge` reproduces every number |
 | **Creativity** (10) | A layered 3D view of the same graph, concentric kinship rings to choose what to share, a clay mascot that explains each panel | [Screenshots](#use-case) and the walkthrough |
 
@@ -54,6 +72,7 @@ Relate primitives used, and where:
 | Full-text index with fuzzy search | `CONDITION_SEARCH` in `src/family/queries.js` |
 | Native CLI, `.rl` single-file store, `--load` | `scripts/export-family.js`, `stores/family-demo.rl` |
 | MCP server (`serve --mcp stdio`) | `.mcp.json`, `scripts/relate-mcp.mjs`, `AGENTS.md` |
+| WASM in Node, behind an MCP tool and an evaluation harness | `scripts/ramas-mcp.mjs`, `src/family/pedigree-eval.js`, `eval/published/run.mjs` |
 | Python binding, directory store with the JSON codec | `backend/publication.py`, `backend/stores/2026-W46_febrile` |
 
 ## How it uses Relate
@@ -142,6 +161,8 @@ The family store carries the **stored answers**: each person’s five verdicts a
 
 The servers expose only `get_schema` and `read_cypher` and refuse writes. [MCP walkthrough](docs/judge-walkthrough.md#ask-an-agent)
 
+A third server, `ramas-engine` (`node scripts/ramas-mcp.mjs`, no CLI needed), offers Ramas’s rules as tools for **any** family: `pedigree_format`, `evaluate_family`, and the seven published families as worked examples. Paired with a literature connector such as PubMed, an agent can find an open-access case report, build its pedigree and let Ramas check it. [How](AGENTS.md#evaluate-any-family-ramas-engine)
+
 ## Where the data lives
 
 | Path | Contents |
@@ -188,14 +209,15 @@ The team started Ramas for this contest on November 30, 2026. The repository his
   - Condition identifiers from the Mondo Disease Ontology (CC BY 4.0).
   - The historical citywide dengue series from the U.S. Naval Medical Research Unit 6 and the University of California, Davis (CC BY 4.0).
 - **Original artwork:** Tría, the mascot, is three clay nodes joined in a cycle: a tiny graph with a face. She was modelled and animated for Ramas in Blender, with a two-second loop for each of her twelve gestures (walking, a dumbbell, balance, a plate, “a little less”, a heart, a blood pressure monitor, a calendar, a stethoscope, a speech bubble, a magnifier and a raised hand); her front view is the logo. Her Blender files and the scripts that render and encode her are in `assets-src/blender/tria/`; the twelve portraits in the family graph come from the scripts in `assets-src/blender/`. Output goes to `public/brand/`. They borrow no character or mark from another product.
-- **AI assistance:** Astra, Codex and Claude Code assisted with design, implementation, evaluation and documentation. The running app uses deterministic Cypher and rules and calls no language model.
+- **AI assistance:** Astra, Codex and Claude Code assisted with design, implementation, evaluation and documentation. Every signal and notice comes from deterministic Cypher and rules. The only model call is the optional intake assistant, which turns a written history into a tree with the provider and key the person chooses (or a local Ollama) and never stores the key.
+- **Published families:** facts transcribed from seven open-access case reports under CC BY 4.0, cited in each file of `src/family/published/` with authors, DOI and PMCID; figures and texts were read from the PMC Open Access data on AWS. Relatives appear only by their published pedigree labels.
 
 [Project license (MIT)](LICENSE)
 
 ## Scope and limitations
 
-- **Fictional data:** use fictional information throughout this prototype.
+- **Data:** Rosa’s family is fictional, and so should be any family you enter in this prototype. The seven published families are cases already published, de-identified and with consent, and appear only by pedigree label.
 - **Clinical rules:** each rule transcribes a published criterion and has not been clinically reviewed for Ramas. Signals suggest a conversation with a clinician; they do not diagnose or estimate risk. Some criteria need details Ramas does not record (laterality, pathology confirmation, body-mass index), and those answers stay incomplete.
-- **Measurement:** software agreement has been measured on synthetic pedigrees. Participant comprehension and clinical review are pending. [Review protocol](docs/clinical-review.md)
+- **Measurement:** software agreement has been measured on synthetic pedigrees and on seven published families, where the published test results are the reference. Seven families is a small sample, and published cases lean towards clear patterns. Participant comprehension and clinical review are pending. [Review protocol](docs/clinical-review.md)
 - **Shared links:** browser storage keeps the tree on this device. Encryption applies to shared envelopes, access follows possession of a link and reader identities are unverified. Revocation closes future access but cannot recall a copy already saved.
 - **Public health view:** the city, its sectors and their links are fictional. Real household aggregation and outbreak detection remain unvalidated.

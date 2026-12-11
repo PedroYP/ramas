@@ -17,6 +17,26 @@ Every answer ends with a line `ANSWER: <json>` and is scored exactly: names and 
 
 Alone, the model makes the errors the graph prevents: it puts Rosa’s partner Luis, Luis’s sister Lucía and Irene (whose father is not recorded) on her notice list, answers that Luis may receive it, gives Mía signals she does not have, misses two of her four relatives behind the breast and ovarian cancer check, and miscounts the FHS-7 answers. With the MCP server it reads the stored verdicts. Its one miss lists the Lynch syndrome pattern among Mía’s undecided checks: that signal is met, and its `missing` field lists what a clinician confirms, not a missing input. Every answer, token count and Cypher statement is in [`runs/`](runs/), and [`RESULTS.md`](RESULTS.md) is regenerated from them.
 
+## Second test: real families, with Ramas as a tool
+
+`published.mjs` uses the seven families from published case reports (see [eval/published](../published/RESULTS.md)). Each family is given as plain text, as a clinician might note it: people by pedigree label, sex, age or age at death, parents, partners and the history known before any genetic test. Test results are left out. Two questions per family:
+
+1. Apply the syndrome’s published family-history check (Amsterdam II, FHS-7 or early heart disease in a first-degree relative) to the proband: signal, incomplete or no signal?
+2. Once the proband’s syndrome is confirmed, which relatives may receive a notice (first and second degree, siblings only with both parents recorded)?
+
+| Condition | The model receives | Tools |
+| --- | --- | --- |
+| **LLM alone** | The family text and the rule’s published criterion | None |
+| **LLM + ramas-engine** | The same text | `pedigree_format` and `evaluate_family` from [`ramas-engine`](../../scripts/ramas-mcp.mjs), Ramas’s rules on Relate WASM as an MCP server: the model turns the text into a `ramas-pedigree/1` and asks Ramas |
+
+The expected answers come from Ramas on the curated pedigrees. With DeepSeek `deepseek-chat`, the model alone applies the criterion correctly in 7 of 7 families but lists exactly the right relatives in only 4 of 7: in the Italian family it adds cousins and in-laws (precision 0.56). With `ramas-engine` it gets 7 of 7 on both. [`RESULTS-published.md`](RESULTS-published.md) has every model; runs are in [`runs-published/`](runs-published/).
+
+```sh
+node --env-file=.env eval/agent/published.mjs --provider deepseek
+node --env-file=.env eval/agent/published.mjs --provider openrouter --model <model>
+node eval/agent/published.mjs --check --report
+```
+
 ## Run it with any provider
 
 The runner uses plain HTTP and no SDK. It speaks the OpenAI-compatible Chat Completions API (DeepSeek, OpenAI, OpenRouter, Ollama and others) and Anthropic’s Messages API. The key is read from the environment and is never printed or saved. A `.env` file in the repository root is ignored by Git.
