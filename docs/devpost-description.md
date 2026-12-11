@@ -71,11 +71,11 @@ The whole app is designed for people without medical training and for their fami
 ## What we measured
 
 - **Seven real families from published case reports.** Four with Lynch syndrome, two with BRCA1 and one with familial hypercholesterolemia, from China, Slovenia, Japan and Italy, transcribed from open-access (CC BY) papers. Reading only the family history, as the clinicians first saw it, Ramas raises the published pattern for 6 of 7 probands (the seventh lacks a published age, and Ramas names it). Of the 33 relatives later confirmed as carriers, 30 already had a signal of their own, 25 are on the proband’s notice list, and the other 8 are reached when the notice is repeated from each confirmed carrier: none missed. In one family, two sisters tested while healthy were diagnosed with ovarian and fallopian tube cancer within two months; both were already on Ramas’s list.
-- **Agents on those families.** Given each family as text, five models alone get the criterion right in 4 to 7 of 7 families and the relatives to notify in 4 to 7; calling `ramas-engine`, Ramas’s rules as an MCP tool, all five get 7 of 7 on both.
+- **Agents on those families.** Given each family as text, seven models alone get the criterion right in 4 to 7 of 7 families and the relatives to notify in 4 to 7; calling `ramas-engine`, Ramas’s rules as an MCP tool, all seven get 7 of 7 on both.
 - 1,000 synthetic pedigrees: Ramas and an independent NetworkX implementation agree on all 456,130 kinship classifications. An undirected three-hop walk adds 95,354 out-of-scope pairs (+77.2%).
 - Signal vignettes check every clinical rule, including threshold edges, unknown ages, second-degree exclusions and one change per layer.
-- The native file and WASM return identical paths, signal rows and own risk factor rows.
-- LLM alone versus LLM + Relate’s own MCP server, on 16 cross-layer questions answered by the engine: six models from five providers (DeepSeek, Anthropic, Google, OpenAI, Qwen) score 10–14/16 alone (DeepSeek puts Rosa’s partner on her notice list) and 15–16/16 through the MCP server, five of them 16/16. The runner works with any OpenAI-compatible or Anthropic endpoint.
+- The native file and WASM return identical paths, signal rows and own risk factor rows. Each published family is saved as its own native file, `stores/published/<id>.rl`, with the same check.
+- LLM alone versus LLM + Relate’s own MCP server, on 16 cross-layer questions answered by the engine: seven models from six providers (DeepSeek, Anthropic, OpenAI, Google, Qwen, Mistral) answer 75% right alone (all seven get Rosa’s notice list wrong) and 99% through the MCP server, six of them 16/16. The runner works with any OpenAI-compatible or Anthropic endpoint.
 - 24.7 ms at the 95th percentile for the relationship query on a 200-person tree (Relate 1.6, this laptop).
 
 ## Built with

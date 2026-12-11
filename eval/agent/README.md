@@ -11,6 +11,8 @@ Every answer ends with a line `ANSWER: <json>` and is scored exactly: names and 
 
 ## Results
 
+![Dot plot of the 16 questions per model, alone and through Relate’s MCP server](../../docs/agents/questions.svg)
+
 | Model | LLM alone | LLM + Relate MCP | Output tokens, alone |
 | --- | ---: | ---: | ---: |
 | DeepSeek `deepseek-chat` (December 10, 2026) | 11/16 | **15/16** | 4,786 |
@@ -20,8 +22,9 @@ Every answer ends with a line `ANSWER: <json>` and is scored exactly: names and 
 | Google `gemini-4-hydrogen`, through OpenRouter | 12/16 | **16/16** | 73,054 |
 | OpenAI `gpt-6.1-terra`, through OpenRouter | 12/16 | **16/16** | 3,850 |
 | Qwen `qwen4-max`, through OpenRouter | 12/16 | **16/16** | 20,176 |
+| Mistral `mistral-large-4-0`, through OpenRouter | 11/16 | **16/16** | 112,239 |
 
-Six models from five providers answer 10 to 14 of the 16 alone and 15 or 16 through Relate’s MCP server; five of the six answer all sixteen. Reasoning does not close the gap alone: `deepseek-reasoner` and `gemini-4-hydrogen` write 38,756 and 73,054 output tokens, against 3,850 to 20,176 for the others, and still miss two and four.
+Seven models from six providers answer 10 to 14 of the 16 alone (75% of all answers) and 15 or 16 through Relate’s MCP server (99%); six of the seven answer all sixteen. All seven get Rosa’s notice list wrong alone and miss relatives behind Mía’s breast and ovarian cancer check. Writing more does not close the gap: `deepseek-reasoner`, `gemini-4-hydrogen` and `mistral-large-4-0` write 38,756 to 112,239 output tokens alone and still miss two to five. `node eval/agent/charts.mjs` draws the charts from the saved runs.
 
 Alone, the model makes the errors the graph prevents: it puts Rosa’s partner Luis, Luis’s sister Lucía and Irene (whose father is not recorded) on her notice list, answers that Luis may receive it, gives Mía signals she does not have, misses two of her four relatives behind the breast and ovarian cancer check, and miscounts the FHS-7 answers. With the MCP server it reads the stored verdicts. Its one miss lists the Lynch syndrome pattern among Mía’s undecided checks: that signal is met, and its `missing` field lists what a clinician confirms, not a missing input. Every answer, token count and Cypher statement is in [`runs/`](runs/), and [`RESULTS.md`](RESULTS.md) is regenerated from them.
 
@@ -39,6 +42,8 @@ Alone, the model makes the errors the graph prevents: it puts Rosa’s partner L
 
 The expected answers come from Ramas on the curated pedigrees.
 
+![Grid of the seven families per model, alone and with ramas-engine](../../docs/agents/families.svg)
+
 | Model | Alone: criterion right | Alone: notice list exactly right | With `ramas-engine` |
 | --- | ---: | ---: | ---: |
 | DeepSeek `deepseek-chat` | 7/7 | 4/7 | **7/7 and 7/7** |
@@ -46,8 +51,10 @@ The expected answers come from Ramas on the curated pedigrees.
 | Anthropic `claude-sonnet-5.5` | 7/7 | 7/7 | **7/7 and 7/7** |
 | OpenAI `gpt-6.1-terra` | 4/7 | 7/7 | **7/7 and 7/7** |
 | Mistral `mistral-large-4-0` | 4/7 | 7/7 | **7/7 and 7/7** |
+| Google `gemini-4-hydrogen` | 7/7 | 7/7 | **7/7 and 7/7** |
+| Qwen `qwen4-max` | 7/7 | 7/7 | **7/7 and 7/7** |
 
-Alone, each model slips somewhere different: `deepseek-chat` adds cousins and in-laws to the Italian family’s notice list (precision 0.56), and GPT and Mistral call the three Lynch families that meet Amsterdam II “incomplete”, waiting for details the criterion leaves to the clinician, such as whether polyposis was excluded. With `ramas-engine` all five get every family right on both questions. The Gemini and Qwen runs on these families stopped when the OpenRouter credit ran out and are left out. [`RESULTS-published.md`](RESULTS-published.md) has every model; runs are in [`runs-published/`](runs-published/).
+Alone, each model slips somewhere different: `deepseek-chat` adds cousins and in-laws to the Italian family’s notice list (precision 0.56), and GPT and Mistral call the three Lynch families that meet Amsterdam II “incomplete”, waiting for details the criterion leaves to the clinician, such as whether polyposis was excluded. With `ramas-engine` all seven get every family right on both questions. [`RESULTS-published.md`](RESULTS-published.md) has every model; runs are in [`runs-published/`](runs-published/).
 
 ```sh
 node --env-file=.env eval/agent/published.mjs --provider deepseek

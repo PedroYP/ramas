@@ -41,9 +41,31 @@ Rosa’s family is fictional. To check Ramas against reality, seven families fro
 
 Two cases tell the story. In [Li et al. 2019](https://doi.org/10.1186/s13053-019-0126-4), two sisters were tested while healthy; within two months one was diagnosed with stage IV ovarian cancer and the other with an occult fallopian tube cancer. Both were on Ramas’s notice list and already had a hereditary breast and ovarian cancer signal of their own. In [Jia et al. 2018](https://doi.org/10.1186/s12881-018-0605-x), the authors cite Amsterdam II, but no diagnosis came before 50: Ramas names the unmet criterion and still raises earlier colorectal screening for every sibling.
 
-The seven families open in the app next to Rosa’s, from the home page and the families menu, each with a card that compares what the clinicians found with what Ramas finds. Agents can check any family the same way through `ramas-engine`, Ramas’s rules as an MCP tool: given each family as text, **five models alone get the criterion right in 4 to 7 of 7 families and the relatives to notify in 4 to 7; calling `ramas-engine`, all five get 7 of 7 on both.** [Agents on published families](eval/agent/RESULTS-published.md)
+The seven families open in the app next to Rosa’s, from the home page and the families menu, each with a card that compares what the clinicians found with what Ramas finds. Agents can check any family the same way through `ramas-engine`, Ramas’s rules as an MCP tool: given each family as text, **seven models alone get the criterion right in 4 to 7 of 7 families and the relatives to notify in 4 to 7; calling `ramas-engine`, all seven get 7 of 7 on both.** [Agents with Ramas and Relate](#agents-every-model-does-better-through-relate)
 
 ![A published family open in Ramas: the BRCA1 family from Li et al. 2019 with four generations in the graph, and the Published case card listing what the clinicians found and the seven relatives who tested positive, each marked “On the notice list” with their relationship](docs/ramas-published.png)
+
+## Agents: every model does better through Relate
+
+Seven models from six providers took two tests. Every answer is scored exactly against Ramas’s engine, and `npm run judge` re-scores every saved run without a key. [How the tests work](eval/agent/README.md)
+
+![Dot plot: on 16 questions about Rosa’s family, each model alone (amber) scores 10 to 14, and through Relate’s own MCP server (teal) 15 or 16](docs/agents/questions.svg)
+
+![Grid: on seven real families, two questions each, models alone miss some criteria or notice lists; with ramas-engine every cell is right for every model](docs/agents/families.svg)
+
+| | Model | 16 questions, alone | through Relate MCP | 7 families, alone (pattern · notice) | with ramas-engine |
+| --- | --- | ---: | ---: | ---: | ---: |
+| <img src="docs/agents/logos/deepseek-color.svg" width="20" height="20" alt=""> | DeepSeek · deepseek-chat (DeepSeek API) | 10/16 | **15/16** | 7/7 · 4/7 | **7/7 · 7/7** |
+| <img src="docs/agents/logos/deepseek-color.svg" width="20" height="20" alt=""> | DeepSeek · deepseek-reasoner (DeepSeek API) | 14/16 | **16/16** | 6/7 · 7/7 | **7/7 · 7/7** |
+| <img src="docs/agents/logos/claude-color.svg" width="20" height="20" alt=""> | Claude Sonnet 5.5 (through OpenRouter) | 13/16 | **16/16** | 7/7 · 7/7 | **7/7 · 7/7** |
+| <img src="docs/agents/logos/openai.svg" width="20" height="20" alt=""> | GPT-6.1 Terra (through OpenRouter) | 12/16 | **16/16** | 4/7 · 7/7 | **7/7 · 7/7** |
+| <img src="docs/agents/logos/gemini-color.svg" width="20" height="20" alt=""> | Gemini 4 Hydrogen (through OpenRouter) | 12/16 | **16/16** | 7/7 · 7/7 | **7/7 · 7/7** |
+| <img src="docs/agents/logos/qwen-color.svg" width="20" height="20" alt=""> | Qwen4 Max (through OpenRouter) | 12/16 | **16/16** | 7/7 · 7/7 | **7/7 · 7/7** |
+| <img src="docs/agents/logos/mistral-color.svg" width="20" height="20" alt=""> | Mistral Large 4 (through OpenRouter) | 11/16 | **16/16** | 4/7 · 7/7 | **7/7 · 7/7** |
+
+- **Rosa’s family, 16 cross-layer questions.** Alone, all seven models get Rosa’s notice list wrong and miss relatives behind Mía’s breast and ovarian cancer check, and six of seven misjudge Mía’s own signals. Through Relate’s MCP server they read the verdicts and kinship stored in the graph: **75% of answers right alone, 99% through Relate**, and six of seven models answer all sixteen.
+- **Seven real families, two questions each.** Alone, each model slips somewhere different: one adds cousins and in-laws to a notice list, two call the Lynch families “incomplete” while waiting for details the criterion leaves to the clinician. Calling `ramas-engine`, every model gets all 14 answers right.
+- **Writing more does not close the gap.** Alone, `deepseek-reasoner`, Gemini 4 Hydrogen and Mistral Large 4 write 38,756, 73,054 and 112,239 output tokens and still miss 2, 4 and 5 of the 16; through Relate they write 14,251, 15,658 and 17,264 and miss none.
 
 ## For judges
 
@@ -55,8 +77,8 @@ npm run judge
 
 | Criterion | What to look at | How it is checked |
 | --- | --- | --- |
-| **Relate and connected context** (30) | One Cypher statement crosses four layers (family, history, ontology, cited rules). Relate’s own MCP server answers from the packaged store, which also holds each person’s verdicts and kinship; `ramas-engine` offers Ramas’s rules on Relate WASM as an MCP tool for any family. Relate 1.6 transactions preview a what-if and roll it back | Native/WASM parity of paths, signals and stored answers; the thirteen [AGENTS.md](AGENTS.md) recipes through the MCP server; [LLM alone versus LLM + Relate MCP](eval/agent/README.md): on 16 cross-layer questions, six models from five providers (DeepSeek, Anthropic, Google, OpenAI, Qwen) answer 10–14 alone and 15–16 through Relate’s MCP server, five of them 16 of 16. On the [published families](eval/agent/RESULTS-published.md), five models with `ramas-engine` get every criterion and notice list right |
-| **Functionality** (25) | An editable family graph, five published screening criteria, consent-controlled notices, a clinical visit brief with a printable pedigree, offline reload, seven published families as examples, and an optional assistant that turns a written history into a tree | 61 unit and scenario tests, 37 browser tests, backend tests |
+| **Relate and connected context** (30) | One Cypher statement crosses four layers (family, history, ontology, cited rules). Relate’s own MCP server answers from the packaged store, which also holds each person’s verdicts and kinship; `ramas-engine` offers Ramas’s rules on Relate WASM as an MCP tool for any family. Relate 1.6 transactions preview a what-if and roll it back | Native/WASM parity of paths, signals and stored answers; the thirteen [AGENTS.md](AGENTS.md) recipes through the MCP server; [LLM alone versus LLM + Relate MCP](eval/agent/README.md): on 16 cross-layer questions, [seven models from six providers](#agents-every-model-does-better-through-relate) answer 75% right alone and 99% through Relate’s MCP server, six of them 16 of 16. On the [published families](eval/agent/RESULTS-published.md), all seven with `ramas-engine` get every criterion and notice list right |
+| **Functionality** (25) | An editable family graph, five published screening criteria, consent-controlled notices, a clinical visit brief with a printable pedigree, offline reload, seven published families as examples, and an optional assistant that turns a written history into a tree | 61 unit and scenario tests, 38 browser tests, backend tests |
 | **Usefulness** (20) | A CDC Tier 1 problem: who to tell about an inherited condition, and what a family history suggests discussing with a clinician, in plain words | [Seven real families](#real-families-does-ramas-find-what-clinicians-found): the published pattern in 6 of 7 before testing and all 33 confirmed carriers reached; 1,000 synthetic pedigrees agree with an independent NetworkX implementation on all 456,130 classifications |
 | **Documentation** (15) | This README, the [judge walkthrough](docs/judge-walkthrough.md), [clinical rules and sources](docs/clinical-rules.md), [AGENTS.md](AGENTS.md) | `npm run judge` reproduces every number |
 | **Creativity** (10) | A layered 3D view of the same graph, concentric kinship rings to choose what to share, a clay mascot that explains each panel | [Screenshots](#use-case) and the walkthrough |

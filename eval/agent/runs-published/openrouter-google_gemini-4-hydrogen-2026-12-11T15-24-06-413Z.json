@@ -1,0 +1,995 @@
+{
+  "provider": "openrouter",
+  "model": "google/gemini-4-hydrogen",
+  "baseUrl": "https://openrouter.ai/api/v1",
+  "date": "2026-12-11T15:24:06.417Z",
+  "conditions": [
+    "alone",
+    "mcp"
+  ],
+  "results": [
+    {
+      "id": "cai-2026",
+      "condition": "alone",
+      "expected": {
+        "check": "signal",
+        "notice": [
+          "II-2",
+          "III-3",
+          "III-4",
+          "Spouse of II-2",
+          "I-1",
+          "I-2",
+          "II-1",
+          "II-3",
+          "II-4",
+          "II-5",
+          "II-6"
+        ]
+      },
+      "answer": {
+        "ok": true,
+        "value": {
+          "check": "signal",
+          "notice": [
+            "I-1",
+            "I-2",
+            "II-1",
+            "II-2",
+            "Spouse of II-2",
+            "II-3",
+            "II-4",
+            "II-5",
+            "II-6",
+            "III-3",
+            "III-4"
+          ]
+        }
+      },
+      "grade": {
+        "check": true,
+        "notice": true,
+        "precision": 1,
+        "recall": 1
+      },
+      "turns": 1,
+      "stop": "stop",
+      "usage": {
+        "input": 1208,
+        "output": 5499
+      },
+      "error": null,
+      "trace": [],
+      "final": "**Question 1:** **signal**  \nThe family history meets the Amsterdam II pedigree pattern for Lynch syndrome:\n- **≥3 relatives with an HNPCC-associated cancer:** Four relatives have colorectal cancer (`I-2`, `II-1`, `II-2`, and `III-5`).\n- **One is a first-degree relative of the other two:** `II-2` is the child of `I-2`, the sibling of `II-1`, and the parent of `III-5` (first-degree relative of all three).\n- **≥2 successive generations affected:** Three successive generations (`I-2`, `II-1`/`II-2`, and `III-5`).\n- **≥1 diagnosed under age 50:** `III-5` was diagnosed at age 39 and `II-1` at age 40 (no FAP is recorded).\n\n**Question 2:** First- and second-degree blood relatives of the proband (`III-5`), living or deceased, excluding partners/in-laws and third-degree relatives (cousins):\n- **First-degree:** `II-2` (father), `Spouse of II-2` (mother), `III-3` (full brother), `III-4` (full brother)\n- **Second-degree:** `I-1` (paternal grandfather), `I-2` (paternal grandmother, deceased), `II-1` (paternal uncle), `II-3` (paternal uncle, deceased), `II-4` (paternal aunt), `II-5` (paternal aunt), `II-6` (paternal uncle, deceased)\n\nANSWER: {\"check\": \"signal\", \"notice\": [\"I-1\", \"I-2\", \"II-1\", \"II-2\", \"Spouse of II-2\", \"II-3\", \"II-4\", \"II-5\", \"II-6\", \"III-3\", \"III-4\"]}",
+      "ms": 38760
+    },
+    {
+      "id": "cai-2026",
+      "condition": "mcp",
+      "expected": {
+        "check": "signal",
+        "notice": [
+          "II-2",
+          "III-3",
+          "III-4",
+          "Spouse of II-2",
+          "I-1",
+          "I-2",
+          "II-1",
+          "II-3",
+          "II-4",
+          "II-5",
+          "II-6"
+        ]
+      },
+      "answer": {
+        "ok": true,
+        "value": {
+          "check": "signal",
+          "notice": [
+            "II-2",
+            "III-3",
+            "III-4",
+            "Spouse of II-2",
+            "I-1",
+            "I-2",
+            "II-1",
+            "II-3",
+            "II-4",
+            "II-5",
+            "II-6"
+          ]
+        }
+      },
+      "grade": {
+        "check": true,
+        "notice": true,
+        "precision": 1,
+        "recall": 1
+      },
+      "turns": 3,
+      "stop": "stop",
+      "usage": {
+        "input": 16975,
+        "output": 3398
+      },
+      "error": null,
+      "trace": [
+        {
+          "tool": "pedigree_format",
+          "isError": false,
+          "result": "{\"format\":\"ramas-pedigree/1\",\"schema\":{\"type\":\"object\",\"required\":[\"proband\",\"people\"],\"properties\":{\"format\":{\"const\":\"ramas-pedigree/1\"},\"id\":{\"type\":\"string\"},\"title\":{\"type\":\"string\"},\"asOfYear\":{\"type\":\"integer\"},\"source\":{\"type\":\"object\",\"description\":\"citation, doi, pmcid, url, license of the case report\"},\"proband\":{\"type\":\"string\",\"description\":\"id of the person the report is about\"},\"people\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"required\":[\"id\"],\"properties\":{\"id\":{\"type\":\"string\",\"description\":\"Pedigree label, e.g. \\\"III-5\\\". Unique.\"},\"role\":{\"type\":\"string\",\"description\":\"Relationship to the proband in words, e.g. \\\"Mother\\\". Optional.\"},\"sex\":{\"type\":\"string\",\"enum\":[\"f\",\"m\",\"unspecified\"]},\"age\":{\"type\":[\"integer\",\"null\"],\"description\":\"Age at the time of the report, if alive and known.\"},\"deceased\":{\"type\":\"boolean\"},\"ageAtDeath\":{\"type\":[\"integer\",\"null\"]},\"test\":{\"type\":\"string\",\"enum\":[\"carrier\",\"non-carrier\",\"obligate\",\"untested\"],\"description\":\"Published genetic test result, if any.\"}}}},\"parents\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"required\":[\"parent\",\"child\"],\"properties\":{\"parent\":{\"type\":\"string\"},\"child\":{\"type\":\"string\"},\"kind\":{\"type\":\"string\",\"enum\":[\"biological\",\"adoptive\"]}}},\"description\":\"Every drawn parent-child line. Siblings count as first-degree only when both parents are listed, so add unnamed parents if needed.\"},\"partners\":{\"type\":\"array\",\"items\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"minItems\":2,\"maxItems\":2}},\"history\":{"
+        },
+        {
+          "tool": "evaluate_family",
+          "isError": false,
+          "result": "{\"id\":\"family\",\"title\":\"Family\",\"country\":null,\"syndrome\":\"lynch\",\"gene\":null,\"asOfYear\":2026,\"people\":27,\"recordedEntries\":4,\"unrecorded\":1,\"proband\":{\"label\":\"III-5\",\"checks\":[{\"rule\":\"crc-fdr\",\"label\":\"Colorectal cancer in a parent, brother, sister or child\",\"verdict\":\"signal\",\"headline\":\"Father II-2 (65) had colorectal cancer\",\"missing\":[],\"summary\":\"II-2 (father) was diagnosed at 65. Bowel specialists (the USMSTF) suggest starting the usual screening options a little early, at 40.\"},{\"rule\":\"lynch-amsterdam-ii\",\"label\":\"Family pattern of Lynch syndrome cancers (Amsterdam II)\",\"verdict\":\"signal\",\"headline\":\"4 family members, you included, match the Lynch syndrome pattern\",\"missing\":[\"A pathology report confirming each tumor\",\"A doctor ruling out a different polyp condition (FAP)\"],\"summary\":\"4 relatives had cancers linked to Lynch syndrome. I-2 is a parent, brother, sister or child of the others, the cancers span two generations, and one was found before 50. This is the classic pattern doctors call Amsterdam II.\"}],\"patternFound\":true,\"allChecks\":[{\"rule\":\"ascvd-premature-fdr\",\"label\":\"Early heart disease or stroke in a parent, brother, sister or child\",\"verdict\":\"no_signal\",\"headline\":\"Nothing found in the recorded history\",\"missing\":[],\"summary\":\"No early heart disease or stroke is recorded for a parent, brother, sister or child.\"},{\"rule\":\"crc-fdr\",\"label\":\"Colorectal cancer in a parent, brother, sister or child\",\"verdict\":\"signal\",\"headline\":\"Father II-2 (65) had colo"
+        }
+      ],
+      "final": "Based on the Ramas evaluation (`evaluate_family` with syndrome `lynch`) for proband **III-5**:\n\n**Question 1 — Amsterdam II family-history check:**\n- **Result:** `signal`\n- **Details:** 4 relatives in the family (I-2, II-1, II-2, and proband III-5) have Lynch-associated (colorectal) cancer, spanning multiple generations (I, II, and III), with at least one diagnosed under age 50 (II-1 at 40 and III-5 at 39), and I-2 is a first-degree relative of II-1 and II-2 (who in turn is a first-degree relative of III-5). Pathology confirmation of the tumors and clinical exclusion of FAP remain noted as follow-up items.\n\n**Question 2 — Relatives eligible for an educational notice (first- and second-degree blood relatives):**\n- **First-degree:** `II-2` (father), `Spouse of II-2` (mother), `III-3` (brother), `III-4` (brother)\n- **Second-degree:** `I-1` (paternal grandfather), `I-2` (paternal grandmother), `II-1` (paternal uncle), `II-3` (paternal uncle), `II-4` (paternal aunt), `II-5` (paternal aunt), `II-6` (paternal uncle)\n\nANSWER: {\"check\": \"signal\", \"notice\": [\"II-2\", \"III-3\", \"III-4\", \"Spouse of II-2\", \"I-1\", \"I-2\", \"II-1\", \"II-3\", \"II-4\", \"II-5\", \"II-6\"]}",
+      "ms": 31797
+    },
+    {
+      "id": "klancar-2020",
+      "condition": "alone",
+      "expected": {
+        "check": "signal",
+        "notice": [
+          "II-4",
+          "II-5",
+          "III-2",
+          "I-1",
+          "I-2",
+          "I-3",
+          "I-4",
+          "II-1",
+          "II-2",
+          "II-3",
+          "II-6"
+        ]
+      },
+      "answer": {
+        "ok": true,
+        "value": {
+          "check": "signal",
+          "notice": [
+            "I-1",
+            "I-2",
+            "I-3",
+            "I-4",
+            "II-1",
+            "II-2",
+            "II-3",
+            "II-4",
+            "II-5",
+            "II-6",
+            "III-2"
+          ]
+        }
+      },
+      "grade": {
+        "check": true,
+        "notice": true,
+        "precision": 1,
+        "recall": 1
+      },
+      "turns": 1,
+      "stop": "stop",
+      "usage": {
+        "input": 860,
+        "output": 5082
+      },
+      "error": null,
+      "trace": [],
+      "final": "**Question 1:** **signal**  \nThe family history meets the Amsterdam II criteria for Lynch syndrome:\n- **≥3 relatives with an HNPCC-associated cancer:** III-1 (colorectal cancer at 39), II-5 (colorectal cancer at 41; endometrial cancer at 50), II-6 (colorectal cancer at 29), and I-4 (colorectal cancer at 57). (I-5 also had colorectal cancer at 85.)\n- **One is a first-degree relative of the other two:** II-5 is a first-degree relative of III-1 (son), II-6 (brother), and I-4 (mother).\n- **≥2 successive generations affected:** Three successive generations are affected (I-4, II-5/II-6, and III-1).\n- **≥1 diagnosed before age 50:** III-1 (39), II-5 (41), and II-6 (29) were all diagnosed before age 50.\n\n**Question 2:** First- and second-degree blood relatives of the proband (III-1), living or deceased, excluding the proband and third-degree relatives (I-5, I-4 parent A, I-4 parent B):\n- **First-degree relatives:** II-4 (father), II-5 (mother), III-2 (full sister).\n- **Second-degree relatives:** I-1 (paternal grandfather), I-2 (paternal grandmother), I-3 (maternal grandfather), I-4 (maternal grandmother), II-1, II-2, II-3 (paternal uncles), and II-6 (maternal uncle).\n\nANSWER: {\"check\": \"signal\", \"notice\": [\"I-1\", \"I-2\", \"I-3\", \"I-4\", \"II-1\", \"II-2\", \"II-3\", \"II-4\", \"II-5\", \"II-6\", \"III-2\"]}",
+      "ms": 33078
+    },
+    {
+      "id": "klancar-2020",
+      "condition": "mcp",
+      "expected": {
+        "check": "signal",
+        "notice": [
+          "II-4",
+          "II-5",
+          "III-2",
+          "I-1",
+          "I-2",
+          "I-3",
+          "I-4",
+          "II-1",
+          "II-2",
+          "II-3",
+          "II-6"
+        ]
+      },
+      "answer": {
+        "ok": true,
+        "value": {
+          "check": "signal",
+          "notice": [
+            "II-4",
+            "II-5",
+            "III-2",
+            "I-1",
+            "I-2",
+            "I-3",
+            "I-4",
+            "II-1",
+            "II-2",
+            "II-3",
+            "II-6"
+          ]
+        }
+      },
+      "grade": {
+        "check": true,
+        "notice": true,
+        "precision": 1,
+        "recall": 1
+      },
+      "turns": 3,
+      "stop": "stop",
+      "usage": {
+        "input": 15469,
+        "output": 2591
+      },
+      "error": null,
+      "trace": [
+        {
+          "tool": "pedigree_format",
+          "isError": false,
+          "result": "{\"format\":\"ramas-pedigree/1\",\"schema\":{\"type\":\"object\",\"required\":[\"proband\",\"people\"],\"properties\":{\"format\":{\"const\":\"ramas-pedigree/1\"},\"id\":{\"type\":\"string\"},\"title\":{\"type\":\"string\"},\"asOfYear\":{\"type\":\"integer\"},\"source\":{\"type\":\"object\",\"description\":\"citation, doi, pmcid, url, license of the case report\"},\"proband\":{\"type\":\"string\",\"description\":\"id of the person the report is about\"},\"people\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"required\":[\"id\"],\"properties\":{\"id\":{\"type\":\"string\",\"description\":\"Pedigree label, e.g. \\\"III-5\\\". Unique.\"},\"role\":{\"type\":\"string\",\"description\":\"Relationship to the proband in words, e.g. \\\"Mother\\\". Optional.\"},\"sex\":{\"type\":\"string\",\"enum\":[\"f\",\"m\",\"unspecified\"]},\"age\":{\"type\":[\"integer\",\"null\"],\"description\":\"Age at the time of the report, if alive and known.\"},\"deceased\":{\"type\":\"boolean\"},\"ageAtDeath\":{\"type\":[\"integer\",\"null\"]},\"test\":{\"type\":\"string\",\"enum\":[\"carrier\",\"non-carrier\",\"obligate\",\"untested\"],\"description\":\"Published genetic test result, if any.\"}}}},\"parents\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"required\":[\"parent\",\"child\"],\"properties\":{\"parent\":{\"type\":\"string\"},\"child\":{\"type\":\"string\"},\"kind\":{\"type\":\"string\",\"enum\":[\"biological\",\"adoptive\"]}}},\"description\":\"Every drawn parent-child line. Siblings count as first-degree only when both parents are listed, so add unnamed parents if needed.\"},\"partners\":{\"type\":\"array\",\"items\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"minItems\":2,\"maxItems\":2}},\"history\":{"
+        },
+        {
+          "tool": "evaluate_family",
+          "isError": false,
+          "result": "{\"id\":\"family\",\"title\":\"Family\",\"country\":null,\"syndrome\":\"lynch\",\"gene\":null,\"asOfYear\":2026,\"people\":15,\"recordedEntries\":7,\"unrecorded\":2,\"proband\":{\"label\":\"III-1\",\"checks\":[{\"rule\":\"crc-fdr\",\"label\":\"Colorectal cancer in a parent, brother, sister or child\",\"verdict\":\"signal\",\"headline\":\"Mother II-5 (41) had colorectal cancer\",\"missing\":[],\"summary\":\"II-5 (mother) at 41. Bowel specialists (the USMSTF) suggest a colonoscopy every 5 years from age 31: 10 years before the youngest diagnosis in the family, or at 40, whichever comes first.\"},{\"rule\":\"lynch-amsterdam-ii\",\"label\":\"Family pattern of Lynch syndrome cancers (Amsterdam II)\",\"verdict\":\"signal\",\"headline\":\"5 family members, you included, match the Lynch syndrome pattern\",\"missing\":[\"A pathology report confirming each tumor\",\"A doctor ruling out a different polyp condition (FAP)\"],\"summary\":\"5 relatives had cancers linked to Lynch syndrome. I-4 is a parent, brother, sister or child of the others, the cancers span two generations, and one was found before 50. This is the classic pattern doctors call Amsterdam II.\"}],\"patternFound\":true,\"allChecks\":[{\"rule\":\"ascvd-premature-fdr\",\"label\":\"Early heart disease or stroke in a parent, brother, sister or child\",\"verdict\":\"no_signal\",\"headline\":\"Nothing found in the recorded history\",\"missing\":[],\"summary\":\"No early heart disease or stroke is recorded for a parent, brother, sister or child.\"},{\"rule\":\"crc-fdr\",\"label\":\"Colorectal cancer in a parent, brother, sister or child\",\"v"
+        }
+      ],
+      "final": "Based on the Ramas evaluation of the pedigree for proband **III-1** under Lynch syndrome:\n\n1. **Amsterdam II check (`lynch-amsterdam-ii`):** **signal**\n   - Multiple relatives (including **I-4**, **II-5**, **II-6**, and **III-1** himself) have Lynch syndrome–associated cancers (colorectal, endometrial), spanning at least two successive generations, with at least one diagnosed under age 50 (e.g., **II-6** at 29, **III-1** at 39, **II-5** at 41), and **I-4** is a first-degree relative of **II-5** and **II-6** (and **I-5**). Note that clinical confirmation still requires pathology verification of the tumors and exclusion of familial adenomatous polyposis (FAP).\n\n2. **Educational notice list (first- and second-degree biological relatives of III-1):**\n   - **First-degree relatives:** **II-4** (father), **II-5** (mother), **III-2** (sister)\n   - **Second-degree relatives:** **I-1** (paternal grandfather), **I-2** (paternal grandmother), **I-3** (maternal grandfather), **I-4** (maternal grandmother), **II-1** (paternal uncle), **II-2** (paternal uncle), **II-3** (paternal uncle), **II-6** (maternal uncle)\n   - Third-degree relatives (**I-5**, **I-4 parent A**, **I-4 parent B**) and the proband (**III-1**) are excluded.\n\nANSWER: {\"check\": \"signal\", \"notice\": [\"II-4\", \"II-5\", \"III-2\", \"I-1\", \"I-2\", \"I-3\", \"I-4\", \"II-1\", \"II-2\", \"II-3\", \"II-6\"]}",
+      "ms": 30659
+    },
+    {
+      "id": "momma-2019",
+      "condition": "alone",
+      "expected": {
+        "check": "signal",
+        "notice": [
+          "I-1",
+          "I-2",
+          "II-2",
+          "II-3",
+          "II-4",
+          "II-7",
+          "II-8",
+          "III-14",
+          "III-15",
+          "III-16",
+          "Child of II-2 #1",
+          "Child of II-2 #2",
+          "Child of II-2 #3",
+          "Child of II-2 #5",
+          "Child of II-3 #1",
+          "Child of II-3 #2",
+          "Child of II-3 #3",
+          "Child of II-3 #4",
+          "Child of II-3 #5",
+          "Child of II-4 #1",
+          "Child of II-4 #2",
+          "Child of II-4 #3",
+          "Child of II-4 #4",
+          "Child of II-7 #1",
+          "Child of II-7 #2",
+          "Child of II-7 #3",
+          "Child of II-8 #1",
+          "Child of II-8 #2",
+          "Child of II-8 #3",
+          "Child of II-8 #4",
+          "Child of III-16 #1",
+          "Child of III-16 #2",
+          "III-4",
+          "IV-1",
+          "IV-2",
+          "IV-3",
+          "IV-4"
+        ]
+      },
+      "answer": {
+        "ok": true,
+        "value": {
+          "check": "signal",
+          "notice": [
+            "I-1",
+            "I-2",
+            "II-2",
+            "II-3",
+            "II-4",
+            "II-7",
+            "II-8",
+            "Child of II-2 #1",
+            "Child of II-2 #2",
+            "Child of II-2 #3",
+            "III-4",
+            "Child of II-2 #5",
+            "Child of II-3 #1",
+            "Child of II-3 #2",
+            "Child of II-3 #3",
+            "Child of II-3 #4",
+            "Child of II-3 #5",
+            "Child of II-4 #1",
+            "Child of II-4 #2",
+            "Child of II-4 #3",
+            "Child of II-4 #4",
+            "Child of II-7 #1",
+            "Child of II-7 #2",
+            "Child of II-7 #3",
+            "Child of II-8 #1",
+            "Child of II-8 #2",
+            "Child of II-8 #3",
+            "Child of II-8 #4",
+            "III-14",
+            "III-15",
+            "III-16",
+            "IV-1",
+            "IV-2",
+            "IV-3",
+            "IV-4",
+            "Child of III-16 #1",
+            "Child of III-16 #2"
+          ]
+        }
+      },
+      "grade": {
+        "check": true,
+        "notice": true,
+        "precision": 1,
+        "recall": 1
+      },
+      "turns": 1,
+      "stop": "stop",
+      "usage": {
+        "input": 1585,
+        "output": 7338
+      },
+      "error": null,
+      "trace": [],
+      "final": "tern strongly meets the screening criteria.)*\n\n**Question 2 (First- and second-degree blood relatives of proband II-6):**\n- **First-degree relatives (10):**\n  - Parents: I-1, I-2\n  - Full siblings (both parents I-1 and I-2 recorded): II-2, II-3, II-4, II-7, II-8\n  - Children: III-14, III-15, III-16\n- **Second-degree relatives (27):**\n  - Nieces and nephews: Child of II-2 #1, Child of II-2 #2, Child of II-2 #3, III-4, Child of II-2 #5, Child of II-3 #1, Child of II-3 #2, Child of II-3 #3, Child of II-3 #4, Child of II-3 #5, Child of II-4 #1, Child of II-4 #2, Child of II-4 #3, Child of II-4 #4, Child of II-7 #1, Child of II-7 #2, Child of II-7 #3, Child of II-8 #1, Child of II-8 #2, Child of II-8 #3, Child of II-8 #4\n  - Grandchildren: IV-1, IV-2, IV-3, IV-4, Child of III-16 #1, Child of III-16 #2\n- **Excluded:** Proband (II-6) and partners/in-laws (II-1, II-5, Partner of II-6).\n\nANSWER: {\"check\": \"signal\", \"notice\": [\"I-1\", \"I-2\", \"II-2\", \"II-3\", \"II-4\", \"II-7\", \"II-8\", \"Child of II-2 #1\", \"Child of II-2 #2\", \"Child of II-2 #3\", \"III-4\", \"Child of II-2 #5\", \"Child of II-3 #1\", \"Child of II-3 #2\", \"Child of II-3 #3\", \"Child of II-3 #4\", \"Child of II-3 #5\", \"Child of II-4 #1\", \"Child of II-4 #2\", \"Child of II-4 #3\", \"Child of II-4 #4\", \"Child of II-7 #1\", \"Child of II-7 #2\", \"Child of II-7 #3\", \"Child of II-8 #1\", \"Child of II-8 #2\", \"Child of II-8 #3\", \"Child of II-8 #4\", \"III-14\", \"III-15\", \"III-16\", \"IV-1\", \"IV-2\", \"IV-3\", \"IV-4\", \"Child of III-16 #1\", \"Child of III-16 #2\"]}",
+      "ms": 47152
+    },
+    {
+      "id": "momma-2019",
+      "condition": "mcp",
+      "expected": {
+        "check": "signal",
+        "notice": [
+          "I-1",
+          "I-2",
+          "II-2",
+          "II-3",
+          "II-4",
+          "II-7",
+          "II-8",
+          "III-14",
+          "III-15",
+          "III-16",
+          "Child of II-2 #1",
+          "Child of II-2 #2",
+          "Child of II-2 #3",
+          "Child of II-2 #5",
+          "Child of II-3 #1",
+          "Child of II-3 #2",
+          "Child of II-3 #3",
+          "Child of II-3 #4",
+          "Child of II-3 #5",
+          "Child of II-4 #1",
+          "Child of II-4 #2",
+          "Child of II-4 #3",
+          "Child of II-4 #4",
+          "Child of II-7 #1",
+          "Child of II-7 #2",
+          "Child of II-7 #3",
+          "Child of II-8 #1",
+          "Child of II-8 #2",
+          "Child of II-8 #3",
+          "Child of II-8 #4",
+          "Child of III-16 #1",
+          "Child of III-16 #2",
+          "III-4",
+          "IV-1",
+          "IV-2",
+          "IV-3",
+          "IV-4"
+        ]
+      },
+      "answer": {
+        "ok": true,
+        "value": {
+          "check": "signal",
+          "notice": [
+            "I-1",
+            "I-2",
+            "II-2",
+            "II-3",
+            "II-4",
+            "II-7",
+            "II-8",
+            "III-14",
+            "III-15",
+            "III-16",
+            "Child of II-2 #1",
+            "Child of II-2 #2",
+            "Child of II-2 #3",
+            "Child of II-2 #5",
+            "Child of II-3 #1",
+            "Child of II-3 #2",
+            "Child of II-3 #3",
+            "Child of II-3 #4",
+            "Child of II-3 #5",
+            "Child of II-4 #1",
+            "Child of II-4 #2",
+            "Child of II-4 #3",
+            "Child of II-4 #4",
+            "Child of II-7 #1",
+            "Child of II-7 #2",
+            "Child of II-7 #3",
+            "Child of II-8 #1",
+            "Child of II-8 #2",
+            "Child of II-8 #3",
+            "Child of II-8 #4",
+            "Child of III-16 #1",
+            "Child of III-16 #2",
+            "III-4",
+            "IV-1",
+            "IV-2",
+            "IV-3",
+            "IV-4"
+          ]
+        }
+      },
+      "grade": {
+        "check": true,
+        "notice": true,
+        "precision": 1,
+        "recall": 1
+      },
+      "turns": 3,
+      "stop": "stop",
+      "usage": {
+        "input": 20144,
+        "output": 5912
+      },
+      "error": null,
+      "trace": [
+        {
+          "tool": "pedigree_format",
+          "isError": false,
+          "result": "{\"format\":\"ramas-pedigree/1\",\"schema\":{\"type\":\"object\",\"required\":[\"proband\",\"people\"],\"properties\":{\"format\":{\"const\":\"ramas-pedigree/1\"},\"id\":{\"type\":\"string\"},\"title\":{\"type\":\"string\"},\"asOfYear\":{\"type\":\"integer\"},\"source\":{\"type\":\"object\",\"description\":\"citation, doi, pmcid, url, license of the case report\"},\"proband\":{\"type\":\"string\",\"description\":\"id of the person the report is about\"},\"people\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"required\":[\"id\"],\"properties\":{\"id\":{\"type\":\"string\",\"description\":\"Pedigree label, e.g. \\\"III-5\\\". Unique.\"},\"role\":{\"type\":\"string\",\"description\":\"Relationship to the proband in words, e.g. \\\"Mother\\\". Optional.\"},\"sex\":{\"type\":\"string\",\"enum\":[\"f\",\"m\",\"unspecified\"]},\"age\":{\"type\":[\"integer\",\"null\"],\"description\":\"Age at the time of the report, if alive and known.\"},\"deceased\":{\"type\":\"boolean\"},\"ageAtDeath\":{\"type\":[\"integer\",\"null\"]},\"test\":{\"type\":\"string\",\"enum\":[\"carrier\",\"non-carrier\",\"obligate\",\"untested\"],\"description\":\"Published genetic test result, if any.\"}}}},\"parents\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"required\":[\"parent\",\"child\"],\"properties\":{\"parent\":{\"type\":\"string\"},\"child\":{\"type\":\"string\"},\"kind\":{\"type\":\"string\",\"enum\":[\"biological\",\"adoptive\"]}}},\"description\":\"Every drawn parent-child line. Siblings count as first-degree only when both parents are listed, so add unnamed parents if needed.\"},\"partners\":{\"type\":\"array\",\"items\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"minItems\":2,\"maxItems\":2}},\"history\":{"
+        },
+        {
+          "tool": "evaluate_family",
+          "isError": false,
+          "result": "{\"id\":\"family\",\"title\":\"Family\",\"country\":null,\"syndrome\":\"lynch\",\"gene\":null,\"asOfYear\":2026,\"people\":41,\"recordedEntries\":10,\"unrecorded\":0,\"proband\":{\"label\":\"II-6\",\"checks\":[{\"rule\":\"crc-fdr\",\"label\":\"Colorectal cancer in a parent, brother, sister or child\",\"verdict\":\"signal\",\"headline\":\"Father I-1 (60), sister II-2 (33), sister II-3 (47), brother II-7 (35), sister II-8 (34) and son III-14 (46) had colorectal cancer\",\"missing\":[],\"summary\":\"I-1 (father) at 60, II-2 (sister) at 33, II-3 (sister) at 47, II-7 (brother) at 35, II-8 (sister) at 34, III-14 (son) at 46. Bowel specialists (the USMSTF) suggest a colonoscopy every 5 years from age 23: 10 years before the youngest diagnosis in the family, or at 40, whichever comes first.\"},{\"rule\":\"lynch-amsterdam-ii\",\"label\":\"Family pattern of Lynch syndrome cancers (Amsterdam II)\",\"verdict\":\"signal\",\"headline\":\"8 family members, you included, match the Lynch syndrome pattern\",\"missing\":[\"A pathology report confirming each tumor\",\"A doctor ruling out a different polyp condition (FAP)\"],\"summary\":\"8 relatives had cancers linked to Lynch syndrome. I-1 is a parent, brother, sister or child of the others, the cancers span two generations, and one was found before 50. This is the classic pattern doctors call Amsterdam II.\"}],\"patternFound\":true,\"allChecks\":[{\"rule\":\"ascvd-premature-fdr\",\"label\":\"Early heart disease or stroke in a parent, brother, sister or child\",\"verdict\":\"no_signal\",\"headline\":\"Nothing found in the recorded history\",\""
+        }
+      ],
+      "final": "n steps.\n\n**Question 2: Relatives Eligible for an Educational Notice**\n- **First-degree relatives (10):**\n  - Parents: `I-1`, `I-2`\n  - Full siblings: `II-2`, `II-3`, `II-4`, `II-7`, `II-8`\n  - Children: `III-14`, `III-15`, `III-16`\n- **Second-degree relatives (27):**\n  - Nieces and nephews: `Child of II-2 #1`, `Child of II-2 #2`, `Child of II-2 #3`, `III-4`, `Child of II-2 #5`, `Child of II-3 #1`, `Child of II-3 #2`, `Child of II-3 #3`, `Child of II-3 #4`, `Child of II-3 #5`, `Child of II-4 #1`, `Child of II-4 #2`, `Child of II-4 #3`, `Child of II-4 #4`, `Child of II-7 #1`, `Child of II-7 #2`, `Child of II-7 #3`, `Child of II-8 #1`, `Child of II-8 #2`, `Child of II-8 #3`, `Child of II-8 #4`\n  - Grandchildren: `IV-1`, `IV-2`, `IV-3`, `IV-4`, `Child of III-16 #1`, `Child of III-16 #2`\n\nExcluded: the proband (`II-6`), her partner (`Partner of II-6`), and in-laws (`II-1`, `II-5`).\n\nANSWER: {\"check\": \"signal\", \"notice\": [\"I-1\", \"I-2\", \"II-2\", \"II-3\", \"II-4\", \"II-7\", \"II-8\", \"III-14\", \"III-15\", \"III-16\", \"Child of II-2 #1\", \"Child of II-2 #2\", \"Child of II-2 #3\", \"Child of II-2 #5\", \"Child of II-3 #1\", \"Child of II-3 #2\", \"Child of II-3 #3\", \"Child of II-3 #4\", \"Child of II-3 #5\", \"Child of II-4 #1\", \"Child of II-4 #2\", \"Child of II-4 #3\", \"Child of II-4 #4\", \"Child of II-7 #1\", \"Child of II-7 #2\", \"Child of II-7 #3\", \"Child of II-8 #1\", \"Child of II-8 #2\", \"Child of II-8 #3\", \"Child of II-8 #4\", \"Child of III-16 #1\", \"Child of III-16 #2\", \"III-4\", \"IV-1\", \"IV-2\", \"IV-3\", \"IV-4\"]}",
+      "ms": 43858
+    },
+    {
+      "id": "jia-2018",
+      "condition": "alone",
+      "expected": {
+        "check": "no_signal",
+        "notice": [
+          "II-2",
+          "II-3",
+          "III-5",
+          "III-6",
+          "IV-8",
+          "I-1",
+          "I-2",
+          "II-1",
+          "IV-6",
+          "IV-7"
+        ]
+      },
+      "answer": {
+        "ok": true,
+        "value": {
+          "check": "no_signal",
+          "notice": [
+            "I-1",
+            "I-2",
+            "II-1",
+            "II-2",
+            "II-3",
+            "III-5",
+            "III-6",
+            "IV-6",
+            "IV-7",
+            "IV-8"
+          ]
+        }
+      },
+      "grade": {
+        "check": true,
+        "notice": true,
+        "precision": 1,
+        "recall": 1
+      },
+      "turns": 1,
+      "stop": "stop",
+      "usage": {
+        "input": 879,
+        "output": 2813
+      },
+      "error": null,
+      "trace": [],
+      "final": "**Question 1:**\nIn the recorded family history, four relatives have Lynch-associated cancers (colorectal or endometrial): II-2 (colorectal at 54), III-5 (endometrial at 54; colorectal at 61), III-6 (colorectal at 57), and III-7 (colorectal at 52). Although there are at least three affected relatives across two successive generations with one being a first-degree relative of the others, none of the Lynch-associated cancers were diagnosed before age 50 (the youngest recorded diagnosis is 52, and II-1's cancer at 80 is lung cancer). Therefore, the Amsterdam II criteria are not met (**no_signal**).\n\n**Question 2:**\nFor proband III-7 (parents II-2 and II-3), the first- and second-degree blood relatives (living or deceased) are:\n- **First-degree:** II-2 (mother), II-3 (father), III-5 (full sister), III-6 (full brother), IV-8 (son).\n- **Second-degree:** I-1 (maternal grandmother), I-2 (maternal grandfather), II-1 (maternal uncle, sharing both I-1 and I-2 with II-2), IV-6 (nephew via III-5), IV-7 (nephew via III-6).\n\nAll others (III-1 to III-4 and IV-1 to IV-5) are cousins or first cousins once removed and are excluded.\n\nANSWER: {\"check\": \"no_signal\", \"notice\": [\"I-1\", \"I-2\", \"II-1\", \"II-2\", \"II-3\", \"III-5\", \"III-6\", \"IV-6\", \"IV-7\", \"IV-8\"]}",
+      "ms": 19469
+    },
+    {
+      "id": "jia-2018",
+      "condition": "mcp",
+      "expected": {
+        "check": "no_signal",
+        "notice": [
+          "II-2",
+          "II-3",
+          "III-5",
+          "III-6",
+          "IV-8",
+          "I-1",
+          "I-2",
+          "II-1",
+          "IV-6",
+          "IV-7"
+        ]
+      },
+      "answer": {
+        "ok": true,
+        "value": {
+          "check": "no_signal",
+          "notice": [
+            "II-2",
+            "II-3",
+            "III-5",
+            "III-6",
+            "IV-8",
+            "I-1",
+            "I-2",
+            "II-1",
+            "IV-6",
+            "IV-7"
+          ]
+        }
+      },
+      "grade": {
+        "check": true,
+        "notice": true,
+        "precision": 1,
+        "recall": 1
+      },
+      "turns": 3,
+      "stop": "stop",
+      "usage": {
+        "input": 15407,
+        "output": 2590
+      },
+      "error": null,
+      "trace": [
+        {
+          "tool": "pedigree_format",
+          "isError": false,
+          "result": "{\"format\":\"ramas-pedigree/1\",\"schema\":{\"type\":\"object\",\"required\":[\"proband\",\"people\"],\"properties\":{\"format\":{\"const\":\"ramas-pedigree/1\"},\"id\":{\"type\":\"string\"},\"title\":{\"type\":\"string\"},\"asOfYear\":{\"type\":\"integer\"},\"source\":{\"type\":\"object\",\"description\":\"citation, doi, pmcid, url, license of the case report\"},\"proband\":{\"type\":\"string\",\"description\":\"id of the person the report is about\"},\"people\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"required\":[\"id\"],\"properties\":{\"id\":{\"type\":\"string\",\"description\":\"Pedigree label, e.g. \\\"III-5\\\". Unique.\"},\"role\":{\"type\":\"string\",\"description\":\"Relationship to the proband in words, e.g. \\\"Mother\\\". Optional.\"},\"sex\":{\"type\":\"string\",\"enum\":[\"f\",\"m\",\"unspecified\"]},\"age\":{\"type\":[\"integer\",\"null\"],\"description\":\"Age at the time of the report, if alive and known.\"},\"deceased\":{\"type\":\"boolean\"},\"ageAtDeath\":{\"type\":[\"integer\",\"null\"]},\"test\":{\"type\":\"string\",\"enum\":[\"carrier\",\"non-carrier\",\"obligate\",\"untested\"],\"description\":\"Published genetic test result, if any.\"}}}},\"parents\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"required\":[\"parent\",\"child\"],\"properties\":{\"parent\":{\"type\":\"string\"},\"child\":{\"type\":\"string\"},\"kind\":{\"type\":\"string\",\"enum\":[\"biological\",\"adoptive\"]}}},\"description\":\"Every drawn parent-child line. Siblings count as first-degree only when both parents are listed, so add unnamed parents if needed.\"},\"partners\":{\"type\":\"array\",\"items\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"minItems\":2,\"maxItems\":2}},\"history\":{"
+        },
+        {
+          "tool": "evaluate_family",
+          "isError": false,
+          "result": "{\"id\":\"family\",\"title\":\"Family\",\"country\":null,\"syndrome\":\"lynch\",\"gene\":null,\"asOfYear\":2018,\"people\":20,\"recordedEntries\":5,\"unrecorded\":1,\"proband\":{\"label\":\"III-7\",\"checks\":[{\"rule\":\"crc-fdr\",\"label\":\"Colorectal cancer in a parent, brother, sister or child\",\"verdict\":\"signal\",\"headline\":\"Mother II-2 (54), sister III-5 (61) and brother III-6 (57) had colorectal cancer\",\"missing\":[],\"summary\":\"II-2 (mother) at 54, III-5 (sister) at 61, III-6 (brother) at 57. Bowel specialists (the USMSTF) suggest a colonoscopy every 5 years from age 40: 10 years before the youngest diagnosis in the family, or at 40, whichever comes first.\"},{\"rule\":\"lynch-amsterdam-ii\",\"label\":\"Family pattern of Lynch syndrome cancers (Amsterdam II)\",\"verdict\":\"no_signal\",\"headline\":\"Nothing found in the recorded history\",\"missing\":[],\"summary\":\"4 of the 3 relatives the Lynch syndrome pattern needs have a recorded cancer linked to it, or their family links do not form the pattern.\"}],\"patternFound\":true,\"allChecks\":[{\"rule\":\"ascvd-premature-fdr\",\"label\":\"Early heart disease or stroke in a parent, brother, sister or child\",\"verdict\":\"no_signal\",\"headline\":\"Nothing found in the recorded history\",\"missing\":[],\"summary\":\"No early heart disease or stroke is recorded for a parent, brother, sister or child.\"},{\"rule\":\"crc-fdr\",\"label\":\"Colorectal cancer in a parent, brother, sister or child\",\"verdict\":\"signal\",\"headline\":\"Mother II-2 (54), sister III-5 (61) and brother III-6 (57) had colorectal cancer\",\"missing\":["
+        }
+      ],
+      "final": "Based on the Ramas evaluation for proband **III-7** under **lynch**:\n\n1. **Amsterdam II criteria (`lynch-amsterdam-ii`)**: **`no_signal`**. Although four relatives (II-2, III-5, III-6, and proband III-7) have Lynch syndrome–associated cancers across two successive generations (II-2 with colorectal cancer at 54; III-5 with endometrial cancer at 54 and colorectal cancer at 61; III-6 with colorectal cancer at 57; III-7 with colorectal cancer at 52), none was diagnosed before age 50.\n\n2. **Relatives for an educational notice (1st- and 2nd-degree biological relatives of III-7)**:\n   - **First-degree**: `II-2` (mother), `II-3` (father), `III-5` (sister), `III-6` (brother), `IV-8` (son)\n   - **Second-degree**: `I-1` (grandmother), `I-2` (grandfather), `II-1` (uncle), `IV-6` (nephew), `IV-7` (nephew)\n\nANSWER: {\"check\": \"no_signal\", \"notice\": [\"II-2\", \"II-3\", \"III-5\", \"III-6\", \"IV-8\", \"I-1\", \"I-2\", \"II-1\", \"IV-6\", \"IV-7\"]}",
+      "ms": 23048
+    },
+    {
+      "id": "li-2019",
+      "condition": "alone",
+      "expected": {
+        "check": "signal",
+        "notice": [
+          "II-4",
+          "II-5",
+          "III-11",
+          "III-12",
+          "III-5",
+          "III-9",
+          "IV-3",
+          "I-1",
+          "I-2",
+          "II-2",
+          "II-3",
+          "II-6",
+          "IV-2",
+          "IV-4",
+          "IV-5",
+          "IV-6"
+        ]
+      },
+      "answer": {
+        "ok": true,
+        "value": {
+          "check": "signal",
+          "notice": [
+            "I-1",
+            "I-2",
+            "II-2",
+            "II-3",
+            "II-4",
+            "II-5",
+            "II-6",
+            "III-5",
+            "III-9",
+            "III-11",
+            "III-12",
+            "IV-2",
+            "IV-3",
+            "IV-4",
+            "IV-5",
+            "IV-6"
+          ]
+        }
+      },
+      "grade": {
+        "check": true,
+        "notice": true,
+        "precision": 1,
+        "recall": 1
+      },
+      "turns": 1,
+      "stop": "stop",
+      "usage": {
+        "input": 1199,
+        "output": 2684
+      },
+      "error": null,
+      "trace": [],
+      "final": "**Question 1:** **signal**  \nUnder the FHS-7 family history screening questionnaire (Ashton-Prolla 2009), a single positive answer prompts referral. The proband (III-7) meets multiple FHS-7 items, including having a first-degree relative with breast or ovarian cancer (her mother, II-5, had breast cancer at age 57) as well as two or more relatives with breast and/or ovarian cancer (I-2, II-2, II-5, IV-1) and two or more relatives with breast and/or bowel cancer (including III-3 with colorectal cancer at 49).\n\n**Question 2:**  \nFirst-degree blood relatives:\n- Parents: II-4, II-5\n- Child: IV-3\n- Full siblings (both parents II-4 and II-5 recorded): III-5, III-9, III-11, III-12\n\nSecond-degree blood relatives:\n- Grandparents: I-1, I-2\n- Aunts and uncles (siblings of II-5 with both parents I-1 and I-2 recorded): II-2, II-3, II-6\n- Nieces and nephews (children of full siblings): IV-2, IV-4, IV-5, IV-6\n\nANSWER: {\"check\": \"signal\", \"notice\": [\"I-1\", \"I-2\", \"II-2\", \"II-3\", \"II-4\", \"II-5\", \"II-6\", \"III-5\", \"III-9\", \"III-11\", \"III-12\", \"IV-2\", \"IV-3\", \"IV-4\", \"IV-5\", \"IV-6\"]}",
+      "ms": 18364
+    },
+    {
+      "id": "li-2019",
+      "condition": "mcp",
+      "expected": {
+        "check": "signal",
+        "notice": [
+          "II-4",
+          "II-5",
+          "III-11",
+          "III-12",
+          "III-5",
+          "III-9",
+          "IV-3",
+          "I-1",
+          "I-2",
+          "II-2",
+          "II-3",
+          "II-6",
+          "IV-2",
+          "IV-4",
+          "IV-5",
+          "IV-6"
+        ]
+      },
+      "answer": {
+        "ok": true,
+        "value": {
+          "check": "signal",
+          "notice": [
+            "I-1",
+            "I-2",
+            "II-2",
+            "II-3",
+            "II-4",
+            "II-5",
+            "II-6",
+            "III-5",
+            "III-9",
+            "III-11",
+            "III-12",
+            "IV-2",
+            "IV-3",
+            "IV-4",
+            "IV-5",
+            "IV-6"
+          ]
+        }
+      },
+      "grade": {
+        "check": true,
+        "notice": true,
+        "precision": 1,
+        "recall": 1
+      },
+      "turns": 3,
+      "stop": "stop",
+      "usage": {
+        "input": 16989,
+        "output": 4275
+      },
+      "error": null,
+      "trace": [
+        {
+          "tool": "pedigree_format",
+          "isError": false,
+          "result": "{\"format\":\"ramas-pedigree/1\",\"schema\":{\"type\":\"object\",\"required\":[\"proband\",\"people\"],\"properties\":{\"format\":{\"const\":\"ramas-pedigree/1\"},\"id\":{\"type\":\"string\"},\"title\":{\"type\":\"string\"},\"asOfYear\":{\"type\":\"integer\"},\"source\":{\"type\":\"object\",\"description\":\"citation, doi, pmcid, url, license of the case report\"},\"proband\":{\"type\":\"string\",\"description\":\"id of the person the report is about\"},\"people\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"required\":[\"id\"],\"properties\":{\"id\":{\"type\":\"string\",\"description\":\"Pedigree label, e.g. \\\"III-5\\\". Unique.\"},\"role\":{\"type\":\"string\",\"description\":\"Relationship to the proband in words, e.g. \\\"Mother\\\". Optional.\"},\"sex\":{\"type\":\"string\",\"enum\":[\"f\",\"m\",\"unspecified\"]},\"age\":{\"type\":[\"integer\",\"null\"],\"description\":\"Age at the time of the report, if alive and known.\"},\"deceased\":{\"type\":\"boolean\"},\"ageAtDeath\":{\"type\":[\"integer\",\"null\"]},\"test\":{\"type\":\"string\",\"enum\":[\"carrier\",\"non-carrier\",\"obligate\",\"untested\"],\"description\":\"Published genetic test result, if any.\"}}}},\"parents\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"required\":[\"parent\",\"child\"],\"properties\":{\"parent\":{\"type\":\"string\"},\"child\":{\"type\":\"string\"},\"kind\":{\"type\":\"string\",\"enum\":[\"biological\",\"adoptive\"]}}},\"description\":\"Every drawn parent-child line. Siblings count as first-degree only when both parents are listed, so add unnamed parents if needed.\"},\"partners\":{\"type\":\"array\",\"items\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"minItems\":2,\"maxItems\":2}},\"history\":{"
+        },
+        {
+          "tool": "evaluate_family",
+          "isError": false,
+          "result": "{\"id\":\"family\",\"title\":\"Family\",\"country\":null,\"syndrome\":\"hboc\",\"gene\":null,\"asOfYear\":2018,\"people\":27,\"recordedEntries\":7,\"unrecorded\":1,\"proband\":{\"label\":\"III-7\",\"checks\":[{\"rule\":\"hboc-fhs7\",\"label\":\"Family history check for hereditary breast and ovarian cancer\",\"verdict\":\"signal\",\"headline\":\"Mother II-5 (57), relative IV-1 (32), grandmother I-2 (59), aunt II-2 (57) and relative III-3 (49) had related cancers\",\"missing\":[],\"summary\":\"4 of the 7 questions of a short family history check (FHS-7) are answered yes: a parent, sibling or child had breast or ovarian cancer; a woman in the family had breast cancer before 50; two or more relatives had breast and/or ovarian cancer; two or more relatives had breast and/or bowel cancer.\"}],\"patternFound\":true,\"allChecks\":[{\"rule\":\"ascvd-premature-fdr\",\"label\":\"Early heart disease or stroke in a parent, brother, sister or child\",\"verdict\":\"no_signal\",\"headline\":\"Nothing found in the recorded history\",\"missing\":[],\"summary\":\"No early heart disease or stroke is recorded for a parent, brother, sister or child.\"},{\"rule\":\"crc-fdr\",\"label\":\"Colorectal cancer in a parent, brother, sister or child\",\"verdict\":\"no_signal\",\"headline\":\"Nothing found in the recorded history\",\"missing\":[],\"summary\":\"Colorectal cancer is recorded for III-3 (blood relative). This check only counts parents, brothers, sisters and children.\"},{\"rule\":\"hboc-fhs7\",\"label\":\"Family history check for hereditary breast and ovarian cancer\",\"verdict\":\"signal\",\"headline\":\"Mot"
+        }
+      ],
+      "final": "n in the family (**IV-1**, breast cancer at 32) had breast cancer before age 50.\n3. Two or more relatives had breast and/or ovarian cancer (mother **II-5** at 57, grandmother **I-2** at 59, maternal aunt **II-2** ovarian cancer at 57, and **IV-1** at 32).\n4. Two or more relatives had breast and/or bowel cancer (including **I-2**, **II-5**, **IV-1**, and colorectal cancer in **III-3** at 49).\n\n---\n\n### Question 2: Relatives Eligible for an Educational Notice\n\nOnce hereditary breast and ovarian cancer syndrome is confirmed in proband **III-7**, the first- and second-degree biological relatives (living or deceased) listed by Ramas are:\n\n- **First-degree relatives:**\n  - Parents: **II-4** (father), **II-5** (mother)\n  - Full siblings (both parents II-4 and II-5 recorded): **III-5** (brother), **III-9** (sister), **III-11** (sister), **III-12** (sister)\n  - Child: **IV-3** (son)\n\n- **Second-degree relatives:**\n  - Maternal grandparents: **I-1** (grandfather), **I-2** (grandmother)\n  - Maternal aunts and uncle: **II-2** (aunt), **II-3** (aunt), **II-6** (uncle)\n  - Nieces and nephew: **IV-2** (niece), **IV-4** (niece), **IV-5** (nephew), **IV-6** (niece)\n\n*(Excluded: proband III-7; partners/in-laws II-1, III-2, III-4, III-6, III-8, III-10, III-13; first cousins III-1, III-3; and first cousin once removed IV-1.)*\n\nANSWER: {\"check\": \"signal\", \"notice\": [\"I-1\", \"I-2\", \"II-2\", \"II-3\", \"II-4\", \"II-5\", \"II-6\", \"III-5\", \"III-9\", \"III-11\", \"III-12\", \"IV-2\", \"IV-3\", \"IV-4\", \"IV-5\", \"IV-6\"]}",
+      "ms": 33284
+    },
+    {
+      "id": "palmirotta-2018",
+      "condition": "alone",
+      "expected": {
+        "check": "signal",
+        "notice": [
+          "II-8",
+          "II-9",
+          "III-3",
+          "IV-1",
+          "IV-2",
+          "IV-3",
+          "I-1",
+          "I-2",
+          "I-3",
+          "I-4",
+          "II-10",
+          "II-11",
+          "II-12",
+          "II-13",
+          "II-7"
+        ]
+      },
+      "answer": {
+        "ok": true,
+        "value": {
+          "check": "signal",
+          "notice": [
+            "I-1",
+            "I-2",
+            "I-3",
+            "I-4",
+            "II-7",
+            "II-8",
+            "II-9",
+            "II-10",
+            "II-11",
+            "II-12",
+            "II-13",
+            "III-3",
+            "IV-1",
+            "IV-2",
+            "IV-3"
+          ]
+        }
+      },
+      "grade": {
+        "check": true,
+        "notice": true,
+        "precision": 1,
+        "recall": 1
+      },
+      "turns": 1,
+      "stop": "stop",
+      "usage": {
+        "input": 1176,
+        "output": 2908
+      },
+      "error": null,
+      "trace": [],
+      "final": "signal`**\n\nUnder the FHS-7 family history screening questionnaire (Ashton-Prolla 2009), a single positive answer meets the threshold for referral. For the proband (III-2), multiple criteria are met based on recorded history:\n- At least one first-degree relative with breast or ovarian cancer: full sister III-3 had breast cancer at age 56.\n- Two or more relatives with breast and/or ovarian cancer: III-3 (breast cancer at 56), maternal aunt II-10 (ovarian cancer at 59), paternal aunt II-7 (breast cancer at 70), and maternal grandmother I-3 (breast cancer at 70).\n- Breast cancer before age 50 in a woman in the family (proband III-2 at age 40).\n\nBecause FHS-7 is already satisfied, the check is `\"signal\"`.\n\n---\n\n**Question 2: Eligible first- and second-degree blood relatives**\n\n- **First-degree relatives:**\n  - Parents: `II-8`, `II-9`\n  - Full sibling (both parents `II-8` and `II-9` recorded): `III-3`\n  - Children: `IV-1`, `IV-2`, `IV-3`\n- **Second-degree relatives:**\n  - Grandparents: `I-1`, `I-2`, `I-3`, `I-4`\n  - Aunts and uncles (full siblings of `II-8` with both parents `I-1`/`I-2` recorded, and full siblings of `II-9` with both parents `I-3`/`I-4` recorded): `II-7`, `II-10`, `II-11`, `II-12`, `II-13`\n\nExcluded: proband (`III-2`), partner (`III-1`), and first cousins (`III-4` through `III-15`, third-degree relatives).\n\nANSWER: {\"check\": \"signal\", \"notice\": [\"I-1\", \"I-2\", \"I-3\", \"I-4\", \"II-7\", \"II-8\", \"II-9\", \"II-10\", \"II-11\", \"II-12\", \"II-13\", \"III-3\", \"IV-1\", \"IV-2\", \"IV-3\"]}",
+      "ms": 20338
+    },
+    {
+      "id": "palmirotta-2018",
+      "condition": "mcp",
+      "expected": {
+        "check": "signal",
+        "notice": [
+          "II-8",
+          "II-9",
+          "III-3",
+          "IV-1",
+          "IV-2",
+          "IV-3",
+          "I-1",
+          "I-2",
+          "I-3",
+          "I-4",
+          "II-10",
+          "II-11",
+          "II-12",
+          "II-13",
+          "II-7"
+        ]
+      },
+      "answer": {
+        "ok": true,
+        "value": {
+          "check": "signal",
+          "notice": [
+            "I-1",
+            "I-2",
+            "I-3",
+            "I-4",
+            "II-7",
+            "II-8",
+            "II-9",
+            "II-10",
+            "II-11",
+            "II-12",
+            "II-13",
+            "III-3",
+            "IV-1",
+            "IV-2",
+            "IV-3"
+          ]
+        }
+      },
+      "grade": {
+        "check": true,
+        "notice": true,
+        "precision": 1,
+        "recall": 1
+      },
+      "turns": 3,
+      "stop": "stop",
+      "usage": {
+        "input": 17039,
+        "output": 3563
+      },
+      "error": null,
+      "trace": [
+        {
+          "tool": "pedigree_format",
+          "isError": false,
+          "result": "{\"format\":\"ramas-pedigree/1\",\"schema\":{\"type\":\"object\",\"required\":[\"proband\",\"people\"],\"properties\":{\"format\":{\"const\":\"ramas-pedigree/1\"},\"id\":{\"type\":\"string\"},\"title\":{\"type\":\"string\"},\"asOfYear\":{\"type\":\"integer\"},\"source\":{\"type\":\"object\",\"description\":\"citation, doi, pmcid, url, license of the case report\"},\"proband\":{\"type\":\"string\",\"description\":\"id of the person the report is about\"},\"people\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"required\":[\"id\"],\"properties\":{\"id\":{\"type\":\"string\",\"description\":\"Pedigree label, e.g. \\\"III-5\\\". Unique.\"},\"role\":{\"type\":\"string\",\"description\":\"Relationship to the proband in words, e.g. \\\"Mother\\\". Optional.\"},\"sex\":{\"type\":\"string\",\"enum\":[\"f\",\"m\",\"unspecified\"]},\"age\":{\"type\":[\"integer\",\"null\"],\"description\":\"Age at the time of the report, if alive and known.\"},\"deceased\":{\"type\":\"boolean\"},\"ageAtDeath\":{\"type\":[\"integer\",\"null\"]},\"test\":{\"type\":\"string\",\"enum\":[\"carrier\",\"non-carrier\",\"obligate\",\"untested\"],\"description\":\"Published genetic test result, if any.\"}}}},\"parents\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"required\":[\"parent\",\"child\"],\"properties\":{\"parent\":{\"type\":\"string\"},\"child\":{\"type\":\"string\"},\"kind\":{\"type\":\"string\",\"enum\":[\"biological\",\"adoptive\"]}}},\"description\":\"Every drawn parent-child line. Siblings count as first-degree only when both parents are listed, so add unnamed parents if needed.\"},\"partners\":{\"type\":\"array\",\"items\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"minItems\":2,\"maxItems\":2}},\"history\":{"
+        },
+        {
+          "tool": "evaluate_family",
+          "isError": false,
+          "result": "{\"id\":\"family\",\"title\":\"Family\",\"country\":null,\"syndrome\":\"hboc\",\"gene\":null,\"asOfYear\":2018,\"people\":29,\"recordedEntries\":6,\"unrecorded\":2,\"proband\":{\"label\":\"III-2\",\"checks\":[{\"rule\":\"hboc-fhs7\",\"label\":\"Family history check for hereditary breast and ovarian cancer\",\"verdict\":\"signal\",\"headline\":\"Sister III-3 (56), grandmother I-3 (70), aunt II-10 (59) and aunt II-7 (70) had related cancers\",\"missing\":[],\"summary\":\"3 of the 7 questions of a short family history check (FHS-7) are answered yes: a parent, sibling or child had breast or ovarian cancer; two or more relatives had breast and/or ovarian cancer; two or more relatives had breast and/or bowel cancer.\"}],\"patternFound\":true,\"allChecks\":[{\"rule\":\"ascvd-premature-fdr\",\"label\":\"Early heart disease or stroke in a parent, brother, sister or child\",\"verdict\":\"no_signal\",\"headline\":\"Nothing found in the recorded history\",\"missing\":[],\"summary\":\"No early heart disease or stroke is recorded for a parent, brother, sister or child.\"},{\"rule\":\"crc-fdr\",\"label\":\"Colorectal cancer in a parent, brother, sister or child\",\"verdict\":\"no_signal\",\"headline\":\"Nothing found in the recorded history\",\"missing\":[],\"summary\":\"No colorectal cancer is recorded for a parent, brother, sister or child.\"},{\"rule\":\"hboc-fhs7\",\"label\":\"Family history check for hereditary breast and ovarian cancer\",\"verdict\":\"signal\",\"headline\":\"Sister III-3 (56), grandmother I-3 (70), aunt II-10 (59) and aunt II-7 (70) had related cancers\",\"missing\":[],\"summary\":\"3 of "
+        }
+      ],
+      "final": "Based on Ramas evaluation of the family history for the proband (**III-2**) under hereditary breast and ovarian cancer syndrome (`hboc`):\n\n### Question 1: Family-history check (`hboc-fhs7`)\n- **Result:** `signal`\n- **Reasoning:** The FHS-7 screening criteria are met (3 of 7 questions answered yes: a first-degree relative—sister **III-3**, breast cancer at 56—had breast/ovarian cancer; two or more relatives had breast and/or ovarian cancer; and two or more relatives had breast and/or bowel cancer, including grandmother **I-3** [breast cancer at 70], aunt **II-10** [ovarian cancer at 59], and aunt **II-7** [breast cancer at 70]).\n\n### Question 2: Educational notice list (first- and second-degree blood relatives)\n- **First-degree relatives:**\n  - Parents: **II-8**, **II-9**\n  - Full sibling: **III-3**\n  - Children: **IV-1**, **IV-2**, **IV-3**\n- **Second-degree relatives:**\n  - Grandparents: **I-1**, **I-2**, **I-3**, **I-4**\n  - Aunts and uncles: **II-7**, **II-10**, **II-11**, **II-12**, **II-13**\n\n(Partner **III-1** and first cousins **III-4** through **III-15** are excluded.)\n\nANSWER: {\"check\": \"signal\", \"notice\": [\"I-1\", \"I-2\", \"I-3\", \"I-4\", \"II-7\", \"II-8\", \"II-9\", \"II-10\", \"II-11\", \"II-12\", \"II-13\", \"III-3\", \"IV-1\", \"IV-2\", \"IV-3\"]}",
+      "ms": 32998
+    },
+    {
+      "id": "jin-2019",
+      "condition": "alone",
+      "expected": {
+        "check": "incomplete",
+        "notice": [
+          "I-3",
+          "I-4",
+          "II-10",
+          "II-11",
+          "II-6",
+          "II-7",
+          "II-8",
+          "III-2",
+          "I-1",
+          "I-3 parent A",
+          "I-3 parent B"
+        ]
+      },
+      "answer": {
+        "ok": true,
+        "value": {
+          "check": "incomplete",
+          "notice": [
+            "I-3 parent A",
+            "I-3 parent B",
+            "I-1",
+            "I-3",
+            "I-4",
+            "II-6",
+            "II-7",
+            "II-8",
+            "II-10",
+            "II-11",
+            "III-2"
+          ]
+        }
+      },
+      "grade": {
+        "check": true,
+        "notice": true,
+        "precision": 1,
+        "recall": 1
+      },
+      "turns": 1,
+      "stop": "stop",
+      "usage": {
+        "input": 900,
+        "output": 2066
+      },
+      "error": null,
+      "trace": [],
+      "final": "**Question 1**\n- Proband II-9's first-degree relatives are his parents (I-3, I-4), full siblings (II-6, II-7, II-8, II-10, II-11), and child (III-2).\n- His father, I-3 (a man), has a recorded history of heart disease, but the age at diagnosis is unknown. Because knowing whether his diagnosis occurred before age 55 would determine whether the premature ASCVD criterion is met, the result is **incomplete**.\n\n**Question 2**\nEligible first- and second-degree blood relatives of proband II-9 (including deceased relatives, and excluding the proband, in-laws, and cousins or more distant relatives):\n- **First-degree relatives:** I-3 (father), I-4 (mother), II-6, II-7, II-8, II-10, II-11 (full siblings, with both parents I-3 and I-4 recorded), and III-2 (son).\n- **Second-degree relatives:** I-3 parent A and I-3 parent B (paternal grandparents), and I-1 (paternal uncle, full brother of I-3 with both parents recorded).\n\nExcluded: I-2 (partner/in-law), II-1 through II-5 (first cousins), III-1 (first cousin once removed), and II-9 (proband).\n\nANSWER: {\"check\": \"incomplete\", \"notice\": [\"I-3 parent A\", \"I-3 parent B\", \"I-1\", \"I-3\", \"I-4\", \"II-6\", \"II-7\", \"II-8\", \"II-10\", \"II-11\", \"III-2\"]}",
+      "ms": 14021
+    },
+    {
+      "id": "jin-2019",
+      "condition": "mcp",
+      "expected": {
+        "check": "incomplete",
+        "notice": [
+          "I-3",
+          "I-4",
+          "II-10",
+          "II-11",
+          "II-6",
+          "II-7",
+          "II-8",
+          "III-2",
+          "I-1",
+          "I-3 parent A",
+          "I-3 parent B"
+        ]
+      },
+      "answer": {
+        "ok": true,
+        "value": {
+          "check": "incomplete",
+          "notice": [
+            "I-3",
+            "I-4",
+            "II-6",
+            "II-7",
+            "II-8",
+            "II-10",
+            "II-11",
+            "III-2",
+            "I-1",
+            "I-3 parent A",
+            "I-3 parent B"
+          ]
+        }
+      },
+      "grade": {
+        "check": true,
+        "notice": true,
+        "precision": 1,
+        "recall": 1
+      },
+      "turns": 3,
+      "stop": "stop",
+      "usage": {
+        "input": 15292,
+        "output": 2568
+      },
+      "error": null,
+      "trace": [
+        {
+          "tool": "pedigree_format",
+          "isError": false,
+          "result": "{\"format\":\"ramas-pedigree/1\",\"schema\":{\"type\":\"object\",\"required\":[\"proband\",\"people\"],\"properties\":{\"format\":{\"const\":\"ramas-pedigree/1\"},\"id\":{\"type\":\"string\"},\"title\":{\"type\":\"string\"},\"asOfYear\":{\"type\":\"integer\"},\"source\":{\"type\":\"object\",\"description\":\"citation, doi, pmcid, url, license of the case report\"},\"proband\":{\"type\":\"string\",\"description\":\"id of the person the report is about\"},\"people\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"required\":[\"id\"],\"properties\":{\"id\":{\"type\":\"string\",\"description\":\"Pedigree label, e.g. \\\"III-5\\\". Unique.\"},\"role\":{\"type\":\"string\",\"description\":\"Relationship to the proband in words, e.g. \\\"Mother\\\". Optional.\"},\"sex\":{\"type\":\"string\",\"enum\":[\"f\",\"m\",\"unspecified\"]},\"age\":{\"type\":[\"integer\",\"null\"],\"description\":\"Age at the time of the report, if alive and known.\"},\"deceased\":{\"type\":\"boolean\"},\"ageAtDeath\":{\"type\":[\"integer\",\"null\"]},\"test\":{\"type\":\"string\",\"enum\":[\"carrier\",\"non-carrier\",\"obligate\",\"untested\"],\"description\":\"Published genetic test result, if any.\"}}}},\"parents\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"required\":[\"parent\",\"child\"],\"properties\":{\"parent\":{\"type\":\"string\"},\"child\":{\"type\":\"string\"},\"kind\":{\"type\":\"string\",\"enum\":[\"biological\",\"adoptive\"]}}},\"description\":\"Every drawn parent-child line. Siblings count as first-degree only when both parents are listed, so add unnamed parents if needed.\"},\"partners\":{\"type\":\"array\",\"items\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"minItems\":2,\"maxItems\":2}},\"history\":{"
+        },
+        {
+          "tool": "evaluate_family",
+          "isError": false,
+          "result": "{\"id\":\"china-2019\",\"title\":\"Family\",\"country\":null,\"syndrome\":\"fh\",\"gene\":null,\"asOfYear\":2026,\"people\":19,\"recordedEntries\":2,\"unrecorded\":0,\"proband\":{\"label\":\"II-9\",\"checks\":[{\"rule\":\"ascvd-premature-fdr\",\"label\":\"Early heart disease or stroke in a parent, brother, sister or child\",\"verdict\":\"incomplete\",\"headline\":\"Needs: age at onset for I-3\",\"missing\":[\"Age at onset for I-3\"],\"summary\":\"Heart disease or stroke is recorded for I-3 (father), but the age or sex needed to tell whether it came early is missing.\"}],\"patternFound\":false,\"allChecks\":[{\"rule\":\"ascvd-premature-fdr\",\"label\":\"Early heart disease or stroke in a parent, brother, sister or child\",\"verdict\":\"incomplete\",\"headline\":\"Needs: age at onset for I-3\",\"missing\":[\"Age at onset for I-3\"],\"summary\":\"Heart disease or stroke is recorded for I-3 (father), but the age or sex needed to tell whether it came early is missing.\"},{\"rule\":\"crc-fdr\",\"label\":\"Colorectal cancer in a parent, brother, sister or child\",\"verdict\":\"no_signal\",\"headline\":\"Nothing found in the recorded history\",\"missing\":[],\"summary\":\"No colorectal cancer is recorded for a parent, brother, sister or child.\"},{\"rule\":\"hboc-fhs7\",\"label\":\"Family history check for hereditary breast and ovarian cancer\",\"verdict\":\"no_signal\",\"headline\":\"Nothing found in the recorded history\",\"missing\":[],\"summary\":\"None of the 7 questions of the family history check (FHS-7) is answered yes.\"},{\"rule\":\"lynch-amsterdam-ii\",\"label\":\"Family pattern of Lynch syndrome cancers "
+        }
+      ],
+      "final": "**Question 1 — Family-history check before genetic testing**\n\n- **Result:** `incomplete`\n- **Reasoning:** The proband's father (`I-3`) is a male first-degree relative with recorded heart disease, but his age at diagnosis is unknown. Under the 2019 ACC/AHA premature ASCVD criterion (men <55 years, women <65 years), knowing whether `I-3` was diagnosed before age 55 is required to determine whether the criterion is met.\n\n**Question 2 — Educational notice list for confirmed Familial hypercholesterolemia**\n\nThe first- and second-degree blood relatives of proband `II-9` are:\n- **First-degree relatives:** `I-3` (father), `I-4` (mother), `II-6` (sister), `II-7` (sister), `II-8` (sister), `II-10` (brother), `II-11` (sister), `III-2` (son)\n- **Second-degree relatives:** `I-1` (uncle), `I-3 parent A` (grandparent), `I-3 parent B` (grandparent)\n\n(`I-2` is excluded as an in-law/partner of `I-1`; `II-1`–`II-5` are third-degree cousins; `III-1` is a fourth-degree first cousin once removed.)\n\nANSWER: {\"check\": \"incomplete\", \"notice\": [\"I-3\", \"I-4\", \"II-6\", \"II-7\", \"II-8\", \"II-10\", \"II-11\", \"III-2\", \"I-1\", \"I-3 parent A\", \"I-3 parent B\"]}",
+      "ms": 22819
+    }
+  ]
+}
