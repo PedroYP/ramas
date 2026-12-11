@@ -4,7 +4,9 @@ Your family history is a graph. Ramas keeps it on your device, finds which relat
 
 [Live demo](https://ramas-relate.pages.dev/#family) · [Real families](#real-families-does-ramas-find-what-clinicians-found) · [For judges](#for-judges) · [Run the family demo locally](#setup-and-run) · [Clinical rules and sources](docs/clinical-rules.md) · [Judge walkthrough](docs/judge-walkthrough.md) · [For agents](AGENTS.md)
 
-![The same family graph separated into five layers: family, recorded history, disease ontology, rules with guidelines, and care advice. A green trace runs from the care card “When to check the colon for cancer with a colonoscopy” up through the colorectal rule, the ontology and Tomás’s history at 47 to Ana, and the card’s explanation is open with its US Multi-Society Task Force source.](docs/ramas-layers.png)
+![A family entered by hand in Ramas: Maya, her parents, grandparents and an uncle, with colorectal and endometrial cancers and their ages. Signals then shows the Lynch syndrome pattern, and in Layers 3D the pattern is traced from the rule through the ontology and the recorded history to each relative](docs/demo/ramas-build-family.gif)
+
+*A family entered by hand. From the history alone, Ramas raises the Lynch syndrome pattern, then traces it through rule, ontology, history and kinship in the 3D layers (3× speed).*
 
 ## Use case
 
@@ -38,6 +40,10 @@ Rosa’s family is fictional. To check Ramas against reality, seven families fro
 | … who already had a signal of their own | 30 |
 | … on the proband’s notice list (first and second degree) | 25 |
 | … reached when the notice is repeated from each confirmed carrier, as cascade testing does | the other 8: **none missed** |
+
+![The seven published families opened one after another in Ramas: each graph shown whole, then the signals Ramas raises from the history alone, then the relatives framed](docs/demo/ramas-published-families.gif)
+
+*The seven published families, one after another: the whole pedigree, the pattern Ramas raises before any test, and the proband’s closest relatives (5.5× speed).*
 
 Two cases tell the story. In [Li et al. 2019](https://doi.org/10.1186/s13053-019-0126-4), two sisters were tested while healthy; within two months one was diagnosed with stage IV ovarian cancer and the other with an occult fallopian tube cancer. Both were on Ramas’s notice list and already had a hereditary breast and ovarian cancer signal of their own. In [Jia et al. 2018](https://doi.org/10.1186/s12881-018-0605-x), the authors cite Amsterdam II, but no diagnosis came before 50: Ramas names the unmet criterion and still raises earlier colorectal screening for every sibling.
 
@@ -110,6 +116,8 @@ Relate primitives used, and where:
 | 3 · Ontology | `(:Condition)-[:IS_A]->(:Condition)`, `(:Condition)-[:PREDISPOSES_TO {source}]->(:Condition)`, `(:Condition)-[:RISK_FACTOR_FOR {source}]->(:Condition)` | 19 conditions, 18 with Mondo identifiers, grouped and linked to the syndromes that raise them and to the conditions guidelines list as risk factors |
 | 4 · Rules | `(:Rule)-[:COUNTS\|TRIGGERED_BY]->(:Condition)`, `(:Rule)-[:CITES]->(:Guideline)` | Eight rules whose thresholds are node properties, citing ten published guidelines |
 | 5 · Care | `(:Advice)-[:HELPS_WITH {when}]->(:Condition)`, `(:Advice)-[:FOLLOWS]->(:Rule)`, `(:Advice)-[:FROM]->(:Guideline)` | 35 cards of general advice from official sources (HHS, USDA, NHLBI, CDC, USPSTF, ACS, AHA, ADA, NCI), ranked per person by the paths that reach them ([how](docs/clinical-rules.md#layer-5-care-advice)) |
+
+![The same family graph separated into five layers: family, recorded history, disease ontology, rules with guidelines, and care advice. A green trace runs from the care card “When to check the colon for cancer with a colonoscopy” up through the colorectal rule, the ontology and Tomás’s history at 47 to Ana, and the card’s explanation is open with its US Multi-Society Task Force source.](docs/ramas-layers.png)
 
 One Cypher statement crosses all four layers. It starts at a rule, widens through the ontology, finds each recorded history entry and reaches the person who has it only through biological parentage, up to a common ancestor and down again ([full statement](stores/family-signals.cypher)):
 

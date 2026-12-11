@@ -4,3 +4,5 @@ eval/territory/iquitos_testing_data.csv text eol=lf
 *.blend binary
 *.webp binary
 *.rl binary
+*.gif binary
+*.mp4 binary
