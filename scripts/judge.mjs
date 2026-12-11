@@ -111,6 +111,25 @@ await step('Published families: Ramas finds what clinicians found (7 real pedigr
   return `${totals.patternFound}/${totals.families} patterns, ${totals.carriersOnNoticeList + totals.carriersReachedBySecondWave}/${totals.carriers} carriers reached`;
 });
 
+await step('Ramas as an MCP tool: evaluate_family reproduces every published family', async () => {
+  const {openMcp} = await import('./mcp-client.mjs');
+  const {PUBLISHED_FAMILIES} = await import('../src/family/published/index.js');
+  const saved = JSON.parse(readFileSync(join(root, 'eval/published/results.json'), 'utf8')).families;
+  const mcp = await openMcp(node, ['scripts/ramas-mcp.mjs']);
+  try {
+    const tools = (await mcp.listTools()).map(tool => tool.name);
+    if (!tools.includes('evaluate_family')) throw new Error('ramas-engine does not offer evaluate_family.');
+    for (const family of PUBLISHED_FAMILIES) {
+      const reply = await mcp.call('evaluate_family', {pedigree:family, syndrome:family.paper.syndrome});
+      if (reply.isError) throw new Error(`${family.id}: ${reply.text}`);
+      const metrics = JSON.parse(reply.text).metrics;
+      const expected = saved.find(item => item.id === family.id).metrics;
+      if (JSON.stringify(metrics) !== JSON.stringify(expected)) throw new Error(`${family.id}: the MCP answer differs from eval/published.`);
+    }
+  } finally { await mcp.close(); }
+  return `${PUBLISHED_FAMILIES.length} families over stdio`;
+});
+
 await step('Public health evaluation reproduces (Relate Python binding)', () => {
   run(python, ['eval/territory/run.py', '--check']);
 });

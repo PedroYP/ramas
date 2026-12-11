@@ -1,10 +1,10 @@
 # Ramas for agents
 
-Ramas keeps a family’s health history as a graph in Relate. This guide lets an assistant answer questions about the packaged example, Rosa’s fictional family, through **Relate’s own MCP server**, with numbers it reads instead of inventing.
+Ramas keeps a family’s health history as a graph in Relate. This guide lets an assistant answer questions about the packaged example, Rosa’s fictional family, through **Relate’s own MCP server**, with numbers it reads instead of inventing, and check **any family**, such as one from a published case report, with **Ramas’s rule engine as an MCP tool**.
 
 ## Connect
 
-`.mcp.json` registers two read-only servers. Each runs the unmodified `relate serve --mcp stdio` on a packaged store loaded into memory:
+`.mcp.json` registers three servers. The first two are read-only and run the unmodified `relate serve --mcp stdio` on a packaged store loaded into memory; the third, `ramas-engine`, evaluates a family you give it (see [Evaluate any family](#evaluate-any-family-ramas-engine)):
 
 | Server | Store | Contents |
 | --- | --- | --- |
@@ -151,6 +151,24 @@ RETURN p.name AS place, sectors
 ```
 
 For the live computation instead of the stored answer, `stores/family-signals.cypher` is the single statement that crosses rule, ontology, history and kinship. Pass `{"subject":"ana"}` as `parameters`.
+
+## Evaluate any family: `ramas-engine`
+
+`ramas-engine` (`node scripts/ramas-mcp.mjs`, no Relate CLI needed) runs Ramas’s rules on Relate WASM in memory and stores nothing. Its tools:
+
+| Tool | What it does |
+| --- | --- |
+| `pedigree_format` | The `ramas-pedigree/1` schema, the condition names Ramas recognises, the 8 rules, and a worked example |
+| `evaluate_family` | `{pedigree, syndrome}` with `syndrome` one of `lynch`, `hboc`, `fh`. Returns the proband’s checks before any genetic test (verdict, headline, what is missing), the notice list once the syndrome is confirmed, and, when the pedigree carries published test results, how many confirmed carriers Ramas reached directly or in a second round from each carrier |
+| `list_published_families`, `get_published_family` | The 7 real families from open-access case reports packaged with Ramas |
+
+A flow that pairs it with a literature connector such as PubMed:
+
+1. Search for an open-access (CC BY) case report of a family with Lynch syndrome, HBOC or familial hypercholesterolemia.
+2. Transcribe its pedigree: every drawn parent link, each cancer or heart disease with the age at diagnosis, and mark diagnoses made after the genetic test with `afterTesting`. Add unnamed parents so that siblings have both parents recorded.
+3. Call `evaluate_family` and compare its answer with the paper: did the rules raise the pattern from the history alone, and were the relatives the authors confirmed as carriers on the notice list?
+
+`eval/published/RESULTS.md` shows the result for the 7 packaged families: 6 of 7 patterns before testing, and all 33 confirmed carriers reached (25 directly, 8 in a second round).
 
 ## How to answer
 

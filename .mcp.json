@@ -2,11 +2,23 @@
   "mcpServers": {
     "ramas-family": {
       "command": "node",
-      "args": ["scripts/relate-mcp.mjs", "family"]
+      "args": [
+        "scripts/relate-mcp.mjs",
+        "family"
+      ]
     },
     "ramas-public-health": {
       "command": "node",
-      "args": ["scripts/relate-mcp.mjs", "public-health"]
+      "args": [
+        "scripts/relate-mcp.mjs",
+        "public-health"
+      ]
+    },
+    "ramas-engine": {
+      "command": "node",
+      "args": [
+        "scripts/ramas-mcp.mjs"
+      ]
     }
   }
 }

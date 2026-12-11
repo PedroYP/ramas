@@ -14,7 +14,7 @@ const createDb = () => new RelateDb();
 const families = [];
 for (const family of PUBLISHED_FAMILIES) families.push(await evaluatePedigree(family, {createDb}));
 // Timings vary by machine; the stored results compare everything else.
-const stable = report => JSON.parse(JSON.stringify(report, (key, value) => key === 'totalMs' || key === 'queryMs' ? undefined : value));
+const stable = report => JSON.parse(JSON.stringify(report, (key, value) => ['totalMs', 'queryMs', 'cypher', 'allChecks'].includes(key) ? undefined : value));
 const sum = key => families.reduce((total, item) => total + item.metrics[key], 0);
 const results = {
   engine:'Ramas rules on Relate WASM', families:families.map(stable),
