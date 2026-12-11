@@ -1,13 +1,13 @@
 // Provider-agnostic chat adapters over plain fetch: any OpenAI-compatible Chat Completions
 // endpoint (DeepSeek, OpenAI, OpenRouter, Ollama…) and Anthropic's Messages API. Shared by
 // the in-app intake assistant and eval/agent. No SDK, no key kept anywhere.
-// Rate limits and busy providers answer 429, 402 (budget in flight) or 5xx: wait and retry
+// Rate limits and busy providers answer 429 or 5xx; 402 means no credit left: wait and retry
 // a few times, honouring Retry-After, before giving up.
 async function post(url, headers, body, attempt = 0) {
   const response = await fetch(url, {method:'POST', headers:{'content-type':'application/json', ...headers}, body:JSON.stringify(body)});
   const text = await response.text();
   if (!response.ok) {
-    if ([402, 429, 500, 502, 503, 529].includes(response.status) && attempt < 5) {
+    if ([429, 500, 502, 503, 529].includes(response.status) && attempt < 5) {
       const wait = Math.min(60000, (Number(response.headers.get('retry-after')) || 0) * 1000 || 5000 * 2 ** attempt);
       await new Promise(resolve => setTimeout(resolve, wait));
       return post(url, headers, body, attempt + 1);

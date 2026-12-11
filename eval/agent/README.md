@@ -16,8 +16,12 @@ Every answer ends with a line `ANSWER: <json>` and is scored exactly: names and 
 | DeepSeek `deepseek-chat` (December 10, 2026) | 11/16 | **15/16** | 4,786 |
 | DeepSeek `deepseek-chat` (December 11, repeated) | 10/16 | **15/16** | 4,014 |
 | DeepSeek `deepseek-reasoner` (December 11) | 14/16 | **16/16** | 38,756 |
+| Anthropic `claude-sonnet-5.5`, through OpenRouter (December 11) | 13/16 | **16/16** | 10,152 |
+| Google `gemini-4-hydrogen`, through OpenRouter | 12/16 | **16/16** | 73,054 |
+| OpenAI `gpt-6.1-terra`, through OpenRouter | 12/16 | **16/16** | 3,850 |
+| Qwen `qwen4-max`, through OpenRouter | 12/16 | **16/16** | 20,176 |
 
-A reasoning model does better alone, at about ten times the output, and still misses two; through Relate’s MCP server it answers all sixteen.
+Six models from five providers answer 10 to 14 of the 16 alone and 15 or 16 through Relate’s MCP server; five of the six answer all sixteen. Reasoning does not close the gap alone: `deepseek-reasoner` and `gemini-4-hydrogen` write 38,756 and 73,054 output tokens, against 3,850 to 20,176 for the others, and still miss two and four.
 
 Alone, the model makes the errors the graph prevents: it puts Rosa’s partner Luis, Luis’s sister Lucía and Irene (whose father is not recorded) on her notice list, answers that Luis may receive it, gives Mía signals she does not have, misses two of her four relatives behind the breast and ovarian cancer check, and miscounts the FHS-7 answers. With the MCP server it reads the stored verdicts. Its one miss lists the Lynch syndrome pattern among Mía’s undecided checks: that signal is met, and its `missing` field lists what a clinician confirms, not a missing input. Every answer, token count and Cypher statement is in [`runs/`](runs/), and [`RESULTS.md`](RESULTS.md) is regenerated from them.
 
@@ -33,7 +37,17 @@ Alone, the model makes the errors the graph prevents: it puts Rosa’s partner L
 | **LLM alone** | The family text and the rule’s published criterion | None |
 | **LLM + ramas-engine** | The same text | `pedigree_format` and `evaluate_family` from [`ramas-engine`](../../scripts/ramas-mcp.mjs), Ramas’s rules on Relate WASM as an MCP server: the model turns the text into a `ramas-pedigree/1` and asks Ramas |
 
-The expected answers come from Ramas on the curated pedigrees. With DeepSeek `deepseek-chat`, the model alone applies the criterion correctly in 7 of 7 families but lists exactly the right relatives in only 4 of 7: in the Italian family it adds cousins and in-laws (precision 0.56). With `ramas-engine` it gets 7 of 7 on both. `deepseek-reasoner` alone lists every notice right but misreads one criterion (6 of 7); with `ramas-engine`, 7 of 7 on both. [`RESULTS-published.md`](RESULTS-published.md) has every model; runs are in [`runs-published/`](runs-published/).
+The expected answers come from Ramas on the curated pedigrees.
+
+| Model | Alone: criterion right | Alone: notice list exactly right | With `ramas-engine` |
+| --- | ---: | ---: | ---: |
+| DeepSeek `deepseek-chat` | 7/7 | 4/7 | **7/7 and 7/7** |
+| DeepSeek `deepseek-reasoner` | 6/7 | 7/7 | **7/7 and 7/7** |
+| Anthropic `claude-sonnet-5.5` | 7/7 | 7/7 | **7/7 and 7/7** |
+| OpenAI `gpt-6.1-terra` | 4/7 | 7/7 | **7/7 and 7/7** |
+| Mistral `mistral-large-4-0` | 4/7 | 7/7 | **7/7 and 7/7** |
+
+Alone, each model slips somewhere different: `deepseek-chat` adds cousins and in-laws to the Italian family’s notice list (precision 0.56), and GPT and Mistral call the three Lynch families that meet Amsterdam II “incomplete”, waiting for details the criterion leaves to the clinician, such as whether polyposis was excluded. With `ramas-engine` all five get every family right on both questions. The Gemini and Qwen runs on these families stopped when the OpenRouter credit ran out and are left out. [`RESULTS-published.md`](RESULTS-published.md) has every model; runs are in [`runs-published/`](runs-published/).
 
 ```sh
 node --env-file=.env eval/agent/published.mjs --provider deepseek
