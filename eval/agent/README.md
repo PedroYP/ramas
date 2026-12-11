@@ -11,9 +11,13 @@ Every answer ends with a line `ANSWER: <json>` and is scored exactly: names and 
 
 ## Results
 
-| Model | LLM alone | LLM + Relate MCP |
-| --- | ---: | ---: |
-| DeepSeek `deepseek-chat` (December 10, 2026) | 11/16 | **15/16** |
+| Model | LLM alone | LLM + Relate MCP | Output tokens, alone |
+| --- | ---: | ---: | ---: |
+| DeepSeek `deepseek-chat` (December 10, 2026) | 11/16 | **15/16** | 4,786 |
+| DeepSeek `deepseek-chat` (December 11, repeated) | 10/16 | **15/16** | 4,014 |
+| DeepSeek `deepseek-reasoner` (December 11) | 14/16 | **16/16** | 38,756 |
+
+A reasoning model does better alone, at about ten times the output, and still misses two; through Relate’s MCP server it answers all sixteen.
 
 Alone, the model makes the errors the graph prevents: it puts Rosa’s partner Luis, Luis’s sister Lucía and Irene (whose father is not recorded) on her notice list, answers that Luis may receive it, gives Mía signals she does not have, misses two of her four relatives behind the breast and ovarian cancer check, and miscounts the FHS-7 answers. With the MCP server it reads the stored verdicts. Its one miss lists the Lynch syndrome pattern among Mía’s undecided checks: that signal is met, and its `missing` field lists what a clinician confirms, not a missing input. Every answer, token count and Cypher statement is in [`runs/`](runs/), and [`RESULTS.md`](RESULTS.md) is regenerated from them.
 
@@ -29,7 +33,7 @@ Alone, the model makes the errors the graph prevents: it puts Rosa’s partner L
 | **LLM alone** | The family text and the rule’s published criterion | None |
 | **LLM + ramas-engine** | The same text | `pedigree_format` and `evaluate_family` from [`ramas-engine`](../../scripts/ramas-mcp.mjs), Ramas’s rules on Relate WASM as an MCP server: the model turns the text into a `ramas-pedigree/1` and asks Ramas |
 
-The expected answers come from Ramas on the curated pedigrees. With DeepSeek `deepseek-chat`, the model alone applies the criterion correctly in 7 of 7 families but lists exactly the right relatives in only 4 of 7: in the Italian family it adds cousins and in-laws (precision 0.56). With `ramas-engine` it gets 7 of 7 on both. [`RESULTS-published.md`](RESULTS-published.md) has every model; runs are in [`runs-published/`](runs-published/).
+The expected answers come from Ramas on the curated pedigrees. With DeepSeek `deepseek-chat`, the model alone applies the criterion correctly in 7 of 7 families but lists exactly the right relatives in only 4 of 7: in the Italian family it adds cousins and in-laws (precision 0.56). With `ramas-engine` it gets 7 of 7 on both. `deepseek-reasoner` alone lists every notice right but misreads one criterion (6 of 7); with `ramas-engine`, 7 of 7 on both. [`RESULTS-published.md`](RESULTS-published.md) has every model; runs are in [`runs-published/`](runs-published/).
 
 ```sh
 node --env-file=.env eval/agent/published.mjs --provider deepseek
