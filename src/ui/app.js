@@ -142,6 +142,11 @@ export function mountApp({ family, territory }) {
     const statusTxt = familyScreen
       ? (storage==='opfs'?'Saved on this device':storage==='memory'?'Temporary session':familyError?'Family graph unavailable':'Opening local graph')
       : (publication?.source==='api'?'Live API report':publication?.source==='scenario'?'Scenario report':publication?'Bundled report':territoryError?'Report unavailable':'Opening weekly report');
+    const pub = familyScreen && familyData?.workspace==='published' ? familyData.publication : null;
+    if (pub) return `<div class="hero"><div class="hero-copy"><span class="eyebrow"><i></i> Published family · ${e(pub.gene ?? '')}</span>
+      <h1>${e(pub.title)}</h1><p>${e(pub.summary ?? '')}</p></div>
+      <div class="hero-context"><span class="synthetic-tag">${icon('book',14)} Real case report · ${e(pub.license ?? '')}</span><span class="storage-status">${icon('lock',14)} ${e(statusTxt)}</span></div>
+      </div>`;
     return `<div class="hero"><div class="hero-copy"><span class="eyebrow"><i></i> ${familyScreen?'Family health':'Community surveillance'}</span>
       <h1>${familyScreen?(owner?e(owner.name)+'’s ':'Your ')+'<em>family network</em>':'Community <em>health signals</em>'}</h1>
       <p>${familyScreen?(familyData?.workspace==='personal'?'Add relatives, record their relationships and choose who can receive a family health notice.':'Explore the example and choose who receives a family health notice.'):'See which shared places connect sectors reporting a health signal in the same week.'}</p></div>

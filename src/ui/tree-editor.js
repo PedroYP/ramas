@@ -22,6 +22,9 @@ export function renderHome(state, familyError) {
         <button class="primary-button" data-action="open-demo" ${state?'':'disabled'}>Explore Rosa’s example ${icon('arrow',17)}</button>
         <button class="secondary-button" data-action="open-tree" ${state?'':'disabled'}>${personal?'Open my tree':'Create a family tree'}</button>
       </div>
+      ${(state?.examples || []).length ? `<div class="home-published"><span class="section-label">${icon('book',14)} Real families from published case reports</span>
+        <p class="micro">Clinicians found these hereditary patterns with genetic testing. Open one: Ramas finds the pattern from the family history alone.</p>
+        <div class="published-chips">${state.examples.map(example => `<button class="chip-button" data-action="open-tree-id" data-id="${e(example.id)}">${e(example.gene)} · ${e(example.country)}</button>`).join('')}</div></div>` : ''}
       ${!state && !familyError?'<p class="micro" role="status">Opening local storage…</p>':''}
       ${familyError?`<p class="error-message" role="alert">${e(familyError)} <button class="text-button" data-action="retry-family">Try again</button></p>`:''}
     </div>

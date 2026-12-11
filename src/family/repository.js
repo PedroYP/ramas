@@ -6,6 +6,7 @@ import {
   SIGNAL_EVIDENCE, TOGGLE_FILIATION, UNDIRECTED_PATHS, classify, query, read, transaction,
 } from './queries.js';
 import {CONDITION_LABEL, DEMO_EXTENSION_QUERIES, DEMO_HISTORY_QUERY, FAMILY_CASE_VERSION, GUIDELINE_TITLE, SEED_QUERY} from './seed.js';
+import {PEDIGREE_PEOPLE, PUBLICATION_QUERY, pedigreeStatements, sealStatement} from './pedigree.js';
 import {evaluateSignals} from './signals.js';
 import {recommendCare} from './care.js';
 
@@ -60,8 +61,12 @@ function writeInbox(inbox, authorization) {
 export class FamilyRepository {
   // openInbox opens a distinct store for this recipient. A NOTICE in the
   // personal graph is an idempotent outbox item, never a copy of the tree.
-  constructor(db, openInbox, persistence, workspace = 'demo') {
+  // A 'published' workspace is an example family from a published case report: it seeds
+  // itself from its pedigree (seed) on first open and resets like Rosa's example.
+  constructor(db, openInbox, persistence, workspace = 'demo', seed = null, {stage = 'after'} = {}) {
     this.workspace = workspace;
+    this.seed = seed;
+    this.stage = stage;
     this.subject = workspace === 'demo' ? 'rosa' : 'index';
     this.db = db;
     this.openInbox = openInbox;
@@ -71,8 +76,9 @@ export class FamilyRepository {
   async init() {
     const marker = query(this.db, MARKER);
     if (!marker.length) {
-      if (this.workspace !== 'demo') throw new Error('Create a personal tree on this device first.');
-      query(this.db, SEED_QUERY);
+      if (this.workspace === 'published' && this.seed) this.seedPedigree();
+      else if (this.workspace !== 'demo') throw new Error('Create a personal tree on this device first.');
+      else query(this.db, SEED_QUERY);
     }
     else if (marker[0].version === 1) this.migrateLegacyCopy();
     else if (![2, 3, FAMILY_CASE_VERSION].includes(marker[0].version)) throw new Error('This version of the family case is unsupported.');
@@ -93,6 +99,14 @@ export class FamilyRepository {
     }
     query(this.db, "MATCH (c:DemoCase {id:'ramas-family'}) SET c.version = $version, c.catalogVersion = $catalog",
       {version:FAMILY_CASE_VERSION, catalog:CATALOG_VERSION});
+  }
+
+  // The family from its published pedigree, then the clinical layers, then the proband's
+  // syndrome (confirmed by the published test, or still unknown at stage 'before').
+  seedPedigree() {
+    for (const statement of pedigreeStatements(this.seed, {stage:this.stage})) query(this.db, statement);
+    this.ensureClinicalLayers();
+    query(this.db, sealStatement(this.seed, {stage:this.stage}));
   }
 
   requirePersonal() {
@@ -444,6 +458,8 @@ export class FamilyRepository {
       cascadeConditions:[...CASCADE_CONDITIONS.values()].map(rule => ({id:rule.triggeredBy, rule:rule.id, label:conditionLabel(rule.triggeredBy)})),
       filiation:edges.find(edge => edge.parent === 'tomas' && edge.child === 'ana')?.kind,
       guideline:evidence ? {title:evidence.title, url:evidence.url} : null, evidence:evidence ?? null,
+      ...(this.workspace === 'published' ? {publication:read(this.db, PUBLICATION_QUERY)[0]?.publication ?? null,
+        pedigree:read(this.db, PEDIGREE_PEOPLE)} : {}),
     };
   }
 
@@ -573,7 +589,7 @@ export class FamilyRepository {
   }
 
   async reset() {
-    if (this.workspace !== 'demo') throw new Error('Only the example tree can be reset.');
+    if (this.workspace !== 'demo' && this.workspace !== 'published') throw new Error('Only the example trees can be reset.');
     const notices = query(this.db, NOTICES, {subject:this.subject});
     this.setNoticeStatus(notices.map(n => n.recipientId), 'revoked');
     await this.syncPending();

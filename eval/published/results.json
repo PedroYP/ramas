@@ -1,0 +1,2676 @@
+{
+  "engine": "Ramas rules on Relate WASM",
+  "families": [
+    {
+      "id": "cai-2026",
+      "title": "A family with Lynch syndrome across three generations (MLH1)",
+      "country": "China",
+      "syndrome": "lynch",
+      "gene": "MLH1",
+      "asOfYear": 2026,
+      "source": {
+        "citation": "Cai J, et al. Clin Case Rep. 2026;14(9):e73486.",
+        "title": "A Lynch syndrome family with germline MLH1 c.931A>G showing preserved tumor MMR immunostaining but MSI-H status",
+        "journal": "Clinical Case Reports",
+        "year": 2026,
+        "doi": "10.1002/ccr3.73486",
+        "pmcid": "PMC13559177",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13559177/",
+        "license": "CC BY 4.0"
+      },
+      "people": 27,
+      "recordedEntries": 4,
+      "unrecorded": 1,
+      "proband": {
+        "label": "III-5",
+        "checks": [
+          {
+            "rule": "crc-fdr",
+            "label": "Colorectal cancer in a parent, brother, sister or child",
+            "verdict": "signal",
+            "headline": "Father II-2 (65) had colorectal cancer",
+            "missing": [],
+            "summary": "II-2 (father) was diagnosed at 65. Bowel specialists (the USMSTF) suggest starting the usual screening options a little early, at 40."
+          },
+          {
+            "rule": "lynch-amsterdam-ii",
+            "label": "Family pattern of Lynch syndrome cancers (Amsterdam II)",
+            "verdict": "signal",
+            "headline": "4 family members, you included, match the Lynch syndrome pattern",
+            "missing": [
+              "A pathology report confirming each tumor",
+              "A doctor ruling out a different polyp condition (FAP)"
+            ],
+            "summary": "4 relatives had cancers linked to Lynch syndrome. I-2 is a parent, brother, sister or child of the others, the cancers span two generations, and one was found before 50. This is the classic pattern doctors call Amsterdam II."
+          }
+        ],
+        "patternFound": true
+      },
+      "paperCriterion": "Amsterdam criteria",
+      "criterionCheck": {
+        "rule": "lynch-amsterdam-ii",
+        "label": "Family pattern of Lynch syndrome cancers (Amsterdam II)",
+        "verdict": "signal",
+        "headline": "4 family members, you included, match the Lynch syndrome pattern",
+        "missing": [
+          "A pathology report confirming each tumor",
+          "A doctor ruling out a different polyp condition (FAP)"
+        ],
+        "summary": "4 relatives had cancers linked to Lynch syndrome. I-2 is a parent, brother, sister or child of the others, the cancers span two generations, and one was found before 50. This is the classic pattern doctors call Amsterdam II."
+      },
+      "noticeList": [
+        {
+          "id": "ii-2",
+          "label": "II-2",
+          "relationship": "father",
+          "degree": 1
+        },
+        {
+          "id": "iii-3",
+          "label": "III-3",
+          "relationship": "brother",
+          "degree": 1
+        },
+        {
+          "id": "iii-4",
+          "label": "III-4",
+          "relationship": "brother",
+          "degree": 1
+        },
+        {
+          "id": "s-2",
+          "label": "Spouse of II-2",
+          "relationship": "mother",
+          "degree": 1
+        },
+        {
+          "id": "i-1",
+          "label": "I-1",
+          "relationship": "grandfather",
+          "degree": 2
+        },
+        {
+          "id": "i-2",
+          "label": "I-2",
+          "relationship": "grandmother",
+          "degree": 2
+        },
+        {
+          "id": "ii-1",
+          "label": "II-1",
+          "relationship": "uncle",
+          "degree": 2
+        },
+        {
+          "id": "ii-3",
+          "label": "II-3",
+          "relationship": "uncle",
+          "degree": 2
+        },
+        {
+          "id": "ii-4",
+          "label": "II-4",
+          "relationship": "aunt",
+          "degree": 2
+        },
+        {
+          "id": "ii-5",
+          "label": "II-5",
+          "relationship": "aunt",
+          "degree": 2
+        },
+        {
+          "id": "ii-6",
+          "label": "II-6",
+          "relationship": "uncle",
+          "degree": 2
+        }
+      ],
+      "carriers": [
+        {
+          "id": "ii-1",
+          "label": "II-1",
+          "role": "Uncle",
+          "test": "carrier",
+          "deceased": false,
+          "signal": true,
+          "checks": [
+            {
+              "rule": "crc-fdr",
+              "verdict": "signal"
+            },
+            {
+              "rule": "lynch-amsterdam-ii",
+              "verdict": "signal"
+            }
+          ],
+          "notice": {
+            "relationship": "uncle",
+            "degree": 2
+          },
+          "excluded": null,
+          "secondWave": null,
+          "diagnosedAfterTest": false
+        },
+        {
+          "id": "ii-2",
+          "label": "II-2",
+          "role": "Father",
+          "test": "carrier",
+          "deceased": false,
+          "signal": true,
+          "checks": [
+            {
+              "rule": "crc-fdr",
+              "verdict": "signal"
+            },
+            {
+              "rule": "lynch-amsterdam-ii",
+              "verdict": "signal"
+            }
+          ],
+          "notice": {
+            "relationship": "father",
+            "degree": 1
+          },
+          "excluded": null,
+          "secondWave": null,
+          "diagnosedAfterTest": false
+        },
+        {
+          "id": "iii-1",
+          "label": "III-1",
+          "role": "Cousin",
+          "test": "carrier",
+          "deceased": false,
+          "signal": true,
+          "checks": [
+            {
+              "rule": "crc-fdr",
+              "verdict": "signal"
+            },
+            {
+              "rule": "lynch-amsterdam-ii",
+              "verdict": "signal"
+            }
+          ],
+          "notice": null,
+          "excluded": {
+            "code": "outside_scope",
+            "reason": "This relationship falls outside the scope of the family contact rule."
+          },
+          "secondWave": {
+            "from": "ii-1",
+            "fromLabel": "II-1",
+            "relationship": "son",
+            "degree": 1
+          },
+          "diagnosedAfterTest": false
+        },
+        {
+          "id": "iii-7",
+          "label": "III-7",
+          "role": "Cousin",
+          "test": "carrier",
+          "deceased": false,
+          "signal": true,
+          "checks": [
+            {
+              "rule": "crc-fdr",
+              "verdict": "no_signal"
+            },
+            {
+              "rule": "lynch-amsterdam-ii",
+              "verdict": "signal"
+            }
+          ],
+          "notice": null,
+          "excluded": {
+            "code": "outside_scope",
+            "reason": "This relationship falls outside the scope of the family contact rule."
+          },
+          "secondWave": {
+            "from": "ii-1",
+            "fromLabel": "II-1",
+            "relationship": "nephew",
+            "degree": 2
+          },
+          "diagnosedAfterTest": false
+        }
+      ],
+      "nonCarriers": [
+        {
+          "id": "iii-2",
+          "label": "III-2",
+          "role": "Cousin",
+          "test": "non-carrier",
+          "deceased": false,
+          "signal": true,
+          "checks": [
+            {
+              "rule": "crc-fdr",
+              "verdict": "signal"
+            },
+            {
+              "rule": "lynch-amsterdam-ii",
+              "verdict": "signal"
+            }
+          ],
+          "notice": null,
+          "excluded": {
+            "code": "outside_scope",
+            "reason": "This relationship falls outside the scope of the family contact rule."
+          },
+          "secondWave": {
+            "from": "ii-1",
+            "fromLabel": "II-1",
+            "relationship": "son",
+            "degree": 1
+          },
+          "diagnosedAfterTest": false
+        },
+        {
+          "id": "iii-3",
+          "label": "III-3",
+          "role": "Brother",
+          "test": "non-carrier",
+          "deceased": false,
+          "signal": true,
+          "checks": [
+            {
+              "rule": "crc-fdr",
+              "verdict": "signal"
+            },
+            {
+              "rule": "lynch-amsterdam-ii",
+              "verdict": "signal"
+            }
+          ],
+          "notice": {
+            "relationship": "brother",
+            "degree": 1
+          },
+          "excluded": null,
+          "secondWave": null,
+          "diagnosedAfterTest": false
+        },
+        {
+          "id": "iii-4",
+          "label": "III-4",
+          "role": "Brother",
+          "test": "non-carrier",
+          "deceased": false,
+          "signal": true,
+          "checks": [
+            {
+              "rule": "crc-fdr",
+              "verdict": "signal"
+            },
+            {
+              "rule": "lynch-amsterdam-ii",
+              "verdict": "signal"
+            }
+          ],
+          "notice": {
+            "relationship": "brother",
+            "degree": 1
+          },
+          "excluded": null,
+          "secondWave": null,
+          "diagnosedAfterTest": false
+        },
+        {
+          "id": "iii-6",
+          "label": "III-6",
+          "role": "Cousin",
+          "test": "non-carrier",
+          "deceased": false,
+          "signal": true,
+          "checks": [
+            {
+              "rule": "crc-fdr",
+              "verdict": "no_signal"
+            },
+            {
+              "rule": "lynch-amsterdam-ii",
+              "verdict": "signal"
+            }
+          ],
+          "notice": null,
+          "excluded": {
+            "code": "outside_scope",
+            "reason": "This relationship falls outside the scope of the family contact rule."
+          },
+          "secondWave": {
+            "from": "ii-1",
+            "fromLabel": "II-1",
+            "relationship": "nephew",
+            "degree": 2
+          },
+          "diagnosedAfterTest": false
+        },
+        {
+          "id": "iii-8",
+          "label": "III-8",
+          "role": "Cousin",
+          "test": "non-carrier",
+          "deceased": false,
+          "signal": true,
+          "checks": [
+            {
+              "rule": "crc-fdr",
+              "verdict": "no_signal"
+            },
+            {
+              "rule": "lynch-amsterdam-ii",
+              "verdict": "signal"
+            }
+          ],
+          "notice": null,
+          "excluded": {
+            "code": "outside_scope",
+            "reason": "This relationship falls outside the scope of the family contact rule."
+          },
+          "secondWave": {
+            "from": "ii-1",
+            "fromLabel": "II-1",
+            "relationship": "nephew",
+            "degree": 2
+          },
+          "diagnosedAfterTest": false
+        },
+        {
+          "id": "iii-9",
+          "label": "III-9",
+          "role": "Cousin",
+          "test": "non-carrier",
+          "deceased": false,
+          "signal": true,
+          "checks": [
+            {
+              "rule": "crc-fdr",
+              "verdict": "no_signal"
+            },
+            {
+              "rule": "lynch-amsterdam-ii",
+              "verdict": "signal"
+            }
+          ],
+          "notice": null,
+          "excluded": {
+            "code": "outside_scope",
+            "reason": "This relationship falls outside the scope of the family contact rule."
+          },
+          "secondWave": {
+            "from": "ii-1",
+            "fromLabel": "II-1",
+            "relationship": "niece",
+            "degree": 2
+          },
+          "diagnosedAfterTest": false
+        },
+        {
+          "id": "iii-10",
+          "label": "III-10",
+          "role": "Cousin",
+          "test": "non-carrier",
+          "deceased": false,
+          "signal": true,
+          "checks": [
+            {
+              "rule": "crc-fdr",
+              "verdict": "no_signal"
+            },
+            {
+              "rule": "lynch-amsterdam-ii",
+              "verdict": "signal"
+            }
+          ],
+          "notice": null,
+          "excluded": {
+            "code": "outside_scope",
+            "reason": "This relationship falls outside the scope of the family contact rule."
+          },
+          "secondWave": {
+            "from": "ii-1",
+            "fromLabel": "II-1",
+            "relationship": "nephew",
+            "degree": 2
+          },
+          "diagnosedAfterTest": false
+        },
+        {
+          "id": "iii-11",
+          "label": "III-11",
+          "role": "Cousin",
+          "test": "non-carrier",
+          "deceased": false,
+          "signal": true,
+          "checks": [
+            {
+              "rule": "crc-fdr",
+              "verdict": "no_signal"
+            },
+            {
+              "rule": "lynch-amsterdam-ii",
+              "verdict": "signal"
+            }
+          ],
+          "notice": null,
+          "excluded": {
+            "code": "outside_scope",
+            "reason": "This relationship falls outside the scope of the family contact rule."
+          },
+          "secondWave": {
+            "from": "ii-1",
+            "fromLabel": "II-1",
+            "relationship": "nephew",
+            "degree": 2
+          },
+          "diagnosedAfterTest": false
+        },
+        {
+          "id": "iii-12",
+          "label": "III-12",
+          "role": "Cousin",
+          "test": "non-carrier",
+          "deceased": false,
+          "signal": true,
+          "checks": [
+            {
+              "rule": "crc-fdr",
+              "verdict": "no_signal"
+            },
+            {
+              "rule": "lynch-amsterdam-ii",
+              "verdict": "signal"
+            }
+          ],
+          "notice": null,
+          "excluded": {
+            "code": "outside_scope",
+            "reason": "This relationship falls outside the scope of the family contact rule."
+          },
+          "secondWave": {
+            "from": "ii-1",
+            "fromLabel": "II-1",
+            "relationship": "niece",
+            "degree": 2
+          },
+          "diagnosedAfterTest": false
+        },
+        {
+          "id": "iii-13",
+          "label": "III-13",
+          "role": "Cousin",
+          "test": "non-carrier",
+          "deceased": false,
+          "signal": true,
+          "checks": [
+            {
+              "rule": "crc-fdr",
+              "verdict": "no_signal"
+            },
+            {
+              "rule": "lynch-amsterdam-ii",
+              "verdict": "signal"
+            }
+          ],
+          "notice": null,
+          "excluded": {
+            "code": "outside_scope",
+            "reason": "This relationship falls outside the scope of the family contact rule."
+          },
+          "secondWave": {
+            "from": "ii-1",
+            "fromLabel": "II-1",
+            "relationship": "niece",
+            "degree": 2
+          },
+          "diagnosedAfterTest": false
+        }
+      ],
+      "metrics": {
+        "carriers": 4,
+        "carriersWithSignal": 4,
+        "carriersOnNoticeList": 2,
+        "carriersReachedBySecondWave": 2,
+        "carriersNotReached": 0,
+        "nonCarriers": 10,
+        "nonCarriersWithSignal": 10
+      }
+    },
+    {
+      "id": "klancar-2020",
+      "title": "A Slovenian family with Lynch syndrome (MLH1)",
+      "country": "Slovenia",
+      "syndrome": "lynch",
+      "gene": "MLH1",
+      "asOfYear": 2020,
+      "source": {
+        "citation": "Klančar G, Blatnik A, Šetrajčič Dragoš V, et al. Genes (Basel). 2020;11(3):325.",
+        "title": "A Novel Germline MLH1 In-Frame Deletion in a Slovenian Lynch Syndrome Family Associated with Uncommon Isolated PMS2 Loss in Tumor Tissue",
+        "journal": "Genes (Basel)",
+        "year": 2020,
+        "doi": "10.3390/genes11030325",
+        "pmcid": "PMC7140785",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7140785/",
+        "license": "CC BY 4.0"
+      },
+      "people": 15,
+      "recordedEntries": 7,
+      "unrecorded": 2,
+      "proband": {
+        "label": "III-1",
+        "checks": [
+          {
+            "rule": "crc-fdr",
+            "label": "Colorectal cancer in a parent, brother, sister or child",
+            "verdict": "signal",
+            "headline": "Mother II-5 (41) had colorectal cancer",
+            "missing": [],
+            "summary": "II-5 (mother) at 41. Bowel specialists (the USMSTF) suggest a colonoscopy every 5 years from age 31: 10 years before the youngest diagnosis in the family, or at 40, whichever comes first."
+          },
+          {
+            "rule": "lynch-amsterdam-ii",
+            "label": "Family pattern of Lynch syndrome cancers (Amsterdam II)",
+            "verdict": "signal",
+            "headline": "5 family members, you included, match the Lynch syndrome pattern",
+            "missing": [
+              "A pathology report confirming each tumor",
+              "A doctor ruling out a different polyp condition (FAP)"
+            ],
+            "summary": "5 relatives had cancers linked to Lynch syndrome. I-4 is a parent, brother, sister or child of the others, the cancers span two generations, and one was found before 50. This is the classic pattern doctors call Amsterdam II."
+          }
+        ],
+        "patternFound": true
+      },
+      "paperCriterion": "Family history suggestive of Lynch syndrome (early onset, endometrial and ovarian cancer)",
+      "criterionCheck": null,
+      "noticeList": [
+        {
+          "id": "ii-4",
+          "label": "II-4",
+          "relationship": "father",
+          "degree": 1
+        },
+        {
+          "id": "ii-5",
+          "label": "II-5",
+          "relationship": "mother",
+          "degree": 1
+        },
+        {
+          "id": "iii-2",
+          "label": "III-2",
+          "relationship": "sister",
+          "degree": 1
+        },
+        {
+          "id": "i-1",
+          "label": "I-1",
+          "relationship": "grandfather",
+          "degree": 2
+        },
+        {
+          "id": "i-2",
+          "label": "I-2",
+          "relationship": "grandmother",
+          "degree": 2
+        },
+        {
+          "id": "i-3",
+          "label": "I-3",
+          "relationship": "grandfather",
+          "degree": 2
+        },
+        {
+          "id": "i-4",
+          "label": "I-4",
+          "relationship": "grandmother",
+          "degree": 2
+        },
+        {
+          "id": "ii-1",
+          "label": "II-1",
+          "relationship": "uncle",
+          "degree": 2
+        },
+        {
+          "id": "ii-2",
+          "label": "II-2",
+          "relationship": "uncle",
+          "degree": 2
+        },
+        {
+          "id": "ii-3",
+          "label": "II-3",
+          "relationship": "uncle",
+          "degree": 2
+        },
+        {
+          "id": "ii-6",
+          "label": "II-6",
+          "relationship": "uncle",
+          "degree": 2
+        }
+      ],
+      "carriers": [
+        {
+          "id": "ii-5",
+          "label": "II-5",
+          "role": "Mother",
+          "test": "carrier",
+          "deceased": false,
+          "signal": true,
+          "checks": [
+            {
+              "rule": "crc-fdr",
+              "verdict": "signal"
+            },
+            {
+              "rule": "lynch-amsterdam-ii",
+              "verdict": "signal"
+            }
+          ],
+          "notice": {
+            "relationship": "mother",
+            "degree": 1
+          },
+          "excluded": null,
+          "secondWave": null,
+          "diagnosedAfterTest": false
+        },
+        {
+          "id": "ii-6",
+          "label": "II-6",
+          "role": "Maternal uncle",
+          "test": "carrier",
+          "deceased": true,
+          "signal": true,
+          "checks": [
+            {
+              "rule": "crc-fdr",
+              "verdict": "signal"
+            },
+            {
+              "rule": "lynch-amsterdam-ii",
+              "verdict": "signal"
+            }
+          ],
+          "notice": {
+            "relationship": "uncle",
+            "degree": 2
+          },
+          "excluded": null,
+          "secondWave": null,
+          "diagnosedAfterTest": false
+        }
+      ],
+      "nonCarriers": [
+        {
+          "id": "iii-2",
+          "label": "III-2",
+          "role": "Sister",
+          "test": "non-carrier",
+          "deceased": false,
+          "signal": true,
+          "checks": [
+            {
+              "rule": "crc-fdr",
+              "verdict": "signal"
+            },
+            {
+              "rule": "lynch-amsterdam-ii",
+              "verdict": "signal"
+            }
+          ],
+          "notice": {
+            "relationship": "sister",
+            "degree": 1
+          },
+          "excluded": null,
+          "secondWave": null,
+          "diagnosedAfterTest": false
+        },
+        {
+          "id": "i-5",
+          "label": "I-5",
+          "role": "Great-uncle",
+          "test": "non-carrier",
+          "deceased": true,
+          "signal": true,
+          "checks": [
+            {
+              "rule": "crc-fdr",
+              "verdict": "signal"
+            },
+            {
+              "rule": "lynch-amsterdam-ii",
+              "verdict": "signal"
+            }
+          ],
+          "notice": null,
+          "excluded": {
+            "code": "outside_scope",
+            "reason": "This relationship falls outside the scope of the family contact rule."
+          },
+          "secondWave": {
+            "from": "ii-5",
+            "fromLabel": "II-5",
+            "relationship": "uncle",
+            "degree": 2
+          },
+          "diagnosedAfterTest": false
+        }
+      ],
+      "metrics": {
+        "carriers": 2,
+        "carriersWithSignal": 2,
+        "carriersOnNoticeList": 2,
+        "carriersReachedBySecondWave": 0,
+        "carriersNotReached": 0,
+        "nonCarriers": 2,
+        "nonCarriersWithSignal": 2
+      }
+    },
+    {
+      "id": "momma-2019",
+      "title": "Family N: Lynch syndrome followed for 45 years (MLH1)",
+      "country": "Japan",
+      "syndrome": "lynch",
+      "gene": "MLH1",
+      "asOfYear": 2019,
+      "source": {
+        "citation": "Momma T, Gonda K, Akama Y, et al. BMC Med Genet. 2019;20:67.",
+        "title": "MLH1 germline mutation associated with Lynch syndrome in a family followed for more than 45 years",
+        "journal": "BMC Medical Genetics",
+        "year": 2019,
+        "doi": "10.1186/s12881-019-0792-0",
+        "pmcid": "PMC6498505",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6498505/",
+        "license": "CC BY 4.0"
+      },
+      "people": 41,
+      "recordedEntries": 10,
+      "unrecorded": 0,
+      "proband": {
+        "label": "II-6",
+        "checks": [
+          {
+            "rule": "crc-fdr",
+            "label": "Colorectal cancer in a parent, brother, sister or child",
+            "verdict": "signal",
+            "headline": "Father I-1 (60), sister II-2 (33), sister II-3 (47), brother II-7 (35), sister II-8 (34) and son III-14 (46) had colorectal cancer",
+            "missing": [],
+            "summary": "I-1 (father) at 60, II-2 (sister) at 33, II-3 (sister) at 47, II-7 (brother) at 35, II-8 (sister) at 34, III-14 (son) at 46. Bowel specialists (the USMSTF) suggest a colonoscopy every 5 years from age 23: 10 years before the youngest diagnosis in the family, or at 40, whichever comes first."
+          },
+          {
+            "rule": "lynch-amsterdam-ii",
+            "label": "Family pattern of Lynch syndrome cancers (Amsterdam II)",
+            "verdict": "signal",
+            "headline": "8 family members, you included, match the Lynch syndrome pattern",
+            "missing": [
+              "A pathology report confirming each tumor",
+              "A doctor ruling out a different polyp condition (FAP)"
+            ],
+            "summary": "8 relatives had cancers linked to Lynch syndrome. I-1 is a parent, brother, sister or child of the others, the cancers span two generations, and one was found before 50. This is the classic pattern doctors call Amsterdam II."
+          }
+        ],
+        "patternFound": true
+      },
+      "paperCriterion": "Amsterdam criteria, revised Amsterdam II criteria and Bethesda guidelines",
+      "criterionCheck": {
+        "rule": "lynch-amsterdam-ii",
+        "label": "Family pattern of Lynch syndrome cancers (Amsterdam II)",
+        "verdict": "signal",
+        "headline": "8 family members, you included, match the Lynch syndrome pattern",
+        "missing": [
+          "A pathology report confirming each tumor",
+          "A doctor ruling out a different polyp condition (FAP)"
+        ],
+        "summary": "8 relatives had cancers linked to Lynch syndrome. I-1 is a parent, brother, sister or child of the others, the cancers span two generations, and one was found before 50. This is the classic pattern doctors call Amsterdam II."
+      },
+      "noticeList": [
+        {
+          "id": "i-1",
+          "label": "I-1",
+          "relationship": "father",
+          "degree": 1
+        },
+        {
+          "id": "i-2",
+          "label": "I-2",
+          "relationship": "mother",
+          "degree": 1
+        },
+        {
+          "id": "ii-2",
+          "label": "II-2",
+          "relationship": "sister",
+          "degree": 1
+        },
+        {
+          "id": "ii-3",
+          "label": "II-3",
+          "relationship": "sister",
+          "degree": 1
+        },
+        {
+          "id": "ii-4",
+          "label": "II-4",
+          "relationship": "brother",
+          "degree": 1
+        },
+        {
+          "id": "ii-7",
+          "label": "II-7",
+          "relationship": "brother",
+          "degree": 1
+        },
+        {
+          "id": "ii-8",
+          "label": "II-8",
+          "relationship": "sister",
+          "degree": 1
+        },
+        {
+          "id": "iii-14",
+          "label": "III-14",
+          "relationship": "son",
+          "degree": 1
+        },
+        {
+          "id": "iii-15",
+          "label": "III-15",
+          "relationship": "daughter",
+          "degree": 1
+        },
+        {
+          "id": "iii-16",
+          "label": "III-16",
+          "relationship": "daughter",
+          "degree": 1
+        },
+        {
+          "id": "of-ii-2-1",
+          "label": "Child of II-2 #1",
+          "relationship": "nephew",
+          "degree": 2
+        },
+        {
+          "id": "of-ii-2-2",
+          "label": "Child of II-2 #2",
+          "relationship": "nephew",
+          "degree": 2
+        },
+        {
+          "id": "of-ii-2-3",
+          "label": "Child of II-2 #3",
+          "relationship": "niece",
+          "degree": 2
+        },
+        {
+          "id": "of-ii-2-5",
+          "label": "Child of II-2 #5",
+          "relationship": "nephew",
+          "degree": 2
+        },
+        {
+          "id": "of-ii-3-1",
+          "label": "Child of II-3 #1",
+          "relationship": "niece",
+          "degree": 2
+        },
+        {
+          "id": "of-ii-3-2",
+          "label": "Child of II-3 #2",
+          "relationship": "nephew",
+          "degree": 2
+        },
+        {
+          "id": "of-ii-3-3",
+          "label": "Child of II-3 #3",
+          "relationship": "niece",
+          "degree": 2
+        },
+        {
+          "id": "of-ii-3-4",
+          "label": "Child of II-3 #4",
+          "relationship": "niece",
+          "degree": 2
+        },
+        {
+          "id": "of-ii-3-5",
+          "label": "Child of II-3 #5",
+          "relationship": "nephew",
+          "degree": 2
+        },
+        {
+          "id": "of-ii-4-1",
+          "label": "Child of II-4 #1",
+          "relationship": "sibling’s child",
+          "degree": 2
+        },
+        {
+          "id": "of-ii-4-2",
+          "label": "Child of II-4 #2",
+          "relationship": "sibling’s child",
+          "degree": 2
+        },
+        {
+          "id": "of-ii-4-3",
+          "label": "Child of II-4 #3",
+          "relationship": "sibling’s child",
+          "degree": 2
+        },
+        {
+          "id": "of-ii-4-4",
+          "label": "Child of II-4 #4",
+          "relationship": "sibling’s child",
+          "degree": 2
+        },
+        {
+          "id": "of-ii-7-1",
+          "label": "Child of II-7 #1",
+          "relationship": "niece",
+          "degree": 2
+        },
+        {
+          "id": "of-ii-7-2",
+          "label": "Child of II-7 #2",
+          "relationship": "niece",
+          "degree": 2
+        },
+        {
+          "id": "of-ii-7-3",
+          "label": "Child of II-7 #3",
+          "relationship": "nephew",
+          "degree": 2
+        },
+        {
+          "id": "of-ii-8-1",
+          "label": "Child of II-8 #1",
+          "relationship": "nephew",
+          "degree": 2
+        },
+        {
+          "id": "of-ii-8-2",
+          "label": "Child of II-8 #2",
+          "relationship": "nephew",
+          "degree": 2
+        },
+        {
+          "id": "of-ii-8-3",
+          "label": "Child of II-8 #3",
+          "relationship": "nephew",
+          "degree": 2
+        },
+        {
+          "id": "of-ii-8-4",
+          "label": "Child of II-8 #4",
+          "relationship": "niece",
+          "degree": 2
+        },
+        {
+          "id": "of-iii-16-1",
+          "label": "Child of III-16 #1",
+          "relationship": "grandson",
+          "degree": 2
+        },
+        {
+          "id": "of-iii-16-2",
+          "label": "Child of III-16 #2",
+          "relationship": "granddaughter",
+          "degree": 2
+        },
+        {
+          "id": "iii-4",
+          "label": "III-4",
+          "relationship": "niece",
+          "degree": 2
+        },
+        {
+          "id": "iv-1",
+          "label": "IV-1",
+          "relationship": "grandson",
+          "degree": 2
+        },
+        {
+          "id": "iv-2",
+          "label": "IV-2",
+          "relationship": "grandson",
+          "degree": 2
+        },
+        {
+          "id": "iv-3",
+          "label": "IV-3",
+          "relationship": "grandson",
+          "degree": 2
+        },
+        {
+          "id": "iv-4",
+          "label": "IV-4",
+          "relationship": "granddaughter",
+          "degree": 2
+        }
+      ],
+      "carriers": [
+        {
+          "id": "iii-15",
+          "label": "III-15",
+          "role": "Daughter",
+          "test": "carrier",
+          "deceased": false,
+          "signal": true,
+          "checks": [
+            {
+              "rule": "crc-fdr",
+              "verdict": "signal"
+            },
+            {
+              "rule": "lynch-amsterdam-ii",
+              "verdict": "signal"
+            }
+          ],
+          "notice": {
+            "relationship": "daughter",
+            "degree": 1
+          },
+          "excluded": null,
+          "secondWave": null,
+          "diagnosedAfterTest": false
+        },
+        {
+          "id": "iv-1",
+          "label": "IV-1",
+          "role": "Grandson",
+          "test": "carrier",
+          "deceased": false,
+          "signal": true,
+          "checks": [
+            {
+              "rule": "crc-fdr",
+              "verdict": "signal"
+            },
+            {
+              "rule": "lynch-amsterdam-ii",
+              "verdict": "signal"
+            }
+          ],
+          "notice": {
+            "relationship": "grandson",
+            "degree": 2
+          },
+          "excluded": null,
+          "secondWave": null,
+          "diagnosedAfterTest": false
+        },
+        {
+          "id": "iv-3",
+          "label": "IV-3",
+          "role": "Grandson",
+          "test": "carrier",
+          "deceased": false,
+          "signal": true,
+          "checks": [
+            {
+              "rule": "crc-fdr",
+              "verdict": "no_signal"
+            },
+            {
+              "rule": "lynch-amsterdam-ii",
+              "verdict": "signal"
+            }
+          ],
+          "notice": {
+            "relationship": "grandson",
+            "degree": 2
+          },
+          "excluded": null,
+          "secondWave": null,
+          "diagnosedAfterTest": false
+        }
+      ],
+      "nonCarriers": [
+        {
+          "id": "iii-16",
+          "label": "III-16",
+          "role": "Daughter",
+          "test": "non-carrier",
+          "deceased": false,
+          "signal": true,
+          "checks": [
+            {
+              "rule": "crc-fdr",
+              "verdict": "signal"
+            },
+            {
+              "rule": "lynch-amsterdam-ii",
+              "verdict": "signal"
+            }
+          ],
+          "notice": {
+            "relationship": "daughter",
+            "degree": 1
+          },
+          "excluded": null,
+          "secondWave": null,
+          "diagnosedAfterTest": false
+        },
+        {
+          "id": "iv-4",
+          "label": "IV-4",
+          "role": "Granddaughter",
+          "test": "non-carrier",
+          "deceased": false,
+          "signal": true,
+          "checks": [
+            {
+              "rule": "crc-fdr",
+              "verdict": "no_signal"
+            },
+            {
+              "rule": "lynch-amsterdam-ii",
+              "verdict": "signal"
+            }
+          ],
+          "notice": {
+            "relationship": "granddaughter",
+            "degree": 2
+          },
+          "excluded": null,
+          "secondWave": null,
+          "diagnosedAfterTest": false
+        }
+      ],
+      "metrics": {
+        "carriers": 3,
+        "carriersWithSignal": 3,
+        "carriersOnNoticeList": 3,
+        "carriersReachedBySecondWave": 0,
+        "carriersNotReached": 0,
+        "nonCarriers": 2,
+        "nonCarriersWithSignal": 2
+      }
+    },
+    {
+      "id": "jia-2018",
+      "title": "A Chinese family with Lynch syndrome (MLH1)",
+      "country": "China",
+      "syndrome": "lynch",
+      "gene": "MLH1",
+      "asOfYear": 2018,
+      "source": {
+        "citation": "Jia S, Zhang M, Sun Y, et al. BMC Med Genet. 2018;19:106.",
+        "title": "A Chinese family affected by lynch syndrome caused by MLH1 mutation",
+        "journal": "BMC Medical Genetics",
+        "year": 2018,
+        "doi": "10.1186/s12881-018-0605-x",
+        "pmcid": "PMC6014015",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6014015/",
+        "license": "CC BY 4.0"
+      },
+      "people": 20,
+      "recordedEntries": 5,
+      "unrecorded": 1,
+      "proband": {
+        "label": "III-7",
+        "checks": [
+          {
+            "rule": "crc-fdr",
+            "label": "Colorectal cancer in a parent, brother, sister or child",
+            "verdict": "signal",
+            "headline": "Mother II-2 (54), sister III-5 (61) and brother III-6 (57) had colorectal cancer",
+            "missing": [],
+            "summary": "II-2 (mother) at 54, III-5 (sister) at 61, III-6 (brother) at 57. Bowel specialists (the USMSTF) suggest a colonoscopy every 5 years from age 40: 10 years before the youngest diagnosis in the family, or at 40, whichever comes first."
+          },
+          {
+            "rule": "lynch-amsterdam-ii",
+            "label": "Family pattern of Lynch syndrome cancers (Amsterdam II)",
+            "verdict": "no_signal",
+            "headline": "Nothing found in the recorded history",
+            "missing": [],
+            "summary": "4 of the 3 relatives the Lynch syndrome pattern needs have a recorded cancer linked to it, or their family links do not form the pattern."
+          }
+        ],
+        "patternFound": true
+      },
+      "paperCriterion": "Amsterdam II criteria",
+      "criterionCheck": {
+        "rule": "lynch-amsterdam-ii",
+        "label": "Family pattern of Lynch syndrome cancers (Amsterdam II)",
+        "verdict": "no_signal",
+        "headline": "Nothing found in the recorded history",
+        "missing": [],
+        "summary": "4 of the 3 relatives the Lynch syndrome pattern needs have a recorded cancer linked to it, or their family links do not form the pattern."
+      },
+      "noticeList": [
+        {
+          "id": "ii-2",
+          "label": "II-2",
+          "relationship": "mother",
+          "degree": 1
+        },
+        {
+          "id": "ii-3",
+          "label": "II-3",
+          "relationship": "father",
+          "degree": 1
+        },
+        {
+          "id": "iii-5",
+          "label": "III-5",
+          "relationship": "sister",
+          "degree": 1
+        },
+        {
+          "id": "iii-6",
+          "label": "III-6",
+          "relationship": "brother",
+          "degree": 1
+        },
+        {
+          "id": "iv-8",
+          "label": "IV-8",
+          "relationship": "son",
+          "degree": 1
+        },
+        {
+          "id": "i-1",
+          "label": "I-1",
+          "relationship": "grandmother",
+          "degree": 2
+        },
+        {
+          "id": "i-2",
+          "label": "I-2",
+          "relationship": "grandfather",
+          "degree": 2
+        },
+        {
+          "id": "ii-1",
+          "label": "II-1",
+          "relationship": "uncle",
+          "degree": 2
+        },
+        {
+          "id": "iv-6",
+          "label": "IV-6",
+          "relationship": "nephew",
+          "degree": 2
+        },
+        {
+          "id": "iv-7",
+          "label": "IV-7",
+          "relationship": "nephew",
+          "degree": 2
+        }
+      ],
+      "carriers": [
+        {
+          "id": "iii-5",
+          "label": "III-5",
+          "role": "Sister",
+          "test": "carrier",
+          "deceased": false,
+          "signal": true,
+          "checks": [
+            {
+              "rule": "crc-fdr",
+              "verdict": "signal"
+            },
+            {
+              "rule": "lynch-amsterdam-ii",
+              "verdict": "no_signal"
+            }
+          ],
+          "notice": {
+            "relationship": "sister",
+            "degree": 1
+          },
+          "excluded": null,
+          "secondWave": null,
+          "diagnosedAfterTest": false
+        },
+        {
+          "id": "iii-6",
+          "label": "III-6",
+          "role": "Brother",
+          "test": "carrier",
+          "deceased": false,
+          "signal": true,
+          "checks": [
+            {
+              "rule": "crc-fdr",
+              "verdict": "signal"
+            },
+            {
+              "rule": "lynch-amsterdam-ii",
+              "verdict": "no_signal"
+            }
+          ],
+          "notice": {
+            "relationship": "brother",
+            "degree": 1
+          },
+          "excluded": null,
+          "secondWave": null,
+          "diagnosedAfterTest": false
+        },
+        {
+          "id": "iv-8",
+          "label": "IV-8",
+          "role": "Son",
+          "test": "carrier",
+          "deceased": false,
+          "signal": true,
+          "checks": [
+            {
+              "rule": "crc-fdr",
+              "verdict": "signal"
+            },
+            {
+              "rule": "lynch-amsterdam-ii",
+              "verdict": "no_signal"
+            }
+          ],
+          "notice": {
+            "relationship": "son",
+            "degree": 1
+          },
+          "excluded": null,
+          "secondWave": null,
+          "diagnosedAfterTest": false
+        }
+      ],
+      "nonCarriers": [
+        {
+          "id": "iv-6",
+          "label": "IV-6",
+          "role": "Nephew",
+          "test": "non-carrier",
+          "deceased": false,
+          "signal": true,
+          "checks": [
+            {
+              "rule": "crc-fdr",
+              "verdict": "signal"
+            },
+            {
+              "rule": "lynch-amsterdam-ii",
+              "verdict": "no_signal"
+            }
+          ],
+          "notice": {
+            "relationship": "nephew",
+            "degree": 2
+          },
+          "excluded": null,
+          "secondWave": null,
+          "diagnosedAfterTest": false
+        },
+        {
+          "id": "iv-7",
+          "label": "IV-7",
+          "role": "Nephew",
+          "test": "non-carrier",
+          "deceased": false,
+          "signal": true,
+          "checks": [
+            {
+              "rule": "crc-fdr",
+              "verdict": "signal"
+            },
+            {
+              "rule": "lynch-amsterdam-ii",
+              "verdict": "no_signal"
+            }
+          ],
+          "notice": {
+            "relationship": "nephew",
+            "degree": 2
+          },
+          "excluded": null,
+          "secondWave": null,
+          "diagnosedAfterTest": false
+        }
+      ],
+      "metrics": {
+        "carriers": 3,
+        "carriersWithSignal": 3,
+        "carriersOnNoticeList": 3,
+        "carriersReachedBySecondWave": 0,
+        "carriersNotReached": 0,
+        "nonCarriers": 2,
+        "nonCarriersWithSignal": 2
+      }
+    },
+    {
+      "id": "li-2019",
+      "title": "Four generations with BRCA1: two cancers found after the family test",
+      "country": "China",
+      "syndrome": "hboc",
+      "gene": "BRCA1",
+      "asOfYear": 2018,
+      "source": {
+        "citation": "Li W, Li L, Wu M. Hered Cancer Clin Pract. 2019;17:26.",
+        "title": "A family pedigree of malignancies associated with BRCA1 pathogenic variants: a reflection of the state of art in China",
+        "journal": "Hereditary Cancer in Clinical Practice",
+        "year": 2019,
+        "doi": "10.1186/s13053-019-0126-4",
+        "pmcid": "PMC6734459",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6734459/",
+        "license": "CC BY 4.0"
+      },
+      "people": 27,
+      "recordedEntries": 9,
+      "unrecorded": 1,
+      "proband": {
+        "label": "III-7",
+        "checks": [
+          {
+            "rule": "hboc-fhs7",
+            "label": "Family history check for hereditary breast and ovarian cancer",
+            "verdict": "signal",
+            "headline": "Mother II-5 (57), relative IV-1 (32), grandmother I-2 (59), aunt II-2 (57) and relative III-3 (49) had related cancers",
+            "missing": [],
+            "summary": "4 of the 7 questions of a short family history check (FHS-7) are answered yes: a parent, sibling or child had breast or ovarian cancer; a woman in the family had breast cancer before 50; two or more relatives had breast and/or ovarian cancer; two or more relatives had breast and/or bowel cancer."
+          }
+        ],
+        "patternFound": true
+      },
+      "paperCriterion": "Ovarian cancer with a family history of breast and ovarian cancer",
+      "criterionCheck": null,
+      "noticeList": [
+        {
+          "id": "ii-4",
+          "label": "II-4",
+          "relationship": "father",
+          "degree": 1
+        },
+        {
+          "id": "ii-5",
+          "label": "II-5",
+          "relationship": "mother",
+          "degree": 1
+        },
+        {
+          "id": "iii-11",
+          "label": "III-11",
+          "relationship": "sister",
+          "degree": 1
+        },
+        {
+          "id": "iii-12",
+          "label": "III-12",
+          "relationship": "sister",
+          "degree": 1
+        },
+        {
+          "id": "iii-5",
+          "label": "III-5",
+          "relationship": "brother",
+          "degree": 1
+        },
+        {
+          "id": "iii-9",
+          "label": "III-9",
+          "relationship": "sister",
+          "degree": 1
+        },
+        {
+          "id": "iv-3",
+          "label": "IV-3",
+          "relationship": "son",
+          "degree": 1
+        },
+        {
+          "id": "i-1",
+          "label": "I-1",
+          "relationship": "grandfather",
+          "degree": 2
+        },
+        {
+          "id": "i-2",
+          "label": "I-2",
+          "relationship": "grandmother",
+          "degree": 2
+        },
+        {
+          "id": "ii-2",
+          "label": "II-2",
+          "relationship": "aunt",
+          "degree": 2
+        },
+        {
+          "id": "ii-3",
+          "label": "II-3",
+          "relationship": "aunt",
+          "degree": 2
+        },
+        {
+          "id": "ii-6",
+          "label": "II-6",
+          "relationship": "uncle",
+          "degree": 2
+        },
+        {
+          "id": "iv-2",
+          "label": "IV-2",
+          "relationship": "niece",
+          "degree": 2
+        },
+        {
+          "id": "iv-4",
+          "label": "IV-4",
+          "relationship": "niece",
+          "degree": 2
+        },
+        {
+          "id": "iv-5",
+          "label": "IV-5",
+          "relationship": "nephew",
+          "degree": 2
+        },
+        {
+          "id": "iv-6",
+          "label": "IV-6",
+          "relationship": "niece",
+          "degree": 2
+        }
+      ],
+      "carriers": [
+        {
+          "id": "ii-5",
+          "label": "II-5",
+          "role": "Mother",
+          "test": "carrier",
+          "deceased": true,
+          "signal": true,
+          "checks": [
+            {
+              "rule": "hboc-fhs7",
+              "verdict": "signal"
+            }
+          ],
+          "notice": {
+            "relationship": "mother",
+            "degree": 1
+          },
+          "excluded": null,
+          "secondWave": null,
+          "diagnosedAfterTest": false
+        },
+        {
+          "id": "iii-5",
+          "label": "III-5",
+          "role": "Brother",
+          "test": "carrier",
+          "deceased": false,
+          "signal": true,
+          "checks": [
+            {
+              "rule": "hboc-fhs7",
+              "verdict": "signal"
+            }
+          ],
+          "notice": {
+            "relationship": "brother",
+            "degree": 1
+          },
+          "excluded": null,
+          "secondWave": null,
+          "diagnosedAfterTest": false
+        },
+        {
+          "id": "iii-9",
+          "label": "III-9",
+          "role": "Sister",
+          "test": "carrier",
+          "deceased": false,
+          "signal": true,
+          "checks": [
+            {
+              "rule": "hboc-fhs7",
+              "verdict": "signal"
+            }
+          ],
+          "notice": {
+            "relationship": "sister",
+            "degree": 1
+          },
+          "excluded": null,
+          "secondWave": null,
+          "diagnosedAfterTest": true
+        },
+        {
+          "id": "iii-11",
+          "label": "III-11",
+          "role": "Sister",
+          "test": "carrier",
+          "deceased": true,
+          "signal": true,
+          "checks": [
+            {
+              "rule": "hboc-fhs7",
+              "verdict": "signal"
+            }
+          ],
+          "notice": {
+            "relationship": "sister",
+            "degree": 1
+          },
+          "excluded": null,
+          "secondWave": null,
+          "diagnosedAfterTest": true
+        },
+        {
+          "id": "iii-12",
+          "label": "III-12",
+          "role": "Sister",
+          "test": "carrier",
+          "deceased": false,
+          "signal": true,
+          "checks": [
+            {
+              "rule": "hboc-fhs7",
+              "verdict": "signal"
+            }
+          ],
+          "notice": {
+            "relationship": "sister",
+            "degree": 1
+          },
+          "excluded": null,
+          "secondWave": null,
+          "diagnosedAfterTest": false
+        },
+        {
+          "id": "iv-4",
+          "label": "IV-4",
+          "role": "Niece",
+          "test": "carrier",
+          "deceased": false,
+          "signal": true,
+          "checks": [
+            {
+              "rule": "hboc-fhs7",
+              "verdict": "signal"
+            }
+          ],
+          "notice": {
+            "relationship": "niece",
+            "degree": 2
+          },
+          "excluded": null,
+          "secondWave": null,
+          "diagnosedAfterTest": false
+        },
+        {
+          "id": "iv-5",
+          "label": "IV-5",
+          "role": "Nephew",
+          "test": "carrier",
+          "deceased": false,
+          "signal": true,
+          "checks": [
+            {
+              "rule": "hboc-fhs7",
+              "verdict": "signal"
+            }
+          ],
+          "notice": {
+            "relationship": "nephew",
+            "degree": 2
+          },
+          "excluded": null,
+          "secondWave": null,
+          "diagnosedAfterTest": false
+        }
+      ],
+      "nonCarriers": [
+        {
+          "id": "iv-2",
+          "label": "IV-2",
+          "role": "Niece",
+          "test": "non-carrier",
+          "deceased": false,
+          "signal": true,
+          "checks": [
+            {
+              "rule": "hboc-fhs7",
+              "verdict": "signal"
+            }
+          ],
+          "notice": {
+            "relationship": "niece",
+            "degree": 2
+          },
+          "excluded": null,
+          "secondWave": null,
+          "diagnosedAfterTest": false
+        },
+        {
+          "id": "iv-3",
+          "label": "IV-3",
+          "role": "Son",
+          "test": "non-carrier",
+          "deceased": false,
+          "signal": true,
+          "checks": [
+            {
+              "rule": "hboc-fhs7",
+              "verdict": "signal"
+            }
+          ],
+          "notice": {
+            "relationship": "son",
+            "degree": 1
+          },
+          "excluded": null,
+          "secondWave": null,
+          "diagnosedAfterTest": false
+        }
+      ],
+      "metrics": {
+        "carriers": 7,
+        "carriersWithSignal": 7,
+        "carriersOnNoticeList": 7,
+        "carriersReachedBySecondWave": 0,
+        "carriersNotReached": 0,
+        "nonCarriers": 2,
+        "nonCarriersWithSignal": 2
+      }
+    },
+    {
+      "id": "palmirotta-2018",
+      "title": "A southern Italian family with BRCA1",
+      "country": "Italy",
+      "syndrome": "hboc",
+      "gene": "BRCA1",
+      "asOfYear": 2018,
+      "source": {
+        "citation": "Palmirotta R, Lovero D, Stucci LS, et al. Int J Mol Sci. 2018;19(1):285.",
+        "title": "Double Heterozygosity for BRCA1 Pathogenic Variant and BRCA2 Polymorphic Stop Codon K3326X: A Case Report in a Southern Italian Family",
+        "journal": "International Journal of Molecular Sciences",
+        "year": 2018,
+        "doi": "10.3390/ijms19010285",
+        "pmcid": "PMC5796231",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5796231/",
+        "license": "CC BY 4.0"
+      },
+      "people": 29,
+      "recordedEntries": 6,
+      "unrecorded": 2,
+      "proband": {
+        "label": "III-2",
+        "checks": [
+          {
+            "rule": "hboc-fhs7",
+            "label": "Family history check for hereditary breast and ovarian cancer",
+            "verdict": "signal",
+            "headline": "Sister III-3 (56), grandmother I-3 (70), aunt II-10 (59) and aunt II-7 (70) had related cancers",
+            "missing": [],
+            "summary": "3 of the 7 questions of a short family history check (FHS-7) are answered yes: a parent, sibling or child had breast or ovarian cancer; two or more relatives had breast and/or ovarian cancer; two or more relatives had breast and/or bowel cancer."
+          }
+        ],
+        "patternFound": true
+      },
+      "paperCriterion": "Early-onset bilateral breast cancer with a family history of breast and ovarian cancer",
+      "criterionCheck": null,
+      "noticeList": [
+        {
+          "id": "ii-8",
+          "label": "II-8",
+          "relationship": "father",
+          "degree": 1
+        },
+        {
+          "id": "ii-9",
+          "label": "II-9",
+          "relationship": "mother",
+          "degree": 1
+        },
+        {
+          "id": "iii-3",
+          "label": "III-3",
+          "relationship": "sister",
+          "degree": 1
+        },
+        {
+          "id": "iv-1",
+          "label": "IV-1",
+          "relationship": "daughter",
+          "degree": 1
+        },
+        {
+          "id": "iv-2",
+          "label": "IV-2",
+          "relationship": "son",
+          "degree": 1
+        },
+        {
+          "id": "iv-3",
+          "label": "IV-3",
+          "relationship": "daughter",
+          "degree": 1
+        },
+        {
+          "id": "i-1",
+          "label": "I-1",
+          "relationship": "grandmother",
+          "degree": 2
+        },
+        {
+          "id": "i-2",
+          "label": "I-2",
+          "relationship": "grandfather",
+          "degree": 2
+        },
+        {
+          "id": "i-3",
+          "label": "I-3",
+          "relationship": "grandmother",
+          "degree": 2
+        },
+        {
+          "id": "i-4",
+          "label": "I-4",
+          "relationship": "grandfather",
+          "degree": 2
+        },
+        {
+          "id": "ii-10",
+          "label": "II-10",
+          "relationship": "aunt",
+          "degree": 2
+        },
+        {
+          "id": "ii-11",
+          "label": "II-11",
+          "relationship": "aunt",
+          "degree": 2
+        },
+        {
+          "id": "ii-12",
+          "label": "II-12",
+          "relationship": "uncle",
+          "degree": 2
+        },
+        {
+          "id": "ii-13",
+          "label": "II-13",
+          "relationship": "aunt",
+          "degree": 2
+        },
+        {
+          "id": "ii-7",
+          "label": "II-7",
+          "relationship": "aunt",
+          "degree": 2
+        }
+      ],
+      "carriers": [
+        {
+          "id": "ii-9",
+          "label": "II-9",
+          "role": "Mother",
+          "test": "carrier",
+          "deceased": false,
+          "signal": true,
+          "checks": [
+            {
+              "rule": "hboc-fhs7",
+              "verdict": "signal"
+            }
+          ],
+          "notice": {
+            "relationship": "mother",
+            "degree": 1
+          },
+          "excluded": null,
+          "secondWave": null,
+          "diagnosedAfterTest": false
+        },
+        {
+          "id": "iii-3",
+          "label": "III-3",
+          "role": "Sister",
+          "test": "carrier",
+          "deceased": true,
+          "signal": true,
+          "checks": [
+            {
+              "rule": "hboc-fhs7",
+              "verdict": "signal"
+            }
+          ],
+          "notice": {
+            "relationship": "sister",
+            "degree": 1
+          },
+          "excluded": null,
+          "secondWave": null,
+          "diagnosedAfterTest": false
+        },
+        {
+          "id": "iii-6",
+          "label": "III-6",
+          "role": "Cousin",
+          "test": "carrier",
+          "deceased": false,
+          "signal": true,
+          "checks": [
+            {
+              "rule": "hboc-fhs7",
+              "verdict": "signal"
+            }
+          ],
+          "notice": null,
+          "excluded": {
+            "code": "outside_scope",
+            "reason": "This relationship falls outside the scope of the family contact rule."
+          },
+          "secondWave": {
+            "from": "ii-9",
+            "fromLabel": "II-9",
+            "relationship": "niece",
+            "degree": 2
+          },
+          "diagnosedAfterTest": false
+        },
+        {
+          "id": "iii-7",
+          "label": "III-7",
+          "role": "Cousin",
+          "test": "carrier",
+          "deceased": false,
+          "signal": true,
+          "checks": [
+            {
+              "rule": "hboc-fhs7",
+              "verdict": "signal"
+            }
+          ],
+          "notice": null,
+          "excluded": {
+            "code": "outside_scope",
+            "reason": "This relationship falls outside the scope of the family contact rule."
+          },
+          "secondWave": {
+            "from": "ii-9",
+            "fromLabel": "II-9",
+            "relationship": "nephew",
+            "degree": 2
+          },
+          "diagnosedAfterTest": false
+        },
+        {
+          "id": "iii-8",
+          "label": "III-8",
+          "role": "Cousin",
+          "test": "carrier",
+          "deceased": false,
+          "signal": true,
+          "checks": [
+            {
+              "rule": "hboc-fhs7",
+              "verdict": "signal"
+            }
+          ],
+          "notice": null,
+          "excluded": {
+            "code": "outside_scope",
+            "reason": "This relationship falls outside the scope of the family contact rule."
+          },
+          "secondWave": {
+            "from": "ii-9",
+            "fromLabel": "II-9",
+            "relationship": "nephew",
+            "degree": 2
+          },
+          "diagnosedAfterTest": false
+        },
+        {
+          "id": "iv-1",
+          "label": "IV-1",
+          "role": "Daughter",
+          "test": "carrier",
+          "deceased": false,
+          "signal": true,
+          "checks": [
+            {
+              "rule": "hboc-fhs7",
+              "verdict": "signal"
+            }
+          ],
+          "notice": {
+            "relationship": "daughter",
+            "degree": 1
+          },
+          "excluded": null,
+          "secondWave": null,
+          "diagnosedAfterTest": false
+        }
+      ],
+      "nonCarriers": [
+        {
+          "id": "iii-4",
+          "label": "III-4",
+          "role": "Cousin",
+          "test": "non-carrier",
+          "deceased": false,
+          "signal": true,
+          "checks": [
+            {
+              "rule": "hboc-fhs7",
+              "verdict": "signal"
+            }
+          ],
+          "notice": null,
+          "excluded": {
+            "code": "outside_scope",
+            "reason": "This relationship falls outside the scope of the family contact rule."
+          },
+          "secondWave": {
+            "from": "ii-9",
+            "fromLabel": "II-9",
+            "relationship": "nephew",
+            "degree": 2
+          },
+          "diagnosedAfterTest": false
+        },
+        {
+          "id": "iii-5",
+          "label": "III-5",
+          "role": "Cousin",
+          "test": "non-carrier",
+          "deceased": false,
+          "signal": true,
+          "checks": [
+            {
+              "rule": "hboc-fhs7",
+              "verdict": "signal"
+            }
+          ],
+          "notice": null,
+          "excluded": {
+            "code": "outside_scope",
+            "reason": "This relationship falls outside the scope of the family contact rule."
+          },
+          "secondWave": {
+            "from": "ii-9",
+            "fromLabel": "II-9",
+            "relationship": "niece",
+            "degree": 2
+          },
+          "diagnosedAfterTest": false
+        },
+        {
+          "id": "iii-13",
+          "label": "III-13",
+          "role": "Cousin",
+          "test": "non-carrier",
+          "deceased": false,
+          "signal": true,
+          "checks": [
+            {
+              "rule": "hboc-fhs7",
+              "verdict": "signal"
+            }
+          ],
+          "notice": null,
+          "excluded": {
+            "code": "outside_scope",
+            "reason": "This relationship falls outside the scope of the family contact rule."
+          },
+          "secondWave": {
+            "from": "ii-9",
+            "fromLabel": "II-9",
+            "relationship": "niece",
+            "degree": 2
+          },
+          "diagnosedAfterTest": false
+        },
+        {
+          "id": "iii-14",
+          "label": "III-14",
+          "role": "Cousin",
+          "test": "non-carrier",
+          "deceased": false,
+          "signal": true,
+          "checks": [
+            {
+              "rule": "hboc-fhs7",
+              "verdict": "signal"
+            }
+          ],
+          "notice": null,
+          "excluded": {
+            "code": "outside_scope",
+            "reason": "This relationship falls outside the scope of the family contact rule."
+          },
+          "secondWave": {
+            "from": "ii-9",
+            "fromLabel": "II-9",
+            "relationship": "nephew",
+            "degree": 2
+          },
+          "diagnosedAfterTest": false
+        },
+        {
+          "id": "iii-15",
+          "label": "III-15",
+          "role": "Cousin",
+          "test": "non-carrier",
+          "deceased": false,
+          "signal": true,
+          "checks": [
+            {
+              "rule": "hboc-fhs7",
+              "verdict": "signal"
+            }
+          ],
+          "notice": null,
+          "excluded": {
+            "code": "outside_scope",
+            "reason": "This relationship falls outside the scope of the family contact rule."
+          },
+          "secondWave": {
+            "from": "ii-9",
+            "fromLabel": "II-9",
+            "relationship": "niece",
+            "degree": 2
+          },
+          "diagnosedAfterTest": false
+        },
+        {
+          "id": "iv-3",
+          "label": "IV-3",
+          "role": "Daughter",
+          "test": "non-carrier",
+          "deceased": false,
+          "signal": true,
+          "checks": [
+            {
+              "rule": "hboc-fhs7",
+              "verdict": "signal"
+            }
+          ],
+          "notice": {
+            "relationship": "daughter",
+            "degree": 1
+          },
+          "excluded": null,
+          "secondWave": null,
+          "diagnosedAfterTest": false
+        }
+      ],
+      "metrics": {
+        "carriers": 6,
+        "carriersWithSignal": 6,
+        "carriersOnNoticeList": 3,
+        "carriersReachedBySecondWave": 3,
+        "carriersNotReached": 0,
+        "nonCarriers": 6,
+        "nonCarriersWithSignal": 6
+      }
+    },
+    {
+      "id": "jin-2019",
+      "title": "Cascade screening for familial hypercholesterolemia (LDLR)",
+      "country": "China",
+      "syndrome": "fh",
+      "gene": "LDLR",
+      "asOfYear": 2019,
+      "source": {
+        "citation": "Jin W, et al. BMC Med Genet. 2019;20:173.",
+        "title": "Cascade screening for familial hypercholesterolemia: identification of the C308Y mutation in LDL-R",
+        "journal": "BMC Medical Genetics",
+        "year": 2019,
+        "doi": "10.1186/s12881-019-0901-0",
+        "pmcid": "PMC6842482",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6842482/",
+        "license": "CC BY 4.0"
+      },
+      "people": 19,
+      "recordedEntries": 11,
+      "unrecorded": 0,
+      "proband": {
+        "label": "II-9",
+        "checks": [
+          {
+            "rule": "ascvd-premature-fdr",
+            "label": "Early heart disease or stroke in a parent, brother, sister or child",
+            "verdict": "incomplete",
+            "headline": "Needs: age at onset for I-3",
+            "missing": [
+              "Age at onset for I-3"
+            ],
+            "summary": "Heart disease or stroke is recorded for I-3 (father), but the age or sex needed to tell whether it came early is missing."
+          }
+        ],
+        "patternFound": false
+      },
+      "paperCriterion": "Dutch Lipid Clinic Network criteria",
+      "criterionCheck": null,
+      "noticeList": [
+        {
+          "id": "i-3",
+          "label": "I-3",
+          "relationship": "father",
+          "degree": 1
+        },
+        {
+          "id": "i-4",
+          "label": "I-4",
+          "relationship": "mother",
+          "degree": 1
+        },
+        {
+          "id": "ii-10",
+          "label": "II-10",
+          "relationship": "brother",
+          "degree": 1
+        },
+        {
+          "id": "ii-11",
+          "label": "II-11",
+          "relationship": "sister",
+          "degree": 1
+        },
+        {
+          "id": "ii-6",
+          "label": "II-6",
+          "relationship": "sister",
+          "degree": 1
+        },
+        {
+          "id": "ii-7",
+          "label": "II-7",
+          "relationship": "sister",
+          "degree": 1
+        },
+        {
+          "id": "ii-8",
+          "label": "II-8",
+          "relationship": "sister",
+          "degree": 1
+        },
+        {
+          "id": "iii-2",
+          "label": "III-2",
+          "relationship": "son",
+          "degree": 1
+        },
+        {
+          "id": "i-1",
+          "label": "I-1",
+          "relationship": "uncle",
+          "degree": 2
+        },
+        {
+          "id": "p0-1",
+          "label": "Parent of I-1 and I-3",
+          "relationship": "grandparent",
+          "degree": 2
+        },
+        {
+          "id": "p0-2",
+          "label": "Parent of I-1 and I-3",
+          "relationship": "grandparent",
+          "degree": 2
+        }
+      ],
+      "carriers": [
+        {
+          "id": "i-3",
+          "label": "I-3",
+          "role": "Father",
+          "test": "carrier",
+          "deceased": false,
+          "signal": true,
+          "checks": [
+            {
+              "rule": "ascvd-premature-fdr",
+              "verdict": "signal"
+            }
+          ],
+          "notice": {
+            "relationship": "father",
+            "degree": 1
+          },
+          "excluded": null,
+          "secondWave": null,
+          "diagnosedAfterTest": true
+        },
+        {
+          "id": "ii-1",
+          "label": "II-1",
+          "role": "Cousin",
+          "test": "carrier",
+          "deceased": false,
+          "signal": false,
+          "checks": [
+            {
+              "rule": "ascvd-premature-fdr",
+              "verdict": "no_signal"
+            }
+          ],
+          "notice": null,
+          "excluded": {
+            "code": "outside_scope",
+            "reason": "This relationship falls outside the scope of the family contact rule."
+          },
+          "secondWave": {
+            "from": "i-3",
+            "fromLabel": "I-3",
+            "relationship": "niece",
+            "degree": 2
+          },
+          "diagnosedAfterTest": true
+        },
+        {
+          "id": "ii-3",
+          "label": "II-3",
+          "role": "Cousin",
+          "test": "carrier",
+          "deceased": false,
+          "signal": false,
+          "checks": [
+            {
+              "rule": "ascvd-premature-fdr",
+              "verdict": "no_signal"
+            }
+          ],
+          "notice": null,
+          "excluded": {
+            "code": "outside_scope",
+            "reason": "This relationship falls outside the scope of the family contact rule."
+          },
+          "secondWave": {
+            "from": "i-3",
+            "fromLabel": "I-3",
+            "relationship": "niece",
+            "degree": 2
+          },
+          "diagnosedAfterTest": true
+        },
+        {
+          "id": "ii-5",
+          "label": "II-5",
+          "role": "Cousin",
+          "test": "carrier",
+          "deceased": false,
+          "signal": false,
+          "checks": [
+            {
+              "rule": "ascvd-premature-fdr",
+              "verdict": "no_signal"
+            }
+          ],
+          "notice": null,
+          "excluded": {
+            "code": "outside_scope",
+            "reason": "This relationship falls outside the scope of the family contact rule."
+          },
+          "secondWave": {
+            "from": "i-3",
+            "fromLabel": "I-3",
+            "relationship": "nephew",
+            "degree": 2
+          },
+          "diagnosedAfterTest": true
+        },
+        {
+          "id": "ii-7",
+          "label": "II-7",
+          "role": "Sister",
+          "test": "carrier",
+          "deceased": false,
+          "signal": true,
+          "checks": [
+            {
+              "rule": "ascvd-premature-fdr",
+              "verdict": "signal"
+            }
+          ],
+          "notice": {
+            "relationship": "sister",
+            "degree": 1
+          },
+          "excluded": null,
+          "secondWave": null,
+          "diagnosedAfterTest": true
+        },
+        {
+          "id": "ii-8",
+          "label": "II-8",
+          "role": "Sister",
+          "test": "carrier",
+          "deceased": false,
+          "signal": true,
+          "checks": [
+            {
+              "rule": "ascvd-premature-fdr",
+              "verdict": "signal"
+            }
+          ],
+          "notice": {
+            "relationship": "sister",
+            "degree": 1
+          },
+          "excluded": null,
+          "secondWave": null,
+          "diagnosedAfterTest": true
+        },
+        {
+          "id": "ii-10",
+          "label": "II-10",
+          "role": "Brother",
+          "test": "carrier",
+          "deceased": false,
+          "signal": true,
+          "checks": [
+            {
+              "rule": "ascvd-premature-fdr",
+              "verdict": "signal"
+            }
+          ],
+          "notice": {
+            "relationship": "brother",
+            "degree": 1
+          },
+          "excluded": null,
+          "secondWave": null,
+          "diagnosedAfterTest": true
+        },
+        {
+          "id": "iii-2",
+          "label": "III-2",
+          "role": "Son",
+          "test": "carrier",
+          "deceased": false,
+          "signal": true,
+          "checks": [
+            {
+              "rule": "ascvd-premature-fdr",
+              "verdict": "signal"
+            }
+          ],
+          "notice": {
+            "relationship": "son",
+            "degree": 1
+          },
+          "excluded": null,
+          "secondWave": null,
+          "diagnosedAfterTest": true
+        }
+      ],
+      "nonCarriers": [
+        {
+          "id": "i-4",
+          "label": "I-4",
+          "role": "Mother",
+          "test": "non-carrier",
+          "deceased": false,
+          "signal": true,
+          "checks": [
+            {
+              "rule": "ascvd-premature-fdr",
+              "verdict": "signal"
+            }
+          ],
+          "notice": {
+            "relationship": "mother",
+            "degree": 1
+          },
+          "excluded": null,
+          "secondWave": null,
+          "diagnosedAfterTest": false
+        },
+        {
+          "id": "ii-2",
+          "label": "II-2",
+          "role": "Cousin",
+          "test": "non-carrier",
+          "deceased": false,
+          "signal": false,
+          "checks": [
+            {
+              "rule": "ascvd-premature-fdr",
+              "verdict": "no_signal"
+            }
+          ],
+          "notice": null,
+          "excluded": {
+            "code": "outside_scope",
+            "reason": "This relationship falls outside the scope of the family contact rule."
+          },
+          "secondWave": {
+            "from": "i-3",
+            "fromLabel": "I-3",
+            "relationship": "niece",
+            "degree": 2
+          },
+          "diagnosedAfterTest": false
+        },
+        {
+          "id": "ii-4",
+          "label": "II-4",
+          "role": "Cousin",
+          "test": "non-carrier",
+          "deceased": false,
+          "signal": false,
+          "checks": [
+            {
+              "rule": "ascvd-premature-fdr",
+              "verdict": "no_signal"
+            }
+          ],
+          "notice": null,
+          "excluded": {
+            "code": "outside_scope",
+            "reason": "This relationship falls outside the scope of the family contact rule."
+          },
+          "secondWave": {
+            "from": "i-3",
+            "fromLabel": "I-3",
+            "relationship": "nephew",
+            "degree": 2
+          },
+          "diagnosedAfterTest": false
+        },
+        {
+          "id": "ii-6",
+          "label": "II-6",
+          "role": "Sister",
+          "test": "non-carrier",
+          "deceased": false,
+          "signal": true,
+          "checks": [
+            {
+              "rule": "ascvd-premature-fdr",
+              "verdict": "signal"
+            }
+          ],
+          "notice": {
+            "relationship": "sister",
+            "degree": 1
+          },
+          "excluded": null,
+          "secondWave": null,
+          "diagnosedAfterTest": false
+        },
+        {
+          "id": "ii-11",
+          "label": "II-11",
+          "role": "Sister",
+          "test": "non-carrier",
+          "deceased": false,
+          "signal": true,
+          "checks": [
+            {
+              "rule": "ascvd-premature-fdr",
+              "verdict": "signal"
+            }
+          ],
+          "notice": {
+            "relationship": "sister",
+            "degree": 1
+          },
+          "excluded": null,
+          "secondWave": null,
+          "diagnosedAfterTest": false
+        },
+        {
+          "id": "iii-1",
+          "label": "III-1",
+          "role": "Cousin’s son",
+          "test": "non-carrier",
+          "deceased": false,
+          "signal": false,
+          "checks": [
+            {
+              "rule": "ascvd-premature-fdr",
+              "verdict": "no_signal"
+            }
+          ],
+          "notice": null,
+          "excluded": {
+            "code": "outside_scope",
+            "reason": "This relationship falls outside the scope of the family contact rule."
+          },
+          "secondWave": {
+            "from": "ii-1",
+            "fromLabel": "II-1",
+            "relationship": "nephew",
+            "degree": 2
+          },
+          "diagnosedAfterTest": false
+        }
+      ],
+      "metrics": {
+        "carriers": 8,
+        "carriersWithSignal": 5,
+        "carriersOnNoticeList": 5,
+        "carriersReachedBySecondWave": 3,
+        "carriersNotReached": 0,
+        "nonCarriers": 6,
+        "nonCarriersWithSignal": 3
+      }
+    }
+  ],
+  "totals": {
+    "families": 7,
+    "patternFound": 6,
+    "carriers": 33,
+    "carriersWithSignal": 30,
+    "carriersOnNoticeList": 25,
+    "carriersReachedBySecondWave": 8,
+    "carriersNotReached": 0,
+    "nonCarriers": 30,
+    "nonCarriersWithSignal": 27
+  }
+}

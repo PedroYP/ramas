@@ -104,6 +104,13 @@ await step('NetworkX agrees on all 456,130 kinship classifications', () => {
   return `${fresh.agreed.toLocaleString('en-US')} agreed, SHA ${fresh.corpusAndClassificationsSha256.slice(0, 12)}…`;
 });
 
+await step('Published families: Ramas finds what clinicians found (7 real pedigrees)', () => {
+  const out = run(node, ['eval/published/run.mjs', '--check']);
+  const totals = JSON.parse(readFileSync(join(root, 'eval/published/results.json'), 'utf8')).totals;
+  if (!/reproduce their stored results/.test(out)) throw new Error('The published families no longer match their stored results.');
+  return `${totals.patternFound}/${totals.families} patterns, ${totals.carriersOnNoticeList + totals.carriersReachedBySecondWave}/${totals.carriers} carriers reached`;
+});
+
 await step('Public health evaluation reproduces (Relate Python binding)', () => {
   run(python, ['eval/territory/run.py', '--check']);
 });

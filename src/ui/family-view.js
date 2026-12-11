@@ -129,7 +129,10 @@ function familiesMenu(state) {
   const trees = state.trees || [];
   const item = (id, title, subtitle, active, action) => `<li><button class="menu-row ${active ? 'active' : ''}" data-action="${action}" data-id="${e(id)}" aria-current="${active ? 'true' : 'false'}">
     <span><b>${e(title)}</b><small>${e(subtitle)}</small></span>${active ? icon('check', 15) : ''}</button></li>`;
-  return `<ul class="menu-list">${item('demo', 'Rosa’s family', 'Guided example', state.workspace !== 'personal', 'open-demo')}</ul>
+  const examples = state.examples || [];
+  return `<ul class="menu-list">${item('demo', 'Rosa’s family', 'Guided example', state.workspace === 'demo', 'open-demo')}</ul>
+    ${examples.length ? `<h3 class="menu-group">Published families</h3><ul class="menu-list published">${examples.map(example => item(example.id, example.title,
+      `${example.gene} · ${example.country} · ${example.year}`, state.treeId === example.id, 'open-tree-id')).join('')}</ul>` : ''}
     ${groups.map(([role, title]) => {
       const list = trees.filter(tree => tree.role === role);
       return list.length ? `<h3 class="menu-group">${title}</h3><ul class="menu-list">${list.map(tree => item(tree.id, tree.title,
@@ -205,6 +208,40 @@ function filiationPreview(preview, state) {
     <small>${icon('shield', 12)} Nothing was saved: Relate ran the change inside a transaction and rolled it back.</small></div>`;
 }
 
+const TEST_WORDS = {carrier:'Carrier (tested)', 'non-carrier':'Not a carrier (tested)', obligate:'Obligate carrier (not tested)', untested:'Not tested'};
+// A real family from a published case report: its source, what the clinicians found with
+// genetic testing, and what Ramas finds now from the recorded family history alone.
+export function publicationCard(state, selected) {
+  const pub = state.publication;
+  if (!pub) return '';
+  const label = id => state.pedigree?.find(item => item.id === id)?.label ?? id;
+  const carriers = (pub.carriers || []).filter(id => id !== state.profile);
+  const listed = carriers.filter(id => state.candidates.some(item => item.id === id));
+  const rows = carriers.map(id => {
+    const candidate = state.candidates.find(item => item.id === id);
+    const out = state.excluded.find(item => item.id === id);
+    const status = candidate ? `On the notice list · ${candidate.relationship}`
+      : out?.code === 'outside_scope' ? 'Beyond second degree: reached when the notice is repeated from a carrier'
+      : out?.reason ?? 'Not on the notice list';
+    return `<li class="${candidate ? 'listed' : 'beyond'}"><b>${e(label(id))}</b><span>${e(status)}</span></li>`;
+  }).join('');
+  const chosen = state.pedigree?.find(item => item.id === selected);
+  return `<section class="panel-card published-card" aria-label="Published case">
+    <span class="section-label">${icon('book', 13)} Published case · ${e(pub.license ?? '')} · ${e(pub.country ?? '')}</span>
+    <h3>${e(pub.title)}</h3>
+    <p>${e(pub.summary ?? '')}</p>
+    <p class="published-cite"><a href="${e(pub.doi ? 'https://doi.org/' + pub.doi : pub.url)}" target="_blank" rel="noopener">${e(pub.citation ?? pub.articleTitle ?? 'Source')} ${icon('external', 12)}</a></p>
+    <div class="published-compare">
+      <div><span class="published-kicker">What the clinicians found</span><p>${e(pub.finding ?? '')}</p></div>
+      <div><span class="published-kicker">What Ramas finds from the family history</span>
+        <p>${listed.length} of ${carriers.length} relatives who tested positive are on the proband’s notice list. Open <b>Signals</b> for the pattern Ramas raises before any test.</p>
+        <ul class="published-carriers">${rows}</ul></div>
+    </div>
+    ${chosen ? `<p class="readout-note">${e(chosen.label)} in the published pedigree · ${e(TEST_WORDS[chosen.test] ?? 'Not tested')}</p>` : ''}
+    ${(pub.unrecorded || []).length ? `<p class="readout-note">Not in the Ramas catalog, kept out of the rules: ${e(pub.unrecorded.join('; '))}.</p>` : ''}
+  </section>`;
+}
+
 export function renderFamily(state, selected, routeIndex = null, view = {}) {
   const route = activeRoute(state, selected, routeIndex);
   const tab = view.tab || 'person';
@@ -214,8 +251,8 @@ export function renderFamily(state, selected, routeIndex = null, view = {}) {
   const meta = queryKind === 'signals' ? view.signals : queryKind === 'naive' ? view.naive?.meta : view.kinshipMeta;
   const body = tab === 'learn' ? view.learn ?? ''
     : tab === 'health' ? healthTab(state, selected)
-    : tab === 'signals' ? `<div class="stage-readout">${renderSignals(state, {...view, selected})}${renderCypher(queryKind, meta || {}, view.cypherOpen)}</div>`
-    : personTab(state, selected, route, view);
+    : tab === 'signals' ? `<div class="stage-readout">${renderSignals(state, {...view, selected})}${publicationCard(state, selected)}${renderCypher(queryKind, meta || {}, view.cypherOpen)}</div>`
+    : publicationCard(state, selected) + personTab(state, selected, route, view);
   const expanded = !!view.expanded && !view.detailsHidden;
   return `<div class="family-shell ${view.detailsHidden ? 'details-hidden' : ''} ${view.sheet ? 'sheet-' + view.sheet : ''} ${expanded ? 'panel-expanded' : ''}">
     ${renderStage(state, {...view, selected, path:route.path, familyMenu:familiesMenu(state), peopleMenu:peopleMenu(state, {...view, selected})})}

@@ -1,5 +1,6 @@
 import {FamilyRepository} from './repository.js';
 import {identityFields} from './editor.js';
+import {PUBLISHED_FAMILIES} from './published/index.js';
 
 // The guided example and the first personal tree keep their original OPFS names.
 // Later trees (a caregiver's relatives, a clinician's patient families) each get a
@@ -9,9 +10,18 @@ const LEGACY = {
   personal:{store:'ramas_v1_family_personal', inbox:'ramas_personal_v1_inbox_', kind:'personal'},
 };
 const ROLES = new Set(['self', 'caregiver', 'clinician']);
+// Real families from published case reports: example trees like Rosa's, one store each.
+const PUBLISHED = new Map(PUBLISHED_FAMILIES.map(family => ['pub-' + family.id, family]));
+export const EXAMPLES = PUBLISHED_FAMILIES.map(family => ({id:'pub-' + family.id, title:family.title, country:family.country,
+  gene:family.paper.gene, syndrome:family.paper.syndrome, year:family.source.year}));
+const isExample = id => id === 'demo' || PUBLISHED.has(id);
 
 function storesFor(id) {
   if (LEGACY[id]) return LEGACY[id];
+  if (PUBLISHED.has(id)) {
+    const key = id.replace(/[^a-z0-9]+/g, '_');
+    return {store:'ramas_v1_family_' + key, inbox:'ramas_' + key + '_inbox_', kind:'published', seed:PUBLISHED.get(id)};
+  }
   if (!/^t-[a-f0-9]{8,32}$/.test(id)) throw new Error('Choose an available family tree.');
   return {store:'ramas_v1_family_' + id.replace('-', '_'), inbox:'ramas_' + id.replace('-', '_') + '_inbox_', kind:'personal'};
 }
@@ -42,12 +52,12 @@ export class FamilyWorkspaces {
     const saved = await this.preferences.read();
     this.trees = Array.isArray(saved?.trees) ? saved.trees
       : saved?.hasPersonal ? [{id:'personal', title:'My family', role:'self', created:null}] : [];
-    const active = saved?.active && (saved.active === 'demo' || this.trees.some(tree => tree.id === saved.active)) ? saved.active : 'demo';
+    const active = saved?.active && (isExample(saved.active) || this.trees.some(tree => tree.id === saved.active)) ? saved.active : 'demo';
     return this.switchTo(active);
   }
 
   state(value) {
-    return {...value, hasPersonal:this.hasPersonal, treeId:this.active, trees:this.trees.map(tree => ({...tree}))};
+    return {...value, hasPersonal:this.hasPersonal, treeId:this.active, trees:this.trees.map(tree => ({...tree})), examples:EXAMPLES};
   }
 
   async remember() {
@@ -57,7 +67,7 @@ export class FamilyWorkspaces {
   // Kept for earlier callers: switchTo('personal', owner) creates the first personal tree.
   async switchTo(target, owner) {
     if (owner) return this.createTree({...owner, id:target === 'personal' ? 'personal' : undefined});
-    if (target !== 'demo' && !this.trees.some(tree => tree.id === target)) {
+    if (!isExample(target) && !this.trees.some(tree => tree.id === target)) {
       throw new Error(target === 'personal' ? 'Create a personal tree on this device first.' : 'Choose an available family tree.');
     }
     if (this.repo && this.active === target) return this.state(await this.repo.refresh());
@@ -65,9 +75,9 @@ export class FamilyWorkspaces {
   }
 
   async open(target, owner) {
-    const {store, inbox, kind} = storesFor(target);
+    const {store, inbox, kind, seed = null} = storesFor(target);
     const db = await this.openStore(store);
-    const next = new FamilyRepository(db, id => this.openStore(inbox + id), this.persistence, kind);
+    const next = new FamilyRepository(db, id => this.openStore(inbox + id), this.persistence, kind, seed);
     try {
       // Creation commits the owner and graph marker together. A retry after an
       // interrupted preference write reopens that tree without replacing it.

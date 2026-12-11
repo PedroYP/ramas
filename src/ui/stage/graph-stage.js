@@ -39,9 +39,39 @@ function levels(state) {
   return depth;
 }
 
+// Published pedigrees are larger: each row keeps children under their parents and
+// partners side by side, so a family branch reads as one block.
+function orderUnderParents(rows, ranks, state) {
+  const place = new Map();
+  const parentsOf = id => (state.edges || []).filter(edge => edge.child === id).map(edge => edge.parent);
+  const partnerOf = id => (state.partners || []).flatMap(({left, right}) => left === id ? [right] : right === id ? [left] : []);
+  for (const rank of ranks) {
+    const row = rows.get(rank);
+    const key = new Map(row.map((person, index) => {
+      const parents = parentsOf(person.id).filter(id => place.has(id));
+      return [person.id, parents.length ? parents.reduce((sum, id) => sum + place.get(id), 0) / parents.length : null];
+    }));
+    // Someone who married in sits next to their partner.
+    for (const person of row) if (key.get(person.id) === null) {
+      const partner = partnerOf(person.id).find(id => key.get(id) !== null && key.get(id) !== undefined);
+      if (partner) key.set(person.id, key.get(partner) + (person.sex === 'm' ? -0.01 : 0.01));
+    }
+    const fallback = new Map(row.map((person, index) => [person.id, index]));
+    row.sort((a, b) => (key.get(a.id) ?? fallback.get(a.id) * 1000) - (key.get(b.id) ?? fallback.get(b.id) * 1000)
+      || fallback.get(a.id) - fallback.get(b.id));
+    row.forEach((person, index) => place.set(person.id, index - (row.length - 1) / 2));
+  }
+}
+
+// A published family is named by its gene and country; other trees by their index person.
+function graphTitle(state, owner) {
+  const pub = state.publication;
+  return pub ? `${pub.gene} · ${pub.country}` : `${owner?.name || 'Your'}’s`;
+}
+
 export function stageLayout(state) {
   const depth = levels(state);
-  if (state.workspace !== 'personal') {
+  if (state.workspace === 'demo') {
     const centers = {};
     const rightmost = new Map();
     for (const person of state.people) {
@@ -69,6 +99,7 @@ export function stageLayout(state) {
     rows.get(row).push(person);
   }
   const ranks = [...rows.keys()].sort((a, b) => a - b);
+  if (state.workspace === 'published') orderUnderParents(rows, ranks, state);
   const width = Math.max(640, ...[...rows.values()].map(row => row.length * 170 + 80));
   const height = Math.max(300, ranks.length * ROW + 60);
   const centers = {};
@@ -459,8 +490,8 @@ export function renderStage(state, view) {
     <header class="stage-bar">
       <div class="stage-id">
         <details class="popover family-switch" data-popover="families" ${open('families')}>
-          <summary aria-label="${e(owner?.name || 'Your')}’s family graph. Switch family">
-            <h2 id="family-graph-title">${e(owner?.name || 'Your')}’s family <em>graph</em></h2>
+          <summary aria-label="${e(graphTitle(state, owner))} family graph. Switch family">
+            <h2 id="family-graph-title">${e(graphTitle(state, owner))} family <em>graph</em></h2>
             <span class="switch-chevron" aria-hidden="true">${icon('chevron', 16)}</span>
           </summary>
           <div class="popover-panel" role="group" aria-label="Families">${view.familyMenu ?? ''}</div>

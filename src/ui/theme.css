@@ -617,3 +617,22 @@ abbr.term:hover, abbr.term:focus-visible {background:#2ef2d01f; outline:none; te
 .mascot-picture {display:contents}
 .care-carousel .care-stage {background:radial-gradient(closest-side, #b3aaf024, transparent)}
 .brand-logo {filter:drop-shadow(0 0 6px #b3aaf055) drop-shadow(0 2px 5px #0007)}
+
+/* Published families: real pedigrees from case reports, opened as example trees */
+.menu-list.published small {color:var(--tria)}
+.home-published {margin-top:18px; display:grid; gap:6px; max-width:640px}
+.home-published .micro {margin:0; color:var(--dim)}
+.published-chips {display:flex; flex-wrap:wrap; gap:6px}
+.chip-button {border:1px solid var(--rim2); background:#0b1813; color:var(--text); border-radius:999px; padding:5px 11px; font:600 12px/1.2 inherit; cursor:pointer}
+.chip-button:hover, .chip-button:focus-visible {border-color:var(--tria); color:#fff}
+.published-card {border-color:#b3aaf055; background:linear-gradient(180deg, #b3aaf012, transparent 70%)}
+.published-card h3 {margin:4px 0 2px; font:600 17px/1.25 Georgia, serif}
+.published-card p {margin:4px 0}
+.published-cite a {color:var(--tria); font-size:12px}
+.published-compare {display:grid; gap:10px; margin-top:8px}
+.published-kicker {display:block; font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--dim)}
+.published-carriers {list-style:none; margin:6px 0 0; padding:0; display:grid; gap:4px}
+.published-carriers li {display:flex; gap:8px; align-items:baseline; font-size:12.5px}
+.published-carriers li b {min-width:48px}
+.published-carriers li.listed span {color:var(--signal)}
+.published-carriers li.beyond span {color:var(--rule)}
