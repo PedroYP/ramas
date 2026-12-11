@@ -9,6 +9,7 @@ import { conditionLabel } from '../family/catalog.js';
 import { conditionsOf, relationText, statusOf } from './stage/graph-stage.js';
 import { attachNodeCards } from './stage/node-card.js';
 import { createGraphZoom } from './stage/zoom.js';
+import { attachSheetDrag } from './sheet-drag.js';
 import { ghostLine, placeMenu, renderNodeMenu } from './stage/context-menu.js';
 import { cut, intro, leak, pulseRoute, stop as stopPulse, traceSignal } from './stage/pulse.js';
 import { renderPublication, renderTerritory } from './territory-view.js';
@@ -91,6 +92,7 @@ export function mountApp({ family, territory }) {
   <div class="toast" role="status" aria-live="polite" hidden></div>`;
   const work = app.querySelector('#workspace');
   const graphZoom = createGraphZoom(work);
+  attachSheetDrag(work, name => { sheet = name; paint(); });
   work.innerHTML = '<div data-region="hero"></div><div data-region="error"></div><div data-region="archive"></div><div data-region="content"></div><div data-region="extension"></div><div data-region="actions"></div>';
   const region = Object.fromEntries([...work.querySelectorAll('[data-region]')].map(el=>[el.dataset.region,el]));
   let extensionState;

@@ -262,6 +262,10 @@ body.immersive .site-footer {display:none}
   .family-shell.sheet-min .panel-body {display:none}
   .sheet-handle {display:grid; place-items:center; height:18px; border:0; background:transparent; width:100%}
   .sheet-handle i {width:44px; height:4px; border-radius:2px; background:#ffffff33}
+  /* The handle and the tab row drag the sheet (sheet-drag.js); the tabs still scroll sideways. */
+  .sheet-handle {touch-action:none; cursor:grab}
+  .panel-head, .panel-head * {touch-action:pan-x}
+  .family-shell.sheet-min.sheet-dragging .panel-body {display:flex}
   .panel-tabs {padding-top:0}
 }
 
