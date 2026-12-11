@@ -80,6 +80,7 @@ async function processRequest({method, args}) {
   if (!workspaces?.repo) throw new Error('Open a family tree first.');
   if (method === 'openTree') return workspaces.switchTo(args[0]);
   if (method === 'createTree') return workspaces.createTree(args[0]);
+  if (method === 'createTreeFromPedigree') return workspaces.createTreeFromPedigree(args[0], args[1]);
   if (method === 'renameTree') return workspaces.renameTree(args[0], args[1]);
   const action = method === 'getState' ? 'refresh' : method;
   if (stateActions.has(action)) return workspaces.state(await workspaces.repo[action](...args));

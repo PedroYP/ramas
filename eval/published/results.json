@@ -2312,13 +2312,13 @@
         },
         {
           "id": "p0-1",
-          "label": "Parent of I-1 and I-3",
+          "label": "I-3 parent A",
           "relationship": "grandparent",
           "degree": 2
         },
         {
           "id": "p0-2",
-          "label": "Parent of I-1 and I-3",
+          "label": "I-3 parent B",
           "relationship": "grandparent",
           "degree": 2
         }

@@ -76,7 +76,8 @@ export class FamilyRepository {
   async init() {
     const marker = query(this.db, MARKER);
     if (!marker.length) {
-      if (this.workspace === 'published' && this.seed) this.seedPedigree();
+      // A published example, or a tree created from a written family history.
+      if (this.seed && this.workspace !== 'demo') this.seedPedigree();
       else if (this.workspace !== 'demo') throw new Error('Create a personal tree on this device first.');
       else query(this.db, SEED_QUERY);
     }
@@ -106,7 +107,8 @@ export class FamilyRepository {
   seedPedigree() {
     for (const statement of pedigreeStatements(this.seed, {stage:this.stage})) query(this.db, statement);
     this.ensureClinicalLayers();
-    query(this.db, sealStatement(this.seed, {stage:this.stage}));
+    // Only a published test confirms a syndrome; a tree written from text starts unconfirmed.
+    query(this.db, sealStatement(this.seed, this.workspace === 'published' ? {stage:this.stage} : {stage:this.stage, confirmed:false}));
   }
 
   requirePersonal() {

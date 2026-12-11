@@ -439,7 +439,7 @@ body.connecting .genealogy .person-node {cursor:crosshair}
   .family-shell .stage-bar {display:grid; gap:6px; padding:8px 10px 8px}
   .family-shell .stage-bar h2 {font-size:20px}
   .family-shell .stage-tools {overflow-x:auto}
-  .popover-panel {position:fixed; left:8px; right:8px; top:108px; width:auto; max-height:calc(100dvh - 124px)}
+  .popover-panel {position:fixed; left:8px; right:8px; top:108px; width:auto; max-height:calc(52dvh - 116px)}
   .family-panel {height:44dvh}
   .stage-legend-box {bottom:calc(44dvh + 8px); left:8px; max-width:calc(100% - 16px)}
   .family-shell .stage {padding-bottom:44dvh}
@@ -636,3 +636,16 @@ abbr.term:hover, abbr.term:focus-visible {background:#2ef2d01f; outline:none; te
 .published-carriers li b {min-width:48px}
 .published-carriers li.listed span {color:var(--signal)}
 .published-carriers li.beyond span {color:var(--rule)}
+
+/* Intake assistant: a written family history becomes a tree */
+.intake {position:relative}
+.intake-mascot {float:right; width:84px; height:84px; object-fit:contain; margin:-8px -6px 0 8px}
+.intake-form {display:grid; gap:10px; margin-top:8px}
+.intake-form textarea {width:100%; resize:vertical; font:inherit}
+.intake-form small {color:var(--dim); font-weight:400}
+.intake-row {display:grid; grid-template-columns:1fr 1fr; gap:10px}
+@media (max-width:560px) {.intake-row {grid-template-columns:1fr}}
+.intake-people {list-style:none; margin:8px 0; padding:0; display:grid; gap:6px; max-height:46vh; overflow:auto}
+.intake-people li {display:grid; gap:1px; padding:6px 8px; border:1px solid var(--rim); border-radius:10px}
+.intake-people li span {color:var(--dim); font-size:12.5px}
+.intake-people li small {font-size:12px}

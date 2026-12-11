@@ -29,7 +29,7 @@ const slug = value => fold(value).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g
 
 // Validates a pedigree and returns it in canonical form, with stable ids and generations.
 // Entries for a condition outside the catalog are kept apart as `unrecorded`.
-export function normalizePedigree(raw) {
+export function normalizePedigree(raw, {requireSyndrome = true} = {}) {
   const errors = [];
   if (!raw || typeof raw !== 'object') throw new Error('A pedigree must be an object.');
   if (raw.format && raw.format !== PEDIGREE_FORMAT) errors.push(`Use the ${PEDIGREE_FORMAT} format.`);
@@ -72,6 +72,8 @@ export function normalizePedigree(raw) {
     };
   });
 
+  const labels = persons.map(person => person.label);
+  for (const label of new Set(labels.filter((label, index) => labels.indexOf(label) !== index))) errors.push(`Two people share the label ${label}.`);
   const parents = (Array.isArray(raw.parents) ? raw.parents : []).map(link => ({
     parent:idOf(link.parent, 'A parent link'), child:idOf(link.child, 'A parent link'),
     kind:link.kind === 'adoptive' ? 'adoptive' : 'biological',
@@ -95,8 +97,9 @@ export function normalizePedigree(raw) {
   });
 
   const paper = raw.paper ?? {};
-  const syndrome = fold(paper.syndrome);
-  if (!SYNDROMES.includes(syndrome)) errors.push(`paper.syndrome must be one of ${SYNDROMES.join(', ')}.`);
+  // A family written by a person may not name a syndrome yet; its tree then starts unconfirmed.
+  const syndrome = SYNDROMES.includes(fold(paper.syndrome)) ? fold(paper.syndrome) : null;
+  if (!syndrome && requireSyndrome) errors.push(`paper.syndrome must be one of ${SYNDROMES.join(', ')}.`);
   const list = (values, where) => (Array.isArray(values) ? values : []).map(key => idOf(key, where)).filter(Boolean);
 
   // Generations follow the parent links; partners without parents share their partner's row.
@@ -164,9 +167,9 @@ REMOVE o.person`,
 
 // After the catalog exists: the proband's syndrome, confirmed by the published test
 // (stage 'after') or not yet known (stage 'before').
-export function sealStatement(p, {stage = 'after'} = {}) {
-  return `MATCH (p:Person {id:'index'}), (c:Condition {id:${lit(p.paper.syndrome)}})
-CREATE (p)-[:HAS {confirmed:${stage === 'after'}, source:'published-case'}]->(c)`;
+export function sealStatement(p, {stage = 'after', confirmed = stage === 'after' && Boolean(p.paper.syndrome)} = {}) {
+  return `MATCH (p:Person {id:'index'}), (c:Condition {id:${lit(p.paper.syndrome ?? 'fh')}})
+CREATE (p)-[:HAS {confirmed:${confirmed}, source:${lit(p.source ? 'published-case' : 'unrecorded')}}]->(c)`;
 }
 
 export const PUBLICATION_QUERY = 'MATCH (n:Publication) RETURN properties(n) AS publication LIMIT 1';

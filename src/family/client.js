@@ -33,6 +33,7 @@ export function createFamilyClient() {
     init: () => request('init', new URL(`${import.meta.env.BASE_URL}relate/relate.js`, document.baseURI).href),
     getState: () => request('getState'),
     createTree: owner => request('createTree', owner),
+    createTreeFromPedigree: (pedigree, details) => request('createTreeFromPedigree', pedigree, details),
     openTree: workspace => request('openTree', workspace),
     renameTree: (id, input) => request('renameTree', id, input),
     addPerson: input => request('addPerson', input),

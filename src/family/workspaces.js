@@ -109,6 +109,28 @@ export class FamilyWorkspaces {
     }
   }
 
+  // A new tree from a pedigree (the intake assistant): its own store, seeded once.
+  async createTreeFromPedigree(pedigree, {title, role = 'clinician'} = {}) {
+    const details = treeDetails({title:title || pedigree.title, role}, {name:'Family'});
+    const id = 't-' + crypto.randomUUID().replace(/-/g, '').slice(0, 16);
+    this.trees = [...this.trees, {id, ...details, created:new Date().toISOString()}];
+    try {
+      const {store, inbox} = storesFor(id);
+      const db = await this.openStore(store);
+      const next = new FamilyRepository(db, key => this.openStore(inbox + key), this.persistence, 'personal', pedigree);
+      let result;
+      try { result = await next.init(); } catch (error) { db.free(); throw error; }
+      this.repo?.db.free();
+      this.repo = next;
+      this.active = id;
+      await this.remember();
+      return this.state(result);
+    } catch (error) {
+      this.trees = this.trees.filter(tree => tree.id !== id);
+      throw error;
+    }
+  }
+
   async renameTree(id, input) {
     const tree = this.trees.find(item => item.id === id);
     if (!tree) throw new Error('Choose an available family tree.');

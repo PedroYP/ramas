@@ -14,6 +14,9 @@ import { renderPublication, renderTerritory } from './territory-view.js';
 import { renderHome, renderTreeEditor } from './tree-editor.js';
 import { conditionValues, filterConditions, localMatches, renderConditionEditor } from './condition-editor.js';
 import { renderLearn } from './learn-view.js';
+import { INTAKE_SAMPLE, renderIntake, renderIntakePreview } from './intake-view.js';
+import { INTAKE_PROVIDERS, readFamily } from '../family/intake.js';
+import { makeAdapter } from '../family/llm.js';
 import { createTour } from './tour.js';
 import { attachTerms } from './terms.js';
 
@@ -39,6 +42,8 @@ export function mountApp({ family, territory }) {
   let modal = '', modalTrigger = '', alertText = '';
   let offlineReady = false, offlineFailed = false;
   let inbox = {muted:false,notices:[]}, inboxOwner = '', wording = 'condition';
+  // The intake assistant keeps the text and choices while the dialog is open; never the key.
+  let intakeDraft = {}, intakeResult = null;
   // The graph stage: view mode, the selected person's signals, the naive comparison and the 3D layers.
   let stageMode = 'ramas', signalView = null, activeSignal = null, naiveView = null, kinshipMeta = null;
   // The care card whose path is traced in the 3D view; a traced signal and a traced card exclude each other.
@@ -70,7 +75,9 @@ export function mountApp({ family, territory }) {
         <a href="#family" data-nav="family">${icon('family',18)}<span><b>Family network</b><small>The graph, signals and notices</small></span></a>
         <a href="#visit" data-nav="visit">${icon('book',18)}<span><b>Clinical visit</b><small>Prepare a brief for a clinician</small></span></a>
       </nav>
-      <div class="drawer-extra"><span class="drawer-label">Guided tours</span>
+      <div class="drawer-extra"><span class="drawer-label">Build a family</span>
+        <button class="secondary-button" type="button" data-action="intake">${icon('pulse',15)} Create a family from text</button>
+        <span class="drawer-label">Guided tours</span>
         <button class="secondary-button" type="button" data-action="tour" data-id="family">${icon('family',15)} The family graph</button>
         <button class="secondary-button" type="button" data-action="tour" data-id="layers">${icon('layers',15)} The 3D layers</button>
         <button class="secondary-button" type="button" data-action="tour" data-id="editing">${icon('edit',15)} Editing your family</button>
@@ -482,6 +489,8 @@ export function mountApp({ family, territory }) {
     if(type==='publication') body.innerHTML=renderPublication(publication);
     if(treeForms.includes(type)) body.innerHTML=renderTreeEditor(type,familyData,selectedPerson);
     if(type==='condition') body.innerHTML=renderConditionEditor(familyData,conditionTarget.person,conditionTarget.observation,{choosePerson:conditionTarget.choosePerson});
+    if(type==='intake') body.innerHTML=renderIntake(intakeDraft);
+    if(type==='intake-preview') body.innerHTML=renderIntakePreview(intakeResult);
     if(type==='confirm') body.innerHTML=`<span class="section-label">${icon('info',15)} Please confirm</span><h2 id="dialog-title">${e(pending.title)}</h2><p>${e(pending.text)}</p>
       <div class="dialog-actions"><button class="secondary-button" data-action="close-dialog">Cancel</button><button class="primary-button danger" data-action="confirm-ok">${e(pending.label)}</button></div>`;
     if(type==='reset') body.innerHTML=`<span class="section-label">${icon('refresh',15)} Family case</span><h2 id="dialog-title">Reset this case?</h2><p>This restores Ana’s biological link and withdraws notices from this synthetic family case.</p><div class="dialog-actions"><button class="secondary-button" data-action="close-dialog">Cancel</button><button class="primary-button" data-action="confirm-reset">Reset case</button></div>`;
@@ -496,6 +505,13 @@ export function mountApp({ family, territory }) {
     else dialog.querySelector('.dialog-x')?.focus();
     if(treeForms.includes(type) || type==='condition') body.querySelector('input, select')?.focus();
   }
+  dialog.addEventListener('change',event=>{
+    if(event.target.name!=='provider' || modal!=='intake') return;
+    const preset=INTAKE_PROVIDERS[event.target.value];
+    const form=event.target.form;
+    form.elements.model.value=preset.model;
+    form.elements.key.required=preset.needsKey;
+  });
   dialog.addEventListener('close',()=>{ modal=''; restoreFocus([modalTrigger,undefined,undefined],work); });
   dialog.addEventListener('click',event=>{
     if(event.target!==dialog)return;
@@ -664,6 +680,26 @@ export function mountApp({ family, territory }) {
   }
   app.addEventListener('submit',event=>{
     const form=event.target.closest('form[data-form]');
+    if(form?.dataset.form==='intake') {
+      event.preventDefault();
+      if(busy) return;
+      const data=new FormData(form);
+      intakeDraft={text:String(data.get('text')||''), provider:String(data.get('provider')||'openrouter'), model:String(data.get('model')||'').trim()};
+      const preset=INTAKE_PROVIDERS[intakeDraft.provider];
+      const adapter=makeAdapter({...preset, model:intakeDraft.model||preset.model, apiKey:String(data.get('key')||'') || 'ollama'});
+      const submit=form.querySelector('[type="submit"]');
+      submit.disabled=true; submit.textContent='Reading the family…';
+      void readFamily({adapter, text:intakeDraft.text}).then(result=>{
+        intakeResult=result.pedigree; intakeDraft.error='';
+        showModal('intake-preview');
+      }).catch(error=>{
+        intakeDraft.error=/Failed to fetch|NetworkError/i.test(error.message)
+          ? 'The provider could not be reached from this browser. Check the provider, the key and, for Ollama, that it is running.'
+          : error.message.slice(0, 300);
+        showModal('intake');
+      });
+      return;
+    }
     if(form?.dataset.form==='condition') {
       event.preventDefault();
       const values=conditionValues(form);
@@ -747,6 +783,15 @@ export function mountApp({ family, territory }) {
     if(action==='menu'){setMenu(!menuOpen);return;}
     if(action==='menu-close'){setMenu(false);return;}
     if(action==='tour'){if(menuOpen) setMenu(false);startTour(id);return;}
+    if(action==='intake'){if(menuOpen) setMenu(false);popover=null;intakeDraft={...intakeDraft,error:''};showModal('intake','intake');return;}
+    if(action==='intake-sample'){const area=dialog.querySelector('textarea[name="text"]');if(area){area.value=INTAKE_SAMPLE;area.focus();}return;}
+    if(action==='intake-back'){showModal('intake');return;}
+    if(action==='intake-create'){
+      if(!intakeResult) return;
+      await perform(async()=>showTree(await family.createTreeFromPedigree(intakeResult,{title:intakeResult.title,role:'clinician'})), 'Family tree created from the text.');
+      intakeResult=null; intakeDraft={};
+      return;
+    }
     if(action==='panel-tab'){panelTab=id;if(sheet==='min') sheet='half';paint();return;}
     if(action==='signal-open'){
       if(openSignals.has(id)) openSignals.delete(id); else openSignals.add(id);

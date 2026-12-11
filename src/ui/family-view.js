@@ -130,15 +130,17 @@ function familiesMenu(state) {
   const item = (id, title, subtitle, active, action) => `<li><button class="menu-row ${active ? 'active' : ''}" data-action="${action}" data-id="${e(id)}" aria-current="${active ? 'true' : 'false'}">
     <span><b>${e(title)}</b><small>${e(subtitle)}</small></span>${active ? icon('check', 15) : ''}</button></li>`;
   const examples = state.examples || [];
+  // The person's own trees come first; the published families follow as further examples.
   return `<ul class="menu-list">${item('demo', 'Rosa’s family', 'Guided example', state.workspace === 'demo', 'open-demo')}</ul>
-    ${examples.length ? `<h3 class="menu-group">Published families</h3><ul class="menu-list published">${examples.map(example => item(example.id, example.title,
-      `${example.gene} · ${example.country} · ${example.year}`, state.treeId === example.id, 'open-tree-id')).join('')}</ul>` : ''}
     ${groups.map(([role, title]) => {
       const list = trees.filter(tree => tree.role === role);
       return list.length ? `<h3 class="menu-group">${title}</h3><ul class="menu-list">${list.map(tree => item(tree.id, tree.title,
         role === 'clinician' ? 'Patient family' : role === 'caregiver' ? 'In my care' : 'My tree', state.treeId === tree.id, 'open-tree-id')).join('')}</ul>` : '';
     }).join('')}
-    <button class="menu-new" data-action="new-tree">${icon('users', 14)} New family tree</button>`;
+    <button class="menu-new" data-action="new-tree">${icon('users', 14)} New family tree</button>
+    <button class="menu-new" data-action="intake">${icon('pulse', 14)} New tree from a written history</button>
+    ${examples.length ? `<h3 class="menu-group">Published families</h3><ul class="menu-list published">${examples.map(example => item(example.id, example.title,
+      `${example.gene} · ${example.country} · ${example.year}`, state.treeId === example.id, 'open-tree-id')).join('')}</ul>` : ''}`;
 }
 
 function peopleMenu(state, view) {

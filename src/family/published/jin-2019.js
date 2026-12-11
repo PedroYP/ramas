@@ -15,8 +15,8 @@ export default {
   },
   proband:'II-9',
   people:[
-    {id:'P0-1', label:'Parent of I-1 and I-3', role:'Great-grandparent', sex:'unspecified', deceased:true, note:'Not drawn.'},
-    {id:'P0-2', label:'Parent of I-1 and I-3', role:'Great-grandparent', sex:'unspecified', deceased:true, note:'Not drawn.'},
+    {id:'P0-1', label:'I-3 parent A', role:'Great-grandparent', sex:'unspecified', deceased:true, note:'Not drawn.'},
+    {id:'P0-2', label:'I-3 parent B', role:'Great-grandparent', sex:'unspecified', deceased:true, note:'Not drawn.'},
     {id:'I-1', label:'I-1', role:'Uncle', sex:'m', deceased:true, test:'obligate',
       note:'Linked as I-3’s sibling; the figure does not say whether I-1 or I-2 is.'},
     {id:'I-2', label:'I-2', role:'Aunt', sex:'f', deceased:true},
