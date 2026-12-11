@@ -43,7 +43,7 @@ async function inviteForExistingEntry(page, mode) {
   await addHistory(page, {person:'Morgan', condition:'heart-disease'});
   await page.getByLabel('Morgan · Heart disease').waitFor();
   await openSection(page, 'family');
-  await page.getByText('Invitations and letters',{exact:true}).click();
+  await page.getByText('Ask a relative to check their entry',{exact:true}).click();
   await page.getByLabel('Entry to review').selectOption({label:'Stroke'});
   await page.getByLabel('Where will it open?').selectOption(mode);
   await page.getByRole('button',{name:'Create invitation'}).click();
@@ -132,7 +132,7 @@ test('the static edition explains local-only links for invitations and visit bri
     contentType: 'text/html', body: '<html><title>Ramas</title></html>'
   }));
   await page.goto('/#family');
-  await page.getByText('Invitations and letters', {exact:true}).click();
+  await page.getByText('Ask a relative to check their entry', {exact:true}).click();
   for (const kind of ['invitation', 'visit']) {
     if (kind === 'visit') await openSection(page, 'visit');
     const form = page.locator(kind === 'visit' ? '[data-visit=share]' : '[data-sharing=invite]');
@@ -152,7 +152,7 @@ test('the static edition explains local-only links for invitations and visit bri
 
 test('a connected invitation opens in another browser profile with the default URL', async ({page, browser}) => {
   await page.goto('/#family');
-  await page.getByText('Invitations and letters', {exact:true}).click();
+  await page.getByText('Ask a relative to check their entry', {exact:true}).click();
   const form = page.locator('[data-sharing=invite]');
   const mode = form.getByLabel('Where will it open?');
   await expect(mode.locator('option[value=connected]')).toBeEnabled();
@@ -214,7 +214,7 @@ test('a patient selects a relative’s history, receives a separate clinician re
 
 test('a relative can respond once and the owner can apply a private correction',async({page,context})=>{
   await startTree(page);
-  await page.getByText('Invitations and letters',{exact:true}).click();
+  await page.getByText('Ask a relative to check their entry',{exact:true}).click();
   await page.getByRole('button',{name:'Create invitation'}).click();
   const managed=page.locator('ramas-sharing .access-row').first();
   const link=await managed.getByRole('link',{name:'Open recipient view'}).getAttribute('href');
@@ -253,7 +253,7 @@ test('a relative can withdraw an existing entry from future briefs without retur
   await expect(reader).toHaveURL(/#access\//);
   await reader.close();
   await openSection(page, 'family');
-  await page.getByText('Invitations and letters',{exact:true}).click();
+  await page.getByText('Ask a relative to check their entry',{exact:true}).click();
   await page.getByLabel('Entry to review').selectOption({label:'Stroke'});
   await page.getByRole('button',{name:'Create invitation'}).click();
   const link=await page.locator('ramas-sharing .access-row a').getAttribute('href');

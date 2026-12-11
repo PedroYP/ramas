@@ -115,12 +115,12 @@ export function stageLayout(state) {
 // Status relative to the index person's cascade, shown with words, a badge and a color.
 export function statusOf(person, state) {
   if (person.id === state.profile) return {code:'index', label:'Shares the diagnosis'};
-  if (state.candidates.some(item => item.id === person.id)) return {code:'eligible', label:'May receive a notice'};
+  if (state.candidates.some(item => item.id === person.id)) return {code:'eligible', label:'May receive the family letter'};
   const excluded = state.excluded.find(item => item.id === person.id);
   if (excluded?.code === 'unknown_history') return {code:'incomplete', label:'Family history incomplete'};
   if (excluded?.code === 'case_unconfirmed') return {code:'outside', label:'Waiting for a confirmed diagnosis'};
   if (excluded?.code === 'restricted_branch') return {code:'outside', label:'Outside the chosen branches'};
-  return {code:'outside', label:'Not a blood relative for this notice'};
+  return {code:'outside', label:'Not a blood relative for the family letter'};
 }
 
 export function roleOf(person, state) {
@@ -347,9 +347,9 @@ export function renderLegend(open) {
       ${row('<i class="thread adoptive"></i>' + glyph('adoptive', '#9fc3e0', 14), 'Dashed thread with a heart', 'An adoptive parent. Family, but no inherited history.')}
       ${row('<i class="thread partner"></i>' + glyph('rings', '#c4b5ff', 14), 'Dotted arc with rings', 'Partners. Not blood relatives.')}
       ${row(glyph('flag', '#2ef2d0', 16), 'Flag', 'The person with the confirmed inherited diagnosis, who decides whether to tell relatives (the index person).')}
-      ${row(glyph('envelope', '#b6ff3b', 16), 'Envelope', 'A blood relative who may receive that person’s notice.')}
+      ${row(glyph('envelope', '#b6ff3b', 16), 'Envelope', 'A blood relative who may receive that person’s family letter.')}
       ${row(glyph('question', '#ffc447', 16), 'Question mark', 'A parent is missing, so the relationship cannot be confirmed yet.')}
-      ${row(glyph('outside', '#7d8f97', 16), 'Dash', 'Not a blood relative for this notice.')}
+      ${row(glyph('outside', '#7d8f97', 16), 'Dash', 'Not a blood relative for the family letter.')}
       ${row(['colorectal-cancer', 'breast-cancer', 'ovarian-cancer', 'endometrial-cancer'].map(id => conditionGlyph(id, 15)).join(''), 'Ribbons and ring colors', 'Recorded cancers, in the awareness-ribbon colors patient groups use: blue colorectal, pink breast, teal ovarian, peach uterine.')}
       ${row(conditionGlyph('heart-disease', 15) + conditionGlyph('stroke', 15) + conditionGlyph('type2-diabetes', 15) + conditionGlyph('fh', 15), 'Heart, brain, circle, drop', 'Heart disease, stroke, diabetes (the blue circle of the International Diabetes Federation) and cholesterol.')}
     </ul></details>`;

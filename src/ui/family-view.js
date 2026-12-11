@@ -67,11 +67,11 @@ function personTab(state, selected, route, view = {}) {
   if (index) message = owner.name + ' is the starting point for this family history.';
   else if (paths.length && !permitted[activeIndex]) {
     message = 'This family path is outside the branches ' + owner.name + ' permits for outreach.';
-    if (candidate) message += ' ' + person.name + ' is eligible through another permitted path. ' + owner.name + ' decides whether to share a notice.';
-  } else if (candidate) message = 'This path makes ' + person.name + ' eligible for an educational notice. ' + owner.name + ' decides whether to share it.';
+    if (candidate) message += ' ' + person.name + ' is eligible through another permitted path. ' + owner.name + ' decides whether to send the family letter.';
+  } else if (candidate) message = 'This path makes ' + person.name + ' eligible for the family letter. ' + owner.name + ' decides whether to send it.';
   else if (excluded?.code === 'unknown_history' && uncertainSibling(person, state)) {
     const sibling = uncertainSibling(person, state);
-    message = `${person.name} is ${sibling.owner}’s ${sibling.kin}. Either way, ${sibling.owner} would be sharing with a close blood relative, but Ramas waits until the ${sibling.missing} is recorded before suggesting a notice.`;
+    message = `${person.name} is ${sibling.owner}’s ${sibling.kin}. Either way, ${sibling.owner} would be sharing with a close blood relative, but Ramas waits until the ${sibling.missing} is recorded before suggesting the family letter.`;
   }
   else message = excluded?.reason || 'The available history does not establish an eligible relationship for this family outreach.';
   const approved = (state.notices || []).filter(item => item.status === 'approved').length;
@@ -91,16 +91,32 @@ function personTab(state, selected, route, view = {}) {
     </div>
     ${state.people.some(item => item.id === state.profile) ? `<section class="panel-card index-card"><span class="section-label">${icon('pulse',14)} ${e(owner.name)}’s hereditary condition</span>
       <h3>${conditionGlyph(state.evidence?.conditionId || 'fh', 16)} ${e(state.evidence?.condition || 'Familial hypercholesterolemia')}</h3>
-      <p>${state.evidence?.confirmed ? 'Confirmed in this fictional case. Qualifying relatives can receive an educational notice.' : 'History unknown. Record the diagnosis before reviewing notices.'}</p>
+      <p>${!state.evidence?.confirmed ? 'History unknown. Record the diagnosis before choosing who receives the family letter.'
+        : state.workspace === 'published' ? 'Confirmed by genetic testing in the published report.'
+        : 'Confirmed in this fictional case. Blood relatives who may share it can receive a family letter.'}</p>
       <button class="secondary-button" data-action="edit-history">${icon('edit',14)} Edit history</button></section>` : ''}
-    <section class="consent-panel"><span class="section-label">${icon('shield',15)} Consent</span><h2>${e(owner.name)}’s notices</h2><p>${approved ? e(approved)+(approved===1?' notice authorized.':' notices authorized.')+' Review access below.' : e(owner.name)+' chooses who receives the family notice.'}</p><button class="light-button" data-action="consent">Review recipients ${icon('arrow',16)}</button></section>
+    ${letterCard(state, owner, approved)}
     ${state.workspace !== 'personal' && state.people.some(p => p.id === 'ana') && state.people.some(p => p.id === 'tomas') ? `<section class="panel-card edit-panel"><div><span class="section-label">${icon('swap',15)} Explore a change</span><h2>Ana’s parent link</h2><p>Change Tomás and Ana’s relationship to see how the family path responds.</p></div>
       <div class="segment" role="group" aria-label="Ana’s parent relationship">
         ${['biological','adoptive'].map(k => `<button data-action="filiation" data-id="${k}" aria-pressed="${state.filiation===k}" class="${state.filiation===k?'selected':''}">${state.filiation===k?icon('check',14):''} ${k==='biological'?'Biological':'Adoptive'}</button>`).join('')}
       </div>
       <button class="text-button" data-action="preview-filiation">${icon('layers',14)} Preview the other link without saving</button>
       ${filiationPreview(view.filiationPreview, state)}</section>` : ''}
-    <div data-extension-slot></div>`;
+    ${state.workspace === 'published' ? '' : '<div data-extension-slot></div>'}`;
+}
+
+// Cascade screening: once a hereditary condition is confirmed, blood relatives who may
+// share it are told so they can ask about testing. Ramas calls that message the family
+// letter. A published family is a closed case, so its card explains instead of acting.
+function letterCard(state, owner, approved) {
+  if (state.workspace === 'published') {
+    return `<section class="consent-panel"><span class="section-label">${icon('mail',15)} Cascade screening</span><h2>Who the proband could tell</h2>
+      <p>Once the syndrome was confirmed, these blood relatives could receive a family letter so they can ask about testing. This is a published case: no letter is sent from here.</p>
+      <button class="light-button" data-action="consent">See the letter and its recipients ${icon('arrow',16)}</button></section>`;
+  }
+  return `<section class="consent-panel"><span class="section-label">${icon('mail',15)} Cascade screening</span><h2>${e(owner.name)}’s family letter</h2>
+    <p>${approved ? e(approved)+(approved===1?' relative is':' relatives are')+' authorized to receive it.' : 'Blood relatives may share '+e(owner.name)+'’s condition. A family letter tells them, so they can ask a clinician about testing. '+e(owner.name)+' chooses who receives it.'}</p>
+    <button class="light-button" data-action="consent">Choose recipients ${icon('arrow',16)}</button></section>`;
 }
 
 function healthTab(state, selected) {
@@ -280,21 +296,32 @@ export function renderConsent(state, wording = 'condition') {
   const owner = ownerOf(state);
   const notices = state.notices || [];
   const active = notices.filter(item => item.status === 'approved');
+  const withdrawn = notices.filter(item => item.status !== 'approved' && !active.some(other => other.recipientId === item.recipientId));
   const eligible = state.candidates.filter(person => !active.some(item => item.recipientId === person.id));
+  const nameOf = id => state.people.find(person => person.id === id)?.name || id;
+  const selected = state.noticeOptions.find(option => option.value === wording) ?? state.noticeOptions[0];
+  const wordingField = `<div class="tree-fields"><label>Letter wording<select name="notice-wording">${state.noticeOptions.map(option=>
+      `<option value="${e(option.value)}" ${option===selected?'selected':''}>${e(option.label)}</option>`).join('')}</select></label></div>
+    <div data-notice-preview aria-live="polite">${renderNotice(selected.notice,'Letter preview')}</div>`;
+  if (state.workspace === 'published') {
+    const tests = new Map((state.pedigree || []).map(row => [row.id, row.test]));
+    const rows = state.candidates.map(person => `<div class="consent-row"><span><strong>${e(person.name)}</strong><small>${e(person.relationship)} · ${e(degreeLabel(person.degree))} relative${tests.get(person.id) && tests.get(person.id) !== 'untested' ? ' · ' + e(TEST_WORDS[tests.get(person.id)]) : ''}</small></span></div>`).join('');
+    return `<span class="section-label">${icon('mail',15)} Cascade screening</span><h2 id="dialog-title">The family letter in this published family</h2>
+      <p>Once the proband’s syndrome was confirmed, each blood relative below could receive this letter and ask a clinician about testing. This is a published case, so no letter is sent from here.</p>
+      ${wordingField}
+      ${rows ? `<h3>Relatives Ramas lists for the letter (${state.candidates.length})</h3><div class="dialog-list">${rows}</div>` : '<p>No relatives meet the outreach rule in the recorded pedigree.</p>'}
+      <div class="dialog-actions"><button class="primary-button" data-action="close-dialog">Close</button></div>`;
+  }
   const rows = eligible.map(person => `<label class="consent-row"><input type="checkbox" name="recipient" value="${e(person.id)}"/>
     <span><strong>${e(person.name)}</strong><small>${e(person.relationship)} · ${e(degreeLabel(person.degree))} relative</small></span></label>`).join('');
-  const peek = state.people.filter(p => p.id !== state.profile && !active.some(n => n.recipientId === p.id));
-  const selected = state.noticeOptions.find(option => option.value === wording) ?? state.noticeOptions[0];
-  return `<span class="section-label">${icon('shield',15)} ${e(owner.name)}’s consent</span><h2 id="dialog-title">Notice recipients</h2>
-    <p>Choose the message for the relatives you select below. Previously authorized notices keep their original wording.</p>
-    <div class="tree-fields"><label>Notice wording<select name="notice-wording">${state.noticeOptions.map(option=>
-      `<option value="${e(option.value)}" ${option===selected?'selected':''}>${e(option.label)}</option>`).join('')}</select></label></div>
-    <div data-notice-preview aria-live="polite">${renderNotice(selected.notice,'Notice preview')}</div>
-    ${active.length ? `<h3>Authorized recipients</h3><div class="dialog-list">${active.map(item => {
-      const name = state.people.find(person => person.id === item.recipientId)?.name || item.recipientId;
-      return `<div class="consent-row"><strong>${e(name)}</strong><button class="text-button" data-action="inbox" data-id="${e(item.recipientId)}" aria-label="Open ${e(name)}’s inbox">View inbox</button><button class="text-button" data-action="revoke" data-id="${e(item.recipientId)}" aria-label="Revoke access for ${e(name)}">Revoke access</button></div>`;
-    }).join('')}</div><p class="micro">Revoking access removes the notice from this demo inbox.</p>`:''}
-    ${eligible.length ? `<h3>Eligible relatives</h3><div class="dialog-list">${rows}</div>` : `<p>${active.length?'All eligible relatives are authorized.':state.evidence?.confirmed?'No relatives currently meet the outreach rule.':'Confirmed index history is required before authorizing a notice.'}</p>`}
-    ${peek.length?`<details class="recipient-inboxes" ${state.workspace==='personal'?'':'open'}><summary>Local recipient inboxes</summary>${peek.map(p=>`<button class="text-button inbox-link" data-action="inbox" data-id="${e(p.id)}">${icon('mail',14)} Open ${e(p.name)}’s inbox</button>`).join('')}</details>`:''}
+  return `<span class="section-label">${icon('shield',15)} ${e(owner.name)} decides</span><h2 id="dialog-title">Who receives the family letter</h2>
+    <p>A family letter tells blood relatives that a hereditary condition was found in the family, so they can ask a clinician about testing (cascade screening). Choose the wording, then the relatives. Letters already authorized keep their wording.</p>
+    ${wordingField}
+    ${active.length ? `<h3>Authorized</h3><div class="dialog-list">${active.map(item => {
+      const name = nameOf(item.recipientId);
+      return `<div class="consent-row"><strong>${e(name)}</strong><span class="consent-actions"><button class="text-button" data-action="letter" data-id="${e(item.recipientId)}" aria-label="Download letter for ${e(name)}">${icon('mail',13)} Download letter</button><button class="text-button" data-action="inbox" data-id="${e(item.recipientId)}" aria-label="Preview what ${e(name)} receives">Preview</button><button class="text-button" data-action="revoke" data-id="${e(item.recipientId)}" aria-label="Withdraw ${e(name)}’s letter">Withdraw</button></span></div>`;
+    }).join('')}</div><p class="micro">Send each downloaded letter yourself, by message, email or on paper. Withdrawing removes the copy Ramas keeps for that relative.</p>`:''}
+    ${eligible.length ? `<h3>Eligible relatives</h3><div class="dialog-list">${rows}</div>` : `<p>${active.length?'All eligible relatives are authorized.':state.evidence?.confirmed?'No relatives currently meet the outreach rule.':'Confirmed index history is required before choosing who receives the letter.'}</p>`}
+    ${withdrawn.length ? `<details class="recipient-inboxes" open><summary>Withdrawn letters (${withdrawn.length})</summary>${withdrawn.map(item => `<button class="text-button inbox-link" data-action="inbox" data-id="${e(item.recipientId)}">${icon('mail',14)} Preview what ${e(nameOf(item.recipientId))} receives</button>`).join('')}</details>` : ''}
     <div class="dialog-actions"><button class="secondary-button" data-action="close-dialog">Close</button><button class="primary-button" data-action="approve" disabled>Authorize selection ${icon('arrow',16)}</button></div>`;
 }

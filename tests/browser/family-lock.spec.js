@@ -8,7 +8,7 @@ test('an open tab retains its tree and a closed tab releases it for the next vis
   await expect(other.getByRole('alert')).toContainText('The family case is open in another tab');
   await page.close();
   await other.getByRole('button', {name:'Try again'}).click();
-  await expect(other.getByRole('button', {name:'Review recipients'})).toBeEnabled();
+  await expect(other.getByRole('button', {name:'Choose recipients'})).toBeEnabled();
   await other.close();
   const reopened = await context.newPage();
   await reopened.goto('/#family');

@@ -653,3 +653,7 @@ abbr.term:hover, abbr.term:focus-visible {background:#2ef2d01f; outline:none; te
 .intake-people li {display:grid; gap:1px; padding:6px 8px; border:1px solid var(--rim); border-radius:10px}
 .intake-people li span {color:var(--dim); font-size:12.5px}
 .intake-people li small {font-size:12px}
+
+/* Family letter recipients: download, preview and withdraw sit together at the row's end */
+.consent-row .consent-actions {margin-left:auto; display:flex; flex-wrap:wrap; justify-content:flex-end; gap:4px 12px}
+.consent-row .consent-actions .text-button {display:inline-flex; align-items:center; gap:5px}

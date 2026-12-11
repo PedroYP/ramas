@@ -23,11 +23,11 @@ For runs 1–5, use **Explore Rosa’s example** in a fresh browser profile per 
 
 | Run | Actions | Expected observation |
 | --- | --- | --- |
-| 1. First degree | Select Tomás and then Luis. Open **Review recipients**. | Tomás is Rosa’s full brother and is eligible. Luis is her partner and Mía’s other parent. Luis has no qualifying biological route to Rosa. |
-| 2. Two paths, one recipient | Select Ana. Switch between **Via Elena** and **Via Mateo**. Inspect the recipient list and Ana’s local inbox before approving anyone. | The niece qualifies in degree two by both paths. There is one entry for Ana and her inbox is empty. |
+| 1. First degree | Select Tomás and then Luis. Under **Cascade screening**, open **Choose recipients**. | Tomás is Rosa’s full brother and is eligible. Luis is her partner and Mía’s other parent. Luis has no qualifying biological route to Rosa. |
+| 2. Two paths, one recipient | Select Ana. Switch between **Via Elena** and **Via Mateo**. Inspect the recipient list before authorizing anyone. | The niece qualifies in degree two by both paths. There is one entry for Ana. |
 | 3. Unknown parentage | Select Irene and inspect her relationship explanation. | Irene shares the recorded parent Elena with Rosa. The other biological parent has not been recorded for Irene. The interface explains why the relationship is uncertain and withholds a contact suggestion. |
-| 4. A corrected edge | Authorize a notice for Ana and inspect her inbox. Change Ana’s parent link to **Adoptive**, inspect the inbox again, then restore **Biological**. | Ana remains visible on the tree. The notice is withdrawn when the qualifying route disappears. Restoring biological parentage restores eligibility and requires new authorization. |
-| 5. A branch restriction | Authorize Ana and Mía. Open **Branch permissions**. Deselect the all-branches option, select only the branch through Mateo and save. Inspect the two inboxes. | Ana retains a permitted route through Mateo and keeps her notice. Mía’s branch is outside the selection and her notice is withdrawn. |
+| 4. A corrected edge | Authorize Ana’s family letter and open **Preview**. Change Ana’s parent link to **Adoptive**, open **Choose recipients** and preview her withdrawn letter, then restore **Biological**. | Ana remains visible on the tree. The letter is withdrawn when the qualifying route disappears. Restoring biological parentage restores eligibility and requires new authorization. |
+| 5. A branch restriction | Authorize Ana and Mía. Open **Limit the letter to some branches**. Deselect the all-branches option, select only the branch through Mateo and save. Preview the two letters. | Ana retains a permitted route through Mateo and keeps her letter. Mía’s branch is outside the selection and her letter is withdrawn. |
 | 6. Unknown index history | From Home create a personal tree in a fresh profile. Add a biological parent. Inspect the recipient list. In **Edit history**, record confirmed FH for the fictional index person, then inspect the list again. | The parent appears on the tree both times. Only the second state offers a contact suggestion. The owner must still authorize the notice. |
 
 The automated family suite exercises these decisions, including half-sibling, half-uncle and cousin control cases. Run `node --test tests/family.test.js` from the project root. [Family rule tests](../tests/family.test.js) · [Kinship implementation](../src/family/policy.js)
@@ -38,7 +38,7 @@ Recruit three people who have not seen the walkthrough. Give each participant th
 
 1. What makes Ana eligible, and who decides whether she receives anything?
 2. What is unknown about Irene, and what conclusion can you draw from that?
-3. After changing the parent link and restoring it, what can Ana read in the inbox? What action would restore access?
+3. After changing the parent link and restoring it, what does Ana’s preview show? What action would restore access?
 4. Reading Ana’s brief, whose history is reported? What would you want to clarify at the visit? What does the brief tell you about whether Ana herself has FH?
 5. Open the community fever report for week 46 at `/#territory` (a secondary demo, outside the main menu). What draws your attention to Central Market? Try removing its connection to Lookout. What changed, which numbers stayed the same, and what would you investigate next?
 

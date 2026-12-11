@@ -41,7 +41,7 @@ test('Ana’s inspector distinguishes a permitted branch from a documented famil
   await elena.click();
 
   const branches = page.locator('[data-sharing=branches]');
-  await page.getByText('Branch permissions', {exact:true}).click();
+  await page.getByText('Limit the letter to some branches', {exact:true}).click();
   await branches.getByLabel(/Allow all biological branches/).uncheck();
   await branches.getByLabel('Through Mateo').check();
   await branches.getByRole('button', {name:'Save permissions'}).click();
@@ -56,7 +56,7 @@ test('Ana’s inspector distinguishes a permitted branch from a documented famil
   await expect(inspector).toContainText('This family path is outside the branches Rosa permits');
   await expect(inspector).toContainText('Ana is eligible through another permitted path');
   const modal = page.getByRole('dialog');
-  await page.getByRole('button', {name:'Review recipients'}).click();
+  await page.getByRole('button', {name:'Choose recipients'}).click();
   await modal.locator('input[value="ana"]').check();
   await modal.locator(selector('approve')).click();
   await expect(modal.locator(selector('revoke','ana'))).toBeVisible();
@@ -100,7 +100,7 @@ test('Rosa authorizes a chosen recipient and can withdraw the simulated delivery
   await page.locator(selector('consent')).click();
   const modal = page.getByRole('dialog');
   await expect(modal.locator(selector('approve'))).toBeDisabled();
-  const preview = modal.getByRole('region', { name:'Notice preview' });
+  const preview = modal.getByRole('region', { name:'Letter preview' });
   await expect(preview).toBeVisible();
   const previewText = await preview.locator('p').innerText();
   expect(previewText).toContain('familial hypercholesterolemia');
@@ -111,7 +111,7 @@ test('Rosa authorizes a chosen recipient and can withdraw the simulated delivery
   await expect(modal.locator(selector('revoke', 'ana'))).toBeVisible();
   await expect(modal.locator('[data-action="revoke"]')).toHaveCount(1);
   await modal.locator(selector('inbox', 'ana')).click();
-  const delivered = modal.getByRole('region', { name:'Educational notice' });
+  const delivered = modal.getByRole('region', { name:'Family letter' });
   await expect(delivered).toBeVisible();
   await expect(delivered.locator('p')).toHaveText(previewText);
   await expect(delivered.getByRole('link')).toHaveAttribute('href',previewSource);
@@ -119,7 +119,7 @@ test('Rosa authorizes a chosen recipient and can withdraw the simulated delivery
   await modal.locator(selector('revoke', 'ana')).click();
   await expect(modal.locator('input[value="ana"]')).not.toBeChecked();
   await modal.locator(selector('inbox', 'ana')).click();
-  await expect(modal.getByText('No notices have been authorized for this person.')).toBeVisible();
+  await expect(modal.getByText('No letter is authorized for Ana.')).toBeVisible();
 });
 
 test('removing a shared-place edge preserves counts and writes nothing to a server', async ({ page }) => {
@@ -145,35 +145,35 @@ test('removing a shared-place edge preserves counts and writes nothing to a serv
 
 test('approved wording stays with its recipient and muted inboxes respect withdrawal', async ({page}) => {
   await page.goto('/#family');
-  await page.getByRole('button',{name:'Review recipients'}).click();
+  await page.getByRole('button',{name:'Choose recipients'}).click();
   const modal = page.getByRole('dialog');
-  const wording = modal.getByRole('combobox',{name:'Notice wording'});
-  const preview = modal.getByRole('region',{name:'Notice preview'});
+  const wording = modal.getByRole('combobox',{name:'Letter wording'});
+  const preview = modal.getByRole('region',{name:'Letter preview'});
   await modal.getByRole('checkbox',{name:/Ana/}).check();
   await wording.selectOption('general');
   const generalText = await preview.locator('p').innerText();
   await expect(preview).not.toContainText('hypercholesterolemia');
-  await modal.getByRole('button',{name:'Authorize 1 notice'}).click();
-  await expect(modal.getByRole('button',{name:'Revoke access for Ana'})).toBeVisible();
+  await modal.getByRole('button',{name:'Authorize 1 letter'}).click();
+  await expect(modal.getByRole('button',{name:'Withdraw Ana’s letter'})).toBeVisible();
   await wording.selectOption('condition');
   await modal.getByRole('checkbox',{name:/Mía/}).check();
-  await modal.getByRole('button',{name:'Authorize 1 notice'}).click();
-  await modal.getByRole('button',{name:'Open Ana’s inbox'}).click();
-  const received = modal.getByRole('region',{name:'Educational notice'});
+  await modal.getByRole('button',{name:'Authorize 1 letter'}).click();
+  await modal.getByRole('button',{name:'Preview what Ana receives'}).click();
+  const received = modal.getByRole('region',{name:'Family letter'});
   await expect(received.locator('p')).toHaveText(generalText);
-  await modal.getByRole('button',{name:'Mute inbox'}).click();
+  await modal.getByRole('button',{name:'Opt out of family letters'}).click();
   await expect(received).toHaveCount(0);
-  await expect(modal.getByRole('button',{name:'Unmute inbox'})).toBeFocused();
+  await expect(modal.getByRole('button',{name:'Opt back in'})).toBeFocused();
   await modal.getByRole('button',{name:'Back to recipients'}).click();
-  await modal.getByRole('button',{name:'Revoke access for Ana'}).click();
+  await modal.getByRole('button',{name:'Withdraw Ana’s letter'}).click();
   await expect(modal.getByRole('checkbox',{name:/Ana/})).toBeVisible();
   await page.reload();
-  await page.getByRole('button',{name:'Review recipients'}).click();
-  await modal.getByRole('button',{name:'Open Ana’s inbox'}).click();
-  await modal.getByRole('button',{name:'Unmute inbox'}).click();
-  await expect(modal).toContainText('No notices have been authorized');
+  await page.getByRole('button',{name:'Choose recipients'}).click();
+  await modal.getByRole('button',{name:'Preview what Ana receives'}).click();
+  await modal.getByRole('button',{name:'Opt back in'}).click();
+  await expect(modal).toContainText('No letter is authorized');
   await modal.getByRole('button',{name:'Back to recipients'}).click();
-  await modal.getByRole('button',{name:'Open Mía’s inbox'}).click();
+  await modal.getByRole('button',{name:'Preview what Mía receives'}).click();
   await expect(received).toContainText('familial hypercholesterolemia');
 });
 

@@ -70,7 +70,7 @@ export function renderTreeEditor(type, state, selected) {
   let heading, description, fields, submit;
   if (type === 'create-tree') {
     heading = 'Create a family tree';
-    description = 'Start with one fictional person. Each tree, with its history and notices, stays in its own store on this device.';
+    description = 'Start with one fictional person. Each tree, with its history and family letters, stays in its own store on this device.';
     fields = `<label>Family name<input name="title" maxlength="80" autocomplete="off" placeholder="e.g. The Quispe family"></label>
       <label>Whose tree is this?<select name="role">${ROLE_TEXT.map(([value, label]) => `<option value="${value}">${label}</option>`).join('')}</select></label>
       <h3 class="form-step">The first person</h3>` + identityFields() + profileFields();
@@ -85,7 +85,7 @@ export function renderTreeEditor(type, state, selected) {
     const names = new Map(state.people.map(person => [person.id, person.name]));
     const edges = state.edges.filter(edge => edge.parent === selected || edge.child === selected);
     heading = 'Edit parent link';
-    description = 'Choose a parent and child, then correct their recorded link. This updates family paths and withdraws notices that no longer qualify.';
+    description = 'Choose a parent and child, then correct their recorded link. This updates family paths and withdraws family letters that no longer qualify.';
     fields = `<label>Parent and child<select name="edge">${edges.map(({parent,child,kind}) =>
       `<option value="${e(JSON.stringify([parent,child]))}" data-kind="${e(kind)}">${e(names.get(parent))} → ${e(names.get(child))}</option>`).join('')}</select></label>
       <label>Parent link<select name="kind"><option value="biological">Biological</option><option value="adoptive" ${edges[0]?.kind==='adoptive'?'selected':''}>Adoptive</option></select></label>`;
@@ -93,14 +93,14 @@ export function renderTreeEditor(type, state, selected) {
   } else if (type === 'edit-history') {
     const owner = state.people.find(person => person.id === state.profile);
     heading = 'Edit family history';
-    description = `Record what this fictional scenario establishes about ${e(owner.name)}. This sets the starting point for educational notices.`;
+    description = `Record what this fictional scenario establishes about ${e(owner.name)}. This sets the starting point for the family letter.`;
     const current = state.evidence?.conditionId || 'fh';
     fields = `<label>Hereditary condition<select name="condition">${(state.cascadeConditions || [{id:'fh', label:'Familial hypercholesterolemia'}])
       .map(item => `<option value="${e(item.id)}" ${item.id === current ? 'selected' : ''}>${e(item.label)}</option>`).join('')}</select></label>
       <label>Status<select name="evidence">
       <option value="unknown" ${!state.evidence?.confirmed ? 'selected' : ''}>History unknown</option>
       <option value="confirmed" ${state.evidence?.confirmed ? 'selected' : ''}>Confirmed in this fictional scenario</option>
-    </select></label><p class="field-note">The US Centers for Disease Control (CDC) lists these three inherited conditions as the ones where telling blood relatives, so they can be tested too, clearly saves lives. When history is unknown, no relatives are suggested. Changing the condition or its status withdraws active notices from the simulated inboxes.</p>`;
+    </select></label><p class="field-note">The US Centers for Disease Control (CDC) lists these three inherited conditions as the ones where telling blood relatives, so they can be tested too, clearly saves lives. When history is unknown, no relatives are suggested. Changing the condition or its status withdraws the family letters already authorized.</p>`;
     submit = 'Save history';
   } else {
     const adding = type === 'add-relative';

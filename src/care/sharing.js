@@ -1,7 +1,7 @@
 import { escape as e, icon } from '../ui/icons.js';
 import { conditionLabel } from './summary.js';
 import { deliveryFields, handleManagement, linkManager, options } from './panels.js';
-import { downloadText, issue } from './exchange.js';
+import { issue } from './exchange.js';
 
 class FamilySharing extends HTMLElement {
   set context({family,state}) { this.family=family;this.state=state;this.render(); }
@@ -20,18 +20,17 @@ class FamilySharing extends HTMLElement {
     const state=this.state, others=state.people.filter(p=>p.id!==state.profile);
     const neighbors=new Set(state.edges.filter(ed=>ed.kind==='biological' && (ed.parent===state.profile || ed.child===state.profile))
       .map(ed=>ed.parent===state.profile?ed.child:ed.parent));
-    const approved=state.notices.filter(n=>n.status==='approved');
-    this.innerHTML='<div class="sharing-grid"><details class="care-panel"><summary>'+icon('shield',17)+' Branch permissions</summary>'+
-      '<p>Choose which first step from the index person a notice may follow. Narrowing access withdraws affected notices from their local inboxes.</p>'+
+    const owner=state.people.find(p=>p.id===state.profile)?.name ?? 'The index person';
+    this.innerHTML='<div class="sharing-grid"><details class="care-panel"><summary>'+icon('shield',17)+' Limit the letter to some branches</summary>'+
+      '<p>If '+e(owner)+' does not want one side of the family told, leave that branch out. Each branch starts with a parent, a brother or sister, or a child of '+e(owner)+'. Narrowing withdraws letters already authorized there.</p>'+
       '<form data-sharing="branches"><label class="care-check"><input type="checkbox" name="all" '+(state.allowedBranches==null?'checked':'')+'>Allow all biological branches, including future ones</label>'+
       state.people.filter(p=>neighbors.has(p.id)).map(p=>'<label class="care-check"><input type="checkbox" name="branch" value="'+e(p.id)+'" '+(state.allowedBranches?.includes(p.id)?'checked':'')+'>Through '+e(p.name)+'</label>').join('')+
       '<button class="primary-button">Save permissions</button></form></details>'+
-      '<details class="care-panel"><summary>'+icon('mail',17)+' Invitations and letters</summary>'+
-      (others.length?'<p>Invite a relative to claim their entry for review. They can correct information or ask to keep it private.</p>'+
+      '<details class="care-panel"><summary>'+icon('mail',17)+' Ask a relative to check their entry</summary>'+
+      (others.length?'<p>A family tree records other people’s health. Send a relative a private, single-use link: they can correct their entry, add one, or ask to keep it private.</p>'+
       '<form data-sharing="invite"><label>Invite relative<select name="person">'+options(others.map(p=>[p.id,p.name]))+'</select></label>'+
       '<label>Entry to review<select name="observation"></select></label>'+deliveryFields('invitation')+'<button class="primary-button">Create invitation</button></form>':
       '<p>Add a relative to your tree to invite them.</p>')+
-      (approved.length?'<h3>Authorized family letters</h3>'+approved.map(n=>'<button type="button" data-letter="'+e(n.recipientId)+'" class="text-button">Download letter for '+e(state.people.find(p=>p.id===n.recipientId)?.name)+'</button>').join(' '):'')+
       linkManager(state.workspace,'invitation')+'</details></div><p role="alert" class="care-feedback"></p>';
     const form=this.querySelector('form[data-sharing=invite]'); if(form)this.fillObservations(form);
   }
@@ -56,12 +55,6 @@ class FamilySharing extends HTMLElement {
   }
   async click(button) {
     if(!button)return;
-    if (button.dataset.letter) {
-      const inbox=await this.family.getInbox(button.dataset.letter);
-      if(!inbox.length) throw new Error('The letter is available only while the notice is authorized and visible in the recipient’s inbox.');
-      const name=this.state.people.find(p=>p.id===button.dataset.letter)?.name;
-      downloadText('Ramas family letter.txt',['Family health letter for '+name,'',inbox[0].message,'',inbox[0].source,'','Synthetic case · Ramas'].join('\n')); return;
-    }
     await handleManagement(button,this.state.workspace,'invitation',async(out,item,result)=>{
       if(result.decision!=='accepted') return;
       const correction=result.reply, meta=item.meta;

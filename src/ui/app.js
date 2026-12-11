@@ -6,6 +6,7 @@ import './theme.css';
 import { escape as e, icon, mark } from './icons.js';
 import { activeRoute, renderConsent, renderFamily, renderNotice, renderCareCarousel } from './family-view.js';
 import { conditionLabel } from '../family/catalog.js';
+import { downloadText } from '../care/exchange.js';
 import { conditionsOf, relationText, statusOf } from './stage/graph-stage.js';
 import { attachNodeCards } from './stage/node-card.js';
 import { createGraphZoom } from './stage/zoom.js';
@@ -501,9 +502,9 @@ export function mountApp({ family, territory }) {
     if(type==='reset') body.innerHTML=`<span class="section-label">${icon('refresh',15)} Family case</span><h2 id="dialog-title">Reset this case?</h2><p>This restores Ana’s biological link and withdraws notices from this synthetic family case.</p><div class="dialog-actions"><button class="secondary-button" data-action="close-dialog">Cancel</button><button class="primary-button" data-action="confirm-reset">Reset case</button></div>`;
     if(type==='inbox') {
       const name=familyData.people.find(p=>p.id===inboxOwner)?.name || '';
-      body.innerHTML=`<span class="section-label">${icon('mail',15)} Simulated recipient profile</span><h2 id="dialog-title">${e(name)}’s inbox</h2><p>These controls apply to this recipient’s inbox on this device.</p>
-        ${inbox.muted ? '<p class="inbox-note">This inbox is muted. Unmute to see any notice still authorized for you.</p>' : inbox.notices.length ? inbox.notices.map(notice=>renderNotice(notice,'Educational notice')).join('') : '<p class="inbox-note">No notices have been authorized for this person.</p>'}
-        <button class="secondary-button" data-action="inbox-mute">${inbox.muted?'Unmute inbox':'Mute inbox'}</button>
+      body.innerHTML=`<span class="section-label">${icon('mail',15)} Simulated relative</span><h2 id="dialog-title">What ${e(name)} receives</h2><p>Ramas keeps each relative’s copy in a separate store on this device, so a letter exists only where it was authorized. A relative can also opt out of family letters.</p>
+        ${inbox.muted ? `<p class="inbox-note">${e(name)} opted out of family letters. Opt back in to see any letter still authorized.</p>` : inbox.notices.length ? inbox.notices.map(notice=>renderNotice(notice,'Family letter')).join('') : `<p class="inbox-note">No letter is authorized for ${e(name)}.</p>`}
+        <button class="secondary-button" data-action="inbox-mute">${inbox.muted?'Opt back in':'Opt out of family letters'}</button>
         <div class="dialog-actions"><button class="primary-button" data-action="consent-back">Back to recipients</button></div>`;
     }
     if (!dialog.open) dialog.showModal();
@@ -528,7 +529,7 @@ export function mountApp({ family, territory }) {
       const selected=familyData.noticeOptions.find(option=>option.value===event.target.value);
       if (selected) {
         wording=selected.value;
-        body.querySelector('[data-notice-preview]').innerHTML=renderNotice(selected.notice,'Notice preview');
+        body.querySelector('[data-notice-preview]').innerHTML=renderNotice(selected.notice,'Letter preview');
       }
     }
     if (event.target.name === 'deceased') {
@@ -559,7 +560,7 @@ export function mountApp({ family, territory }) {
       const submit=body.querySelector('[data-action="approve"]');
       const count=body.querySelectorAll('input[name="recipient"]:checked').length;
       submit.disabled=!count;
-      submit.innerHTML= (count ? 'Authorize '+count+' '+(count===1?'notice':'notices'):'Authorize selection')+' '+icon('arrow',16);
+      submit.innerHTML= (count ? 'Authorize '+count+' '+(count===1?'letter':'letters'):'Authorize selection')+' '+icon('arrow',16);
     }
   });
   app.addEventListener('toggle',event=>{
@@ -911,12 +912,22 @@ export function mountApp({ family, territory }) {
           if(!ids.length)return;
           familyData=await family.approve(ids,wording);paint();
           if(dialog.open && modal==='consent') showModal('consent');
-          announce(ids.length===1?'Notice authorized.':ids.length+' notices authorized.');break;
+          announce(ids.length===1?'Letter authorized.':ids.length+' letters authorized.');break;
         }
         case 'revoke':
           familyData=await family.revoke([id]);paint();
           if(dialog.open && modal==='consent') showModal('consent');
-          announce('Notice access revoked.');break;
+          announce('Letter withdrawn.');break;
+        case 'letter': {
+          // The letter a person sends themselves: the authorized wording and its source.
+          const notices=await family.getInbox(id);
+          if(!notices.length) throw new Error('The letter is available only while it is authorized and the relative has not opted out.');
+          const owner=familyData.people.find(p=>p.id===familyData.profile)?.name ?? 'A relative';
+          const name=familyData.people.find(p=>p.id===id)?.name ?? '';
+          downloadText('Family letter for '+name+'.txt',['Family health letter for '+name,'',notices[0].message,'',
+            notices[0].source?'Learn more: '+notices[0].source:'','',owner+' chose to share this letter with you. It is general information, not a diagnosis: a clinician or a genetic counselor can explain what it means for you.','Prepared with Ramas.'].join('\n'));
+          announce('Letter for '+name+' downloaded.');break;
+        }
         case 'inbox':
           inbox=await family.getInboxView(id);inboxOwner=id;
           if(dialog.open && modal==='consent') showModal('inbox');
@@ -927,7 +938,7 @@ export function mountApp({ family, territory }) {
             if (dialog.open && modal==='inbox') {
               showModal('inbox');
               body.querySelector('[data-action="inbox-mute"]').focus();
-              announce(inbox.muted?'Inbox muted.':'Inbox unmuted.');
+              announce(inbox.muted?'Opted out of family letters.':'Opted back in.');
             }
           }
           break;
