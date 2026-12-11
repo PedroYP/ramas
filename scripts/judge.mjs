@@ -142,7 +142,8 @@ await step('Backend tests', () => {
 await step('Agent evaluation: questions match the engine and saved runs re-score', () => {
   run(node, ['eval/agent/build.mjs', '--check']);
   const out = run(node, ['eval/agent/run.mjs', '--check']);
-  return /No saved agent runs/.test(out) ? 'no saved runs yet' : 'saved runs re-scored';
+  run(node, ['eval/agent/published.mjs', '--check']);
+  return /No saved agent runs/.test(out) ? 'no saved runs yet' : 'saved runs re-scored, Rosa and published families';
 });
 
 await step('Build and judge kit (no private files, store readable from Python)', () => {
