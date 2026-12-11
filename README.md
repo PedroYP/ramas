@@ -70,14 +70,14 @@ Relate primitives used, and where:
 | Parameterized variable-length paths and path functions | `src/family/queries.js` (`KINSHIP_PATHS`, `SIGNAL_EVIDENCE`) |
 | An `EXISTS {}` subquery in an idempotent migration | `CATALOG_STATEMENTS` in `src/family/catalog.js` |
 | Full-text index with fuzzy search | `CONDITION_SEARCH` in `src/family/queries.js` |
-| Native CLI, `.rl` single-file store, `--load` | `scripts/export-family.js`, `stores/family-demo.rl` |
+| Native CLI, `.rl` single-file store, `--load` | `scripts/export-family.js`, `stores/family-demo.rl`; `scripts/export-published.js`, `stores/published/` |
 | MCP server (`serve --mcp stdio`) | `.mcp.json`, `scripts/relate-mcp.mjs`, `AGENTS.md` |
 | WASM in Node, behind an MCP tool and an evaluation harness | `scripts/ramas-mcp.mjs`, `src/family/pedigree-eval.js`, `eval/published/run.mjs` |
 | Python binding, directory store with the JSON codec | `backend/publication.py`, `backend/stores/2026-W46_febrile` |
 
 ## How it uses Relate
 
-- **Mode:** single file. Each family workspace and each simulated recipient inbox is its own Relate WASM database in the browser’s origin-private file system (OPFS). The inspectable example is the single file `stores/family-demo.rl`. Relate’s own MCP server reads that same file, loading it read-only into memory (`relate serve --database :memory: --load stores/family-demo.rl --mcp stdio`). A sealed public health release is a directory with Relate’s JSON codec. Tests, evaluations, `ramas-engine` and live weekly scenarios use in-memory or temporary stores.
+- **Mode:** single file. Each family workspace and each simulated recipient inbox is its own Relate WASM database in the browser’s origin-private file system (OPFS). The inspectable example is the single file `stores/family-demo.rl`, and each of the seven published families is saved the same way in `stores/published/`. Relate’s own MCP server reads these files, loading one read-only into memory (`relate serve --database :memory: --load stores/family-demo.rl --mcp stdio`). A sealed public health release is a directory with Relate’s JSON codec. Tests, evaluations, `ramas-engine` and live weekly scenarios use in-memory or temporary stores.
 - **Why this mode:** a family tree is health information about other people. It stays in one file on its owner’s device and never reaches a server. Separate files for each recipient’s inbox make consent tangible: a notice exists only where it was authorized. The weekly public release is a directory so that each sealed week is a readable, diffable artifact an auditor can open read-only. In-memory stores keep 1,000-pedigree evaluations isolated and disposable.
 - **What the graph models:** five layers in the same store.
 
@@ -172,11 +172,12 @@ A third server, `ramas-engine` (`node scripts/ramas-mcp.mjs`, no CLI needed), of
 | Path | Contents |
 | --- | --- |
 | `stores/family-demo.rl` | Rosa’s fictional family with all five layers. Inspect with `relate query --read-only --database stores/family-demo.rl "MATCH (r:Rule) RETURN r.id, r.review"` |
+| `stores/published/<id>.rl` | The seven published families, one file each, as the app opens them: the pedigree with each person’s published test result, the four clinical layers, the `Publication` with its citation and DOI, and each person’s verdicts and kinship as of the report’s year. Inspect with `relate query --read-only --database stores/published/li-2019.rl "MATCH (:Person {id:'index'})-[k:KIN {status:'in_scope'}]->(p:Person {testResult:'carrier'}) RETURN p.pedigreeLabel, k.relationship"` |
 | `stores/family-paths.cypher`, `stores/family-signals.cypher`, `stores/family-risk-factors.cypher` | The kinship query, the four-layer signal query and the own risk factor query, ready for the CLI or MCP |
 | `backend/stores/2026-W46_febrile` | A sealed public weekly release: sectors, shared places and suppressed counts, never people |
 | Browser OPFS | One database per family workspace and per simulated recipient inbox, never uploaded |
 
-`npm run inspect:family` runs the same statements on the native file and a freshly seeded WASM database and checks that the eight kinship paths and every signal row match.
+`npm run inspect:family` runs the same statements on the native file and a freshly seeded WASM database and checks that the eight kinship paths and every signal row match; `npm run inspect:published` does the same for the seven published family files.
 
 ## Evidence
 

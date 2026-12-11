@@ -111,6 +111,12 @@ await step('Published families: Ramas finds what clinicians found (7 real pedigr
   return `${totals.patternFound}/${totals.families} patterns, ${totals.carriersOnNoticeList + totals.carriersReachedBySecondWave}/${totals.carriers} carriers reached`;
 });
 
+await step('Published family stores: native files match WASM (7 .rl files)', () => {
+  const out = run(node, ['scripts/export-published.js', '--inspect']);
+  if (!/Verified 7 published family stores/.test(out)) throw new Error('A published family store no longer matches the engine.');
+  return 'signal rows, stored verdicts and kinship identical';
+}, {needsCli:true});
+
 await step('Ramas as an MCP tool: evaluate_family reproduces every published family', async () => {
   const {openMcp} = await import('./mcp-client.mjs');
   const {PUBLISHED_FAMILIES} = await import('../src/family/published/index.js');

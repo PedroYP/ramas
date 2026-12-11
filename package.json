@@ -17,6 +17,8 @@
     "test:browser": "playwright test",
     "store:family": "node scripts/export-family.js",
     "inspect:family": "node scripts/export-family.js --inspect",
+    "store:published": "node scripts/export-published.js",
+    "inspect:published": "node scripts/export-published.js --inspect",
     "check:links": "node scripts/check-links.mjs",
     "eval:agent": "node eval/agent/run.mjs",
     "judge": "node scripts/judge.mjs"

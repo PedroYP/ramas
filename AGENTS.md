@@ -168,6 +168,8 @@ A flow that pairs it with a literature connector such as PubMed:
 2. Transcribe its pedigree: every drawn parent link, each cancer or heart disease with the age at diagnosis, and mark diagnoses made after the genetic test with `afterTesting`. Add unnamed parents so that siblings have both parents recorded.
 3. Call `evaluate_family` and compare its answer with the paper: did the rules raise the pattern from the history alone, and were the relatives the authors confirmed as carriers on the notice list?
 
+Each packaged family is also saved as a Relate file, `stores/published/<id>.rl`, with the same layers and stored answers as `family-demo.rl`, computed as of the report’s year. The proband’s id is `index`; every person carries `pedigreeLabel` (such as `II-5`) and, where the report gives one, `testResult` (`carrier`, `non-carrier`, `obligate`). Relate’s own MCP server opens any of them read-only: `relate serve --database :memory: --load stores/published/li-2019.rl --mcp stdio`.
+
 `eval/published/RESULTS.md` shows the result for the 7 packaged families: 6 of 7 patterns before testing, and all 33 confirmed carriers reached (25 directly, 8 in a second round).
 
 ## How to answer
